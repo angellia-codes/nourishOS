@@ -1,4 +1,16 @@
 import { db, COLLECTIONS, AppError, newDocumentBaseFields, type AuthedUser } from '../../lib'
+import { addDaysIso } from '../../lib/timestamps'
+
+/**
+ * HR.md §21: Join Date cannot be in the future — except HR may create the
+ * record one day ahead (WITA) so it exists before the first day. Compares
+ * YYYY-MM-DD strings against the business-timezone date, not the UTC clock.
+ */
+export function assertJoinDateNotTooFar(joinDate: string): void {
+  if (joinDate > addDaysIso(1)) {
+    throw new AppError('invalid-argument', 'joinDate cannot be more than 1 day in the future.')
+  }
+}
 
 /** Mirrors src/constants/hr.ts (known frontend/functions duplication — keep in sync). */
 export const EMPLOYMENT_STATUSES = ['PKWT', 'PKWTT', 'freelance', 'bod', 'dailyWorker', 'ojt'] as const
@@ -232,10 +244,10 @@ export async function assertEmployeeNumberUnique(employeeNumber: string, exclude
 }
 
 /**
- * Enforces the HR.md §21 uniqueness rules (email, phone) against active and
- * archived employees alike — a rehire gets a fresh record, but two live
- * records must never share contact identity. `excludeId` skips the record
- * being updated.
+ * Enforces the HR.md §21 uniqueness rules (email, phone) against live
+ * (non-archived) employees only — a resigned employee's record is archived, and
+ * a rehire gets a fresh record that legitimately reuses their email/phone.
+ * `excludeId` skips the record being updated.
  */
 export async function assertContactFieldsUnique(
   fields: { email?: string; phone?: string },
@@ -246,8 +258,9 @@ export async function assertContactFieldsUnique(
   if (fields.phone) checks.push({ field: 'phone', value: fields.phone })
 
   for (const { field, value } of checks) {
-    const snap = await db.collection(COLLECTIONS.EMPLOYEES).where(field, '==', value).limit(2).get()
-    const conflict = snap.docs.find((doc) => doc.id !== excludeId)
+    // Filtered in memory (not limit(2)) so archived rows can't crowd out a live conflict.
+    const snap = await db.collection(COLLECTIONS.EMPLOYEES).where(field, '==', value).get()
+    const conflict = snap.docs.find((doc) => doc.id !== excludeId && doc.data().isArchived !== true)
     if (conflict) {
       throw new AppError('already-exists', `An employee with this ${field} already exists (${conflict.id}).`)
     }

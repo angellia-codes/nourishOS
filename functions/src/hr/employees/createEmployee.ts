@@ -40,6 +40,7 @@ import {
   type EmergencyContactRelationship,
   allocateEmployeeNumber,
   assertContactFieldsUnique,
+  assertJoinDateNotTooFar,
   calculateProbationEndDate,
   recordEmployeeActivity,
   requireIsoDate,
@@ -142,10 +143,8 @@ export async function createEmployeeInternal(
     throw new AppError('invalid-argument', 'probationMonths must be a non-negative number.')
   }
 
-  // HR.md §21: Join Date cannot be in the future.
-  if (new Date(`${joinDate}T00:00:00Z`).getTime() > Date.now()) {
-    throw new AppError('invalid-argument', 'joinDate cannot be in the future.')
-  }
+  // HR.md §21: Join Date cannot be in the future (1-day lead allowed).
+  assertJoinDateNotTooFar(joinDate)
 
   const contractStartDate = input.contractStartDate ? requireIsoDate(input.contractStartDate, 'contractStartDate') : null
   const contractEndDate = input.contractEndDate ? requireIsoDate(input.contractEndDate, 'contractEndDate') : null

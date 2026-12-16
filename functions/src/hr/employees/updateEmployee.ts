@@ -30,6 +30,7 @@ import {
   type EmploymentStatus,
   type ContractType,
   assertContactFieldsUnique,
+  assertJoinDateNotTooFar,
   calculateProbationEndDate,
   recordEmployeeActivity,
   requireIsoDate,
@@ -216,9 +217,7 @@ export const updateEmployee = onCall({ region: REGION }, async (request) => {
     const merged = { ...existing, ...changes }
 
     const joinDate = merged.joinDate as string
-    if (new Date(`${joinDate}T00:00:00Z`).getTime() > Date.now()) {
-      throw new AppError('invalid-argument', 'joinDate cannot be in the future.')
-    }
+    assertJoinDateNotTooFar(joinDate)
     if ('departmentId' in changes || 'outletId' in changes) {
       const departmentsForOutlet = OUTLET_DEPARTMENTS[merged.outletId as string]
       if (!departmentsForOutlet) {
