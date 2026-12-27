@@ -1,8 +1,9 @@
 /**
- * Nourish's Bible — initial menu load (nourish-bible.md §3 Phase 1, §11).
+ * Nourish's Bible — initial content load (nourish-bible.md §3 Phase 1, §11).
  *
  * Writes MENU_SEED (functions/src/documents/bible/menuSeed.ts, transcribed
- * from docs/MENU NOURISH.pdf) into the editor collections, compiles a new
+ * from docs/MENU NOURISH.pdf) and SEQUENCE_SEED (sequenceSeed.ts, Sequence of
+ * Service for Floor and Cashier) into the editor collections, compiles a new
  * edition, points systemSettings/bibleEdition at it, and ticks every item for
  * any restaurant outlet that has no bibleOutletMenus doc yet — existing ticks
  * are never overwritten. Skips approval by design (§18): the source is the
@@ -27,10 +28,11 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore'
 
 const require = createRequire(import.meta.url)
 const here = path.dirname(fileURLToPath(import.meta.url))
-let edition, MENU_SEED
+let edition, MENU_SEED, SEQUENCE_SEED
 try {
   edition = require(path.join(here, '..', 'lib', 'documents', 'bible', 'edition.js'))
   ;({ MENU_SEED } = require(path.join(here, '..', 'lib', 'documents', 'bible', 'menuSeed.js')))
+  ;({ SEQUENCE_SEED } = require(path.join(here, '..', 'lib', 'documents', 'bible', 'sequenceSeed.js')))
 } catch {
   console.error('Could not load functions/lib/documents/bible — run `npm --prefix functions run build` first.')
   process.exit(1)
@@ -83,6 +85,7 @@ async function main() {
   const { categories, items } = expandMenuSeed(MENU_SEED) // throws on a bad seed
   const byOwner = items.reduce((acc, item) => ({ ...acc, [item.owner]: (acc[item.owner] ?? 0) + 1 }), {})
   console.log(`Seed: ${categories.length} categories, ${items.length} items`, byOwner)
+  console.log(`Sequence of Service: ${SEQUENCE_SEED.map((c) => `${c.scope} ${c.blocks.length} steps`).join(', ')}`)
 
   const pointerRef = db.collection('systemSettings').doc('bibleEdition')
   const pointer = await pointerRef.get()
@@ -91,7 +94,7 @@ async function main() {
     const current = await db.collection('bibleEditions').doc(pointer.get('currentEditionId')).get()
     editionNumber = (current.get('editionNumber') ?? 0) + 1
   }
-  const body = buildEdition({ categories, items, content: [], editionNumber, publishedBy: ACTOR }) // throws over 900 KB
+  const body = buildEdition({ categories, items, content: SEQUENCE_SEED, editionNumber, publishedBy: ACTOR }) // throws over 900 KB
   console.log(`Edition ${editionNumber}: ${Math.round(Buffer.byteLength(JSON.stringify(body)) / 1024)} KB`)
 
   const outletSnaps = await Promise.all(BIBLE_OUTLETS.map((id) => db.collection('bibleOutletMenus').doc(id).get()))
@@ -107,6 +110,7 @@ async function main() {
   const writes = [
     ...categories.map((c) => [db.collection('bibleMenuCategories').doc(c.id), c]),
     ...items.map((i) => [db.collection('bibleMenuItems').doc(i.id), { ...i, lockedByRequestId: null }]),
+    ...SEQUENCE_SEED.map((c) => [db.collection('bibleContent').doc(c.id), { ...c, lockedByRequestId: null }]),
   ]
   for (let i = 0; i < writes.length; i += 400) {
     const chunk = writes.slice(i, i + 400)
@@ -144,7 +148,7 @@ async function main() {
     severity: 'high',
     previousValues: null,
     newValues: null,
-    metadata: { editionNumber, itemCount: items.length, categoryCount: categories.length, outletsCreated: newOutlets },
+    metadata: { editionNumber, itemCount: items.length, categoryCount: categories.length, contentCount: SEQUENCE_SEED.length, outletsCreated: newOutlets },
   })
 
   console.log(`\nDone. Edition ${editionNumber} (${editionRef.id}) is live.`)
