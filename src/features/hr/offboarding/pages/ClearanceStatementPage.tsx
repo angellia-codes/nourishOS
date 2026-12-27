@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useLoadState } from '@/hooks'
 import { Check, Lock, Minus } from 'lucide-react'
-import { Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import * as offboardingService from '../offboardingService'
 import type { OffboardingChecklist, Task } from '@/types'
 
@@ -20,24 +20,23 @@ export function ClearanceStatementPage() {
   const [checklist, setChecklist] = useState<OffboardingChecklist | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!checklistId) return
+    setLoading(true)
     Promise.all([offboardingService.getOffboardingChecklist(checklistId), offboardingService.listOffboardingTasks(checklistId)])
       .then(([row, taskRows]) => {
         setChecklist(row)
         setTasks(taskRows)
       })
+      .catch(fail)
       .finally(() => setLoading(false))
-  }, [checklistId])
+  }, [checklistId, attempt, fail])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <DetailSkeleton className="max-w-2xl" />
 
   if (!checklist) {
     return (

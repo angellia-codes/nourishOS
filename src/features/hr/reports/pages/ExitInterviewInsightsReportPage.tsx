@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Lock } from 'lucide-react'
-import { Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { EXIT_REASON_LABELS } from '@/constants/exitInterview'
 import * as offboardingService from '@/features/hr/offboarding/offboardingService'
 import type { ExitInterviewInsights } from '@/features/hr/offboarding/offboardingService'
@@ -37,31 +36,28 @@ const TREND_COLUMNS: ReportTableColumn<TrendRow>[] = [
  */
 export function ExitInterviewInsightsReportPage() {
   const [insights, setInsights] = useState<ExitInterviewInsights | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     offboardingService
       .getExitInterviewInsights()
       .then(setInsights)
-      .catch(() => setDenied(true))
-  }, [])
+      .catch(fail)
+  }, [attempt, fail])
 
-  if (denied) {
+  if (failure || !insights) {
     return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Exit interview insights are limited to HR and above."
-        />
-      </div>
-    )
-  }
-
-  if (!insights) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+        <h1 className="text-xl font-semibold text-foreground">Exit Interview Insights</h1>
+        {failure ? (
+          <LoadError
+            failure={failure}
+            onRetry={retry}
+            deniedText="Exit interview insights are limited to HR and above."
+          />
+        ) : (
+          <TableSkeleton columns={2} />
+        )}
       </div>
     )
   }

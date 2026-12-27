@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLoadState } from '@/hooks'
 import { Boxes, Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as inventoryService from '../inventoryService'
 import { INVENTORY_CATEGORY_LABELS, formatIdr } from '../inventoryFormat'
@@ -13,28 +14,21 @@ export function InventoryItemListPage() {
   const navigate = useNavigate()
 
   const [items, setItems] = useState<InventoryItem[] | null>(null)
-  const [levels, setLevels] = useState<StockLevel[]>([])
+  const [levels, setLevels] = useState<StockLevel[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
-  useEffect(() => inventoryService.subscribeToInventoryItems((next) => setItems(next)), [])
-  useEffect(() => inventoryService.subscribeToAllStockLevels((next) => setLevels(next)), [])
+  useEffect(() => inventoryService.subscribeToInventoryItems(setItems, fail), [attempt, fail])
+  useEffect(() => inventoryService.subscribeToAllStockLevels(setLevels, fail), [attempt, fail])
 
   const onHandByItem = useMemo(() => {
     const totals: Record<string, number> = {}
-    for (const level of levels) {
+    for (const level of levels ?? []) {
       totals[level.itemId] = (totals[level.itemId] ?? 0) + level.quantityOnHand
     }
     return totals
   }, [levels])
 
-  if (items === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const active = items.filter((item) => !item.isArchived)
+  const active = (items ?? []).filter((item) => !item.isArchived)
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -51,11 +45,22 @@ export function InventoryItemListPage() {
         </PermissionGuard>
       </div>
 
-      {active.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : items === null || levels === null ? (
+        <ListSkeleton />
+      ) : active.length === 0 ? (
         <EmptyState
           icon={<Boxes className="h-8 w-8" aria-hidden="true" />}
           title="No items yet"
           description="Add a uniform or asset to start tracking its stock."
+          action={
+            <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
+              <Button variant="secondary" onClick={() => navigate('/hr/inventory/new')}>
+                Add an item
+              </Button>
+            </PermissionGuard>
+          }
         />
       ) : (
         <div className="flex flex-col gap-2">

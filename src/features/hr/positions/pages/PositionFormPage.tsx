@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { FormSkeleton, LoadError } from '@/components/shared'
 import { Plus, Trash2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { useToast } from '@/hooks'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Input,
+  Label,
+  Select,
+  Textarea,
+} from '@/components/ui'
+import { useLoadState, useToast } from '@/hooks'
 import { DEPARTMENTS } from '@/constants/organization'
 import { POSITION_LEVEL_LABELS, type PositionLevel, type PositionResponsibility, type Position } from '@/types'
 import * as positionService from '../positionService'
@@ -52,6 +64,7 @@ export function PositionFormPage() {
   const [responsibilities, setResponsibilities] = useState<PositionResponsibility[]>([])
   const [allPositions, setAllPositions] = useState<Position[]>([])
   const [supervisesPositionIds, setSupervisesPositionIds] = useState<string[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     positionService.listPositions().then(setAllPositions)
@@ -60,6 +73,7 @@ export function PositionFormPage() {
   useEffect(() => {
     if (!routePositionId) return
     let cancelled = false
+    setLoading(true)
 
     positionService
       .getPosition(routePositionId)
@@ -80,8 +94,8 @@ export function PositionFormPage() {
         setResponsibilities(row.keyResponsibilities.filter((r) => !r.isRemoved))
         setSupervisesPositionIds(row.supervisesPositionIds)
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that position.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -90,7 +104,7 @@ export function PositionFormPage() {
     return () => {
       cancelled = true
     }
-  }, [routePositionId, navigate, toast])
+  }, [routePositionId, navigate, toast, attempt, fail])
 
   function addResponsibility() {
     setResponsibilities((current) => [
@@ -151,13 +165,9 @@ export function PositionFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

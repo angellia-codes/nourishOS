@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLoadState } from '@/hooks'
 import { UserCheck, UserMinus } from 'lucide-react'
-import { Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, MetricTile, type ReportTableColumn } from '@/components/shared'
+import { Select } from '@/components/ui'
+import {
+  EmptyState,
+  LoadError,
+  MetricTile,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import * as employeeService from '@/features/hr/services/employeeService'
 import { buildTurnoverRows, type TurnoverRow } from '../utils/turnover'
@@ -29,10 +37,11 @@ const COLUMNS: ReportTableColumn<TurnoverRow>[] = [
 export function EmployeeTurnoverReportPage() {
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [outletFilter, setOutletFilter] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const scoped = useMemo(
     () => (employees ?? []).filter((e) => !outletFilter || e.outletId === outletFilter),
@@ -49,14 +58,6 @@ export function EmployeeTurnoverReportPage() {
     () => scoped.filter((e) => e.status === 'inactive' && e.resignationDate).length,
     [scoped],
   )
-
-  if (employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -77,12 +78,16 @@ export function EmployeeTurnoverReportPage() {
       </Select>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <MetricTile label="Total Active" value={totalActive} icon={UserCheck} />
-        <MetricTile label="Total Resigned" value={totalResigned} icon={UserMinus} />
+        <MetricTile label="Total Active" value={failure ? '—' : employees && totalActive} icon={UserCheck} />
+        <MetricTile label="Total Resigned" value={failure ? '—' : employees && totalResigned} icon={UserMinus} />
       </div>
 
-      {employees.length === 0 ? (
-        <EmptyState title="No employees yet" />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : employees === null ? (
+        <TableSkeleton columns={6} />
+      ) : employees.length === 0 ? (
+        <EmptyState title="No employees yet" description="Turnover is worked out from the employee database once it has records." />
       ) : (
         <ReportTable columns={COLUMNS} rows={rows} rowKey={(r) => `${r.outletId}::${r.departmentId}`} />
       )}

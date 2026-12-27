@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CircleDashed, RefreshCw, Send } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
+import {
+  DetailSkeleton,
+  EmptyState,
+  LoadError,
+  PermissionGuard,
+  ReportTable,
+  type ReportTableColumn,
+} from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as attendanceService from '../attendanceService'
 import { formatPeriod, PERIOD_STATUS_DISPLAY, totalEntitledLeave } from '../attendanceFormat'
 import { ValidationIssueList } from '@/features/hr/payroll/components/import'
@@ -24,11 +31,12 @@ export function AttendancePeriodDetailPage() {
   const [period, setPeriod] = useState<AttendancePeriod | null | undefined>(undefined)
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!periodId) return
-    return attendanceService.subscribeToAttendancePeriod(periodId, setPeriod, () => setPeriod(null))
-  }, [periodId])
+    return attendanceService.subscribeToAttendancePeriod(periodId, setPeriod, fail)
+  }, [periodId, attempt, fail])
 
   useEffect(() => {
     if (!periodId) return
@@ -48,13 +56,9 @@ export function AttendancePeriodDetailPage() {
     }
   }
 
-  if (period === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-5xl" />
+
+  if (period === undefined) return <DetailSkeleton className="max-w-5xl" />
 
   if (period === null) {
     return (

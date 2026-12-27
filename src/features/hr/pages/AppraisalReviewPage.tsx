@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, Badge } from '@/components/ui'
-import { FileUpload, FileList } from '@/components/shared'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError } from '@/components/shared'
 import {
   AppraisalReviewForm,
   AppraisalStatusBadge,
@@ -10,7 +10,7 @@ import {
   type ScoringMode,
 } from '@/features/hr/components/appraisal'
 import { useAppraisalReview } from '@/features/hr/hooks/useAppraisalReview'
-import { useToast, useFirestoreQuery, useAuth, usePermissions } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { where, orderBy } from '@/services/firestore'
 import type { FileMetadata, AppraisalV1 } from '@/types'
@@ -23,6 +23,8 @@ export function AppraisalReviewPage() {
     appraisal,
     template,
     loading,
+    loadError,
+    retryLoad,
     isPrimaryScorer,
     isSecondaryScorer,
     isSubmittingPrimary,
@@ -49,22 +51,16 @@ export function AppraisalReviewPage() {
     [appraisalId],
   )
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <Card>
-          <CardContent className="p-12 text-center text-sm text-muted-foreground">Loading appraisal…</CardContent>
-        </Card>
-      </div>
-    )
+  if (loadError) {
+    return <LoadError failure={toLoadFailure(loadError)} onRetry={retryLoad} className="max-w-2xl" />
   }
+
+  if (loading) return <DetailSkeleton className="max-w-2xl" />
 
   if (!appraisal) {
     return (
       <div className="mx-auto max-w-2xl">
-        <Card>
-          <CardContent className="p-12 text-center text-sm text-muted-foreground">Appraisal not found.</CardContent>
-        </Card>
+        <EmptyState title="Appraisal not found" description="That appraisal may have been removed." />
       </div>
     )
   }
@@ -95,12 +91,12 @@ export function AppraisalReviewPage() {
     )
   }
 
-  if (!template) {
+  if (template === undefined) return <DetailSkeleton className="max-w-2xl" />
+
+  if (template === null) {
     return (
       <div className="mx-auto max-w-2xl">
-        <Card>
-          <CardContent className="p-12 text-center text-sm text-muted-foreground">Loading template…</CardContent>
-        </Card>
+        <EmptyState title="Template not found" description="The template this appraisal was created from no longer exists." />
       </div>
     )
   }

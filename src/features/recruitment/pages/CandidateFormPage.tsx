@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Select,
-  Spinner,
-  Textarea,
-} from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import { CANDIDATE_SOURCE_LABELS } from '../recruitmentFormat'
 import type { Requisition } from '@/types'
@@ -54,9 +43,11 @@ export function CandidateFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
 
     async function load() {
       try {
@@ -79,8 +70,8 @@ export function CandidateFormPage() {
           if (cancelled) return
           setRequisitions(open)
         }
-      } catch {
-        if (!cancelled) setLoadError('Could not load this page.')
+      } catch (error) {
+        if (!cancelled) fail(error)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -90,7 +81,7 @@ export function CandidateFormPage() {
     return () => {
       cancelled = true
     }
-  }, [candidateId])
+  }, [candidateId, attempt, fail])
 
   // Picking a vacancy pre-fills the position — it is the position being hired
   // for, and retyping it is how the two drift apart.
@@ -157,13 +148,9 @@ export function CandidateFormPage() {
     )
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (loadError) {
     return (

@@ -11,14 +11,13 @@ import {
   Input,
   Label,
   Select,
-  Spinner,
   Textarea,
 } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
-import { useAuth, usePermissions, useToast } from '@/hooks'
+import { useAuth, useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import { EMPLOYMENT_TYPE_LABELS, REQUISITION_TYPE_LABELS } from '../recruitmentFormat'
 import type { Employee } from '@/types'
@@ -69,6 +68,7 @@ export function RequisitionFormPage() {
   const [loading, setLoading] = useState(isEdit)
   const [submitting, setSubmitting] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!requisitionId) return
@@ -102,16 +102,14 @@ export function RequisitionFormPage() {
         }
         setLoading(false)
       })
-      .catch(() => {
-        if (cancelled) return
-        setLoadError('Could not load that requisition.')
-        setLoading(false)
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
 
     return () => {
       cancelled = true
     }
-  }, [requisitionId])
+  }, [requisitionId, attempt, fail])
 
   useEffect(() => {
     if (requisitionType !== 'replacement' || departmentId === '') {
@@ -209,13 +207,9 @@ export function RequisitionFormPage() {
     )
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" fields={8} />
 
   if (loadError) {
     return (

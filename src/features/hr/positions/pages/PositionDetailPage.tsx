@@ -3,9 +3,9 @@ import { tOrEn, useLang } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, Pencil, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { useFirestoreDoc, useToast } from '@/hooks'
+import { toLoadFailure, useFirestoreDoc, useToast } from '@/hooks'
 import { POSITION_LEVEL_LABELS, type Position } from '@/types'
 import * as positionService from '../positionService'
 import { positionStatusVariant, isScorerUnassigned } from '../positionFormat'
@@ -17,7 +17,7 @@ export function PositionDetailPage() {
   const toast = useToast()
   const { positionId } = useParams<{ positionId: string }>()
 
-  const { data: position, loading, error } = useFirestoreDoc<Position>(COLLECTIONS.POSITIONS, positionId)
+  const { data: position, loading, error, retry } = useFirestoreDoc<Position>(COLLECTIONS.POSITIONS, positionId)
   const [allPositions, setAllPositions] = useState<Position[]>([])
   const [scorerDraft, setScorerDraft] = useState<string>('')
   const [savingScorer, setSavingScorer] = useState(false)
@@ -78,15 +78,11 @@ export function PositionDetailPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
 
-  if (error || !position || !positionId) {
+  if (loading) return <DetailSkeleton className="max-w-2xl" />
+
+  if (!position || !positionId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

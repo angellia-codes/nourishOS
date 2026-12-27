@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Lock } from 'lucide-react'
-import { Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import { formatCurrency } from '@/utils'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -76,37 +75,26 @@ const COST_COLUMNS: ReportTableColumn<CostVsRevenueRow>[] = [
 export function ManningBudgetReportPage() {
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
   const [employees, setEmployees] = useState<Employee[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [costSummary, setCostSummary] = useState<ManningCostSummaryRow[] | null>(null)
-  const [costDenied, setCostDenied] = useState(false)
   const [revenue, setRevenue] = useState<MonthlyRevenue[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
+  // Cost is gated more narrowly than the rest of the report, so it fails on its own.
+  const { failure: costFailure, attempt: costAttempt, fail: costFail, retry: retryCost } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToRequisitions(
-      (next) => {
-        setDenied(false)
-        setRequisitions(next)
-      },
-      () => {
-        setDenied(true)
-        setRequisitions([])
-      },
-    )
-  }, [])
+    return recruitmentService.subscribeToRequisitions(setRequisitions, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
     payrollService
       .getManningCostSummary()
       .then(setCostSummary)
-      .catch(() => {
-        setCostDenied(true)
-        setCostSummary([])
-      })
-  }, [])
+      .catch(costFail)
+  }, [costAttempt, costFail])
 
   useEffect(() => {
     return revenueService.subscribeToMonthlyRevenue(setRevenue, () => setRevenue([]))
@@ -148,26 +136,6 @@ export function ManningBudgetReportPage() {
     })
   }, [costSummary, revenue])
 
-  if (requisitions === null || employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Your role can't view manpower requests, which this report is built from."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
@@ -177,29 +145,43 @@ export function ManningBudgetReportPage() {
         </p>
       </div>
 
-      <div>
-        <h2 className="mb-2 text-base font-medium text-foreground">Budget vs Actual, by Season</h2>
-        {budgetRows.length === 0 ? (
-          <EmptyState title="No budgeted requisitions" description="No approved, budgeted manpower requests yet." />
-        ) : (
-          <ReportTable columns={BUDGET_COLUMNS} rows={budgetRows} rowKey={(r) => `${r.outletId}::${r.departmentId}`} />
-        )}
-      </div>
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role can't view manpower requests, which this report is built from."
+        />
+      ) : requisitions === null || employees === null ? (
+        <TableSkeleton columns={4} />
+      ) : (
+        <>
+          <div>
+            <h2 className="mb-2 text-base font-medium text-foreground">Budget vs Actual, by Season</h2>
+            {budgetRows.length === 0 ? (
+              <EmptyState title="No budgeted requisitions" description="No approved, budgeted manpower requests yet." />
+            ) : (
+              <ReportTable columns={BUDGET_COLUMNS} rows={budgetRows} rowKey={(r) => `${r.outletId}::${r.departmentId}`} />
+            )}
+          </div>
 
-      <div>
-        <h2 className="mb-2 text-base font-medium text-foreground">Manning Cost vs Revenue</h2>
-        {costDenied ? (
-          <EmptyState
-            icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-            title="Access restricted"
-            description="Manning cost is limited to HR Manager, General Manager, Director and Super Admin."
-          />
-        ) : costRows.length === 0 ? (
-          <EmptyState title="No payroll or revenue data yet" description="Import payroll and record monthly revenue to populate this table." />
-        ) : (
-          <ReportTable columns={COST_COLUMNS} rows={costRows} rowKey={(r) => r.key} />
-        )}
-      </div>
+          <div>
+            <h2 className="mb-2 text-base font-medium text-foreground">Manning Cost vs Revenue</h2>
+            {costFailure ? (
+              <LoadError
+                failure={costFailure}
+                onRetry={retryCost}
+                deniedText="Manning cost is limited to HR Manager, General Manager, Director and Super Admin."
+              />
+            ) : costSummary === null ? (
+              <TableSkeleton rows={3} columns={4} />
+            ) : costRows.length === 0 ? (
+              <EmptyState title="No payroll or revenue data yet" description="Import payroll and record monthly revenue to populate this table." />
+            ) : (
+              <ReportTable columns={COST_COLUMNS} rows={costRows} rowKey={(r) => r.key} />
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }

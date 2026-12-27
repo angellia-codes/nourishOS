@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lock, Plus, Trash2 } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Plus, Trash2 } from 'lucide-react'
+import { Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { BoardSkeleton, EmptyState, LoadedCount, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import {
   ACTIVE_STAGES,
@@ -30,7 +30,6 @@ export function CandidatePipelinePage() {
   const { can } = usePermissions()
 
   const [rows, setRows] = useState<Candidate[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [showClosed, setShowClosed] = useState(false)
   const [deletingRejected, setDeletingRejected] = useState(false)
 
@@ -68,19 +67,11 @@ export function CandidatePipelinePage() {
       toast.success(`${candidates.length} rejected candidate${candidates.length === 1 ? '' : 's'} deleted.`)
     }
   }
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToCandidates(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
-    )
-  }, [])
+    return recruitmentService.subscribeToCandidates(setRows, fail)
+  }, [attempt, fail])
 
   const byStage = useMemo(() => {
     const groups = new Map<CandidateStage, Candidate[]>()
@@ -92,28 +83,8 @@ export function CandidatePipelinePage() {
     return groups
   }, [rows])
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Candidate records are limited to HR and above."
-        />
-      </div>
-    )
-  }
-
   const stages = showClosed ? [...ACTIVE_STAGES, ...CLOSED_STAGES] : ACTIVE_STAGES
-  const activeCount = rows.filter((row) => ACTIVE_STAGES.includes(row.currentStage)).length
+  const activeCount = (rows ?? []).filter((row) => ACTIVE_STAGES.includes(row.currentStage)).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,7 +92,9 @@ export function CandidatePipelinePage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Candidates</h1>
           <p className="text-sm text-muted-foreground">
-            {activeCount} in the pipeline · {rows.length - activeCount} closed
+            <LoadedCount ready={rows !== null} failure={failure}>
+              {activeCount} in the pipeline · {(rows ?? []).length - activeCount} closed
+            </LoadedCount>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -137,10 +110,23 @@ export function CandidatePipelinePage() {
         </div>
       </div>
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Candidate records are limited to HR and above."
+        />
+      ) : rows === null ? (
+        <BoardSkeleton />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="No candidates yet"
           description="Candidates are added against an approved requisition — start from Requisitions if there isn't an open vacancy yet."
+          action={
+            <Button variant="secondary" onClick={() => navigate('/recruitment/requisitions')}>
+              Go to Requisitions
+            </Button>
+          }
         />
       ) : (
         // The board itself scrolls, not the page: horizontal page scroll makes

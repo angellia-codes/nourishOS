@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CircleDashed, Lock, Upload } from 'lucide-react'
-import { Button, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { CircleDashed, Upload } from 'lucide-react'
+import { Button, StatusPill } from '@/components/ui'
+import {
+  EmptyState,
+  LoadError,
+  PermissionGuard,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as attendanceService from '../attendanceService'
 import { formatPeriod, PERIOD_STATUS_DISPLAY } from '../attendanceFormat'
@@ -44,42 +52,13 @@ function buildColumns(onOpen: (periodId: string) => void): ReportTableColumn<Att
 export function AttendancePeriodListPage() {
   const navigate = useNavigate()
   const [periods, setPeriods] = useState<AttendancePeriod[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return attendanceService.subscribeToAttendancePeriods(
-      (next) => {
-        setDenied(false)
-        setPeriods(next)
-      },
-      () => {
-        setDenied(true)
-        setPeriods([])
-      },
-    )
-  }, [])
+    return attendanceService.subscribeToAttendancePeriods(setPeriods, fail)
+  }, [attempt, fail])
 
   const columns = useMemo(() => buildColumns((periodId) => navigate(`/hr/attendance/periods/${periodId}`)), [navigate])
-
-  if (periods === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Attendance is limited to HR Manager, Finance, GM, Director, Super Admin, and department heads for their own outlet."
-        />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -98,8 +77,26 @@ export function AttendancePeriodListPage() {
         </PermissionGuard>
       </div>
 
-      {periods.length === 0 ? (
-        <EmptyState title="No attendance periods yet" description="Import a month's CSV to create the first period." />
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Attendance is limited to HR Manager, Finance, GM, Director, Super Admin, and department heads for their own outlet."
+        />
+      ) : periods === null ? (
+        <TableSkeleton />
+      ) : periods.length === 0 ? (
+        <EmptyState
+          title="No attendance periods yet"
+          description="Import a month's CSV to create the first period."
+          action={
+            <PermissionGuard permission={PERMISSIONS.ATTENDANCE_IMPORT}>
+              <Button variant="secondary" onClick={() => navigate('/hr/attendance/import')}>
+                Import attendance
+              </Button>
+            </PermissionGuard>
+          }
+        />
       ) : (
         <ReportTable columns={columns} rows={periods} rowKey={(p) => p.id} />
       )}

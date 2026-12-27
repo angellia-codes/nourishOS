@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { Select } from '@/components/ui'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import * as employeeService from '@/features/hr/services/employeeService'
 import * as trainingService from '@/features/hr/training/trainingService'
@@ -24,11 +25,12 @@ export function TrainingHoursReportPage() {
   const [assignments, setAssignments] = useState<TrainingAssignment[] | null>(null)
   const [topics, setTopics] = useState<TrainingTopic[]>([])
   const [outletFilter, setOutletFilter] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
-  useEffect(() => employeeService.subscribeToEmployees(setEmployees), [])
-  useEffect(() => trainingService.subscribeToLegacyTrainings(setTrainings), [])
+  useEffect(() => employeeService.subscribeToEmployees(setEmployees, fail), [attempt, fail])
+  useEffect(() => trainingService.subscribeToLegacyTrainings(setTrainings, fail), [attempt, fail])
   useEffect(() => trainingService.subscribeToTrainingTopics(setTopics), [])
-  useEffect(() => trainingService.subscribeToAllTrainingAssignments(setAssignments), [])
+  useEffect(() => trainingService.subscribeToAllTrainingAssignments(setAssignments, fail), [attempt, fail])
 
   const rows = useMemo(() => {
     if (!employees || !trainings || !assignments) return []
@@ -37,14 +39,6 @@ export function TrainingHoursReportPage() {
   }, [employees, trainings, assignments, topics, outletFilter])
 
   const outletIds = useMemo(() => Array.from(new Set((employees ?? []).map((e) => e.outletId))).sort(), [employees])
-
-  if (employees === null || trainings === null || assignments === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -62,8 +56,12 @@ export function TrainingHoursReportPage() {
         ))}
       </Select>
 
-      {rows.length === 0 ? (
-        <EmptyState title="No completed training yet" />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : employees === null || trainings === null || assignments === null ? (
+        <TableSkeleton columns={4} />
+      ) : rows.length === 0 ? (
+        <EmptyState title="No completed training yet" description="Hours count once a trainer signs a topic off." />
       ) : (
         <ReportTable columns={COLUMNS} rows={rows} rowKey={(r) => r.employeeId} />
       )}

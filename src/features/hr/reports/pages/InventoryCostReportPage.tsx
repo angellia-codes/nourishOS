@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, BarDiagram, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { Select } from '@/components/ui'
+import {
+  BarDiagram,
+  EmptyState,
+  LoadError,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { OUTLETS, DEPARTMENTS } from '@/constants'
 import { formatCurrency } from '@/utils'
 import { INVENTORY_CATEGORY_LABELS } from '@/features/hr/inventory/inventoryFormat'
@@ -36,27 +44,17 @@ export function InventoryCostReportPage() {
   const [itemId, setItemId] = useState('')
   const [periodMonth, setPeriodMonth] = useState('')
   const [rankBy, setRankBy] = useState<RankBy>('item')
-
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   // The ledger's read rule is role-scoped, so this is denied outright for any
   // role outside HR/GM/Director — surface that instead of rendering a report
   // full of zeroes that looks like "no spend this period".
   useEffect(
     () =>
-      inventoryService.subscribeToAllStockMovements(
-        (next) => {
-          setDenied(false)
-          setMovements(next)
-        },
-        () => {
-          setDenied(true)
-          setMovements([])
-        },
-      ),
-    [],
+      inventoryService.subscribeToAllStockMovements(setMovements, fail),
+    [attempt, fail],
   )
-  useEffect(() => inventoryService.subscribeToInventoryItems(setItems), [])
+  useEffect(() => inventoryService.subscribeToInventoryItems(setItems, fail), [attempt, fail])
 
   const rows = useMemo(() => {
     if (!movements || !items) return []
@@ -77,14 +75,6 @@ export function InventoryCostReportPage() {
     }
     return Array.from(totals.entries()).map(([label, value]) => ({ label, value }))
   }, [rows, rankBy])
-
-  if (movements === null || items === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -119,7 +109,7 @@ export function InventoryCostReportPage() {
         </Select>
         <Select value={itemId} onChange={(e) => setItemId(e.target.value)} aria-label="Filter by item">
           <option value="">All items</option>
-          {items.map((i) => (
+          {(items ?? []).map((i) => (
             <option key={i.id} value={i.id}>
               {i.name}
             </option>
@@ -134,13 +124,16 @@ export function InventoryCostReportPage() {
         />
       </div>
 
-      {denied ? (
-        <EmptyState
-          title="Access restricted"
-          description="Your role can't read the stock movement ledger, so cost can't be reported. Ask HR if you think that's wrong."
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role can't read the stock movement ledger, so cost can't be reported. Ask HR if you think that's wrong."
         />
+      ) : movements === null || items === null ? (
+        <TableSkeleton columns={6} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No movements match these filters" />
+        <EmptyState title="No movements match these filters" description="Try another month, or widen the outlet and department." />
       ) : (
         <>
           <ReportTable

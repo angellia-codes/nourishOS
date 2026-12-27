@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lock, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Plus } from 'lucide-react'
+import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, PERMISSIONS } from '@/constants'
-import { usePermissions } from '@/hooks'
+import { useLoadState, usePermissions } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import {
   REQUISITION_STATUS_ICON,
@@ -32,48 +32,20 @@ export function RequisitionListPage() {
   const canCreate = can(PERMISSIONS.RECRUITMENT_CREATE)
 
   const [rows, setRows] = useState<Requisition[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [statusFilter, setStatusFilter] = useState<RequisitionStatus | 'all'>('all')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToRequisitions(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
-    )
-  }, [])
+    return recruitmentService.subscribeToRequisitions(setRows, fail)
+  }, [attempt, fail])
 
   const visible = useMemo(
     () => (rows ?? []).filter((row) => statusFilter === 'all' || row.status === statusFilter),
     [rows, statusFilter],
   )
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Your role can't view manpower requests. Ask HR if you think that's wrong."
-        />
-      </div>
-    )
-  }
-
-  const openCount = rows.filter((row) => row.status === 'approved').length
+  const total = rows?.length ?? 0
+  const openCount = (rows ?? []).filter((row) => row.status === 'approved').length
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -81,8 +53,10 @@ export function RequisitionListPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Requisitions</h1>
           <p className="text-sm text-muted-foreground">
-            {rows.length} request{rows.length === 1 ? '' : 's'} · {openCount} open vacanc
-            {openCount === 1 ? 'y' : 'ies'}
+            <LoadedCount ready={rows !== null} failure={failure}>
+              {total} request{total === 1 ? '' : 's'} · {openCount} open vacanc
+              {openCount === 1 ? 'y' : 'ies'}
+            </LoadedCount>
           </p>
         </div>
         {canCreate && (
@@ -108,7 +82,15 @@ export function RequisitionListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role can't view manpower requests. Ask HR if you think that's wrong."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
           title="No requisitions"
           description={
@@ -117,6 +99,17 @@ export function RequisitionListPage() {
                 ? 'Raise the first manpower request — it goes to HR, then the GM, before the vacancy opens.'
                 : 'No manpower requests have been raised yet.'
               : 'No requisitions with that status.'
+          }
+          action={
+            rows.length > 0 ? (
+              <Button variant="secondary" onClick={() => setStatusFilter('all')}>
+                Show all statuses
+              </Button>
+            ) : canCreate ? (
+              <Button variant="secondary" onClick={() => navigate('/recruitment/requisitions/new')}>
+                Raise a request
+              </Button>
+            ) : undefined
           }
         />
       ) : (

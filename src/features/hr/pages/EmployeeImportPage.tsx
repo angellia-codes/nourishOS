@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Download, Upload } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn } from '@/components/shared'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor, type OrgOption } from '@/constants'
 import {
   GENDERS,
@@ -21,7 +21,7 @@ import {
   type DisciplinaryType,
 } from '@/constants/hr'
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
 import { toCsv, downloadCsv, parseCsv, type CsvColumn } from '@/utils/csv'
 import type { Employee } from '@/types'
@@ -338,8 +338,9 @@ export function EmployeeImportPage() {
   const [parsedRows, setParsedRows] = useState<ParsedRow[] | null>(null)
   const [results, setResults] = useState<ImportEmployeeRowResult[] | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
-  useEffect(() => employeeService.subscribeToEmployees(setEmployees), [])
+  useEffect(() => employeeService.subscribeToEmployees(setEmployees, fail), [attempt, fail])
 
   const employeeIdByNumber = useMemo(
     () => new Map((employees ?? []).map((e) => [e.employeeNumber, e.id])),
@@ -456,7 +457,11 @@ export function EmployeeImportPage() {
             disabled={employees === null}
             className="text-sm text-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-sunken file:px-3 file:py-2 file:text-sm file:font-medium"
           />
-          {employees === null && <p className="text-xs text-muted-foreground">Loading the current roster…</p>}
+          {failure ? (
+            <LoadError failure={failure} onRetry={retry} />
+          ) : (
+            employees === null && <p className="text-xs text-muted-foreground">Loading the current roster…</p>
+          )}
         </CardContent>
       </Card>
 

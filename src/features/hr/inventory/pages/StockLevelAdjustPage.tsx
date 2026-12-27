@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Spinner, Textarea } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import * as inventoryService from '../inventoryService'
 import { locationName } from '../inventoryFormat'
 import type { InventoryItem, StockLevel } from '@/types'
@@ -32,6 +32,7 @@ export function StockLevelAdjustPage() {
   const [counted, setCounted] = useState('')
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!itemId) return
@@ -51,8 +52,8 @@ export function StockLevelAdjustPage() {
     return inventoryService.subscribeToStockLevels(itemId, (rows) => {
       setLevel(rows.find((row) => row.id === levelId) ?? null)
       setLoading(false)
-    })
-  }, [itemId, levelId])
+    }, fail)
+  }, [itemId, levelId, attempt, fail])
 
   // Seed the input from the server figure once, then leave it to the user.
   const [seeded, setSeeded] = useState(false)
@@ -63,13 +64,9 @@ export function StockLevelAdjustPage() {
     }
   }, [level, seeded])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-xl" />
+
+  if (loading) return <FormSkeleton className="max-w-xl" fields={2} />
 
   if (!level || !itemId) {
     return (

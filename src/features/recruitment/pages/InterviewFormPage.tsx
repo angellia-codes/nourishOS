@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { COLLECTIONS, INTERVIEWER_ROLES, PERMISSIONS } from '@/constants'
 import { queryDocuments, where } from '@/services/firestore'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import { CANDIDATE_STAGE_LABELS, type Candidate, type CandidateStage, type UserProfile } from '@/types'
 
@@ -36,9 +36,11 @@ export function InterviewFormPage() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [conflict, setConflict] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
 
     async function load() {
       try {
@@ -52,6 +54,8 @@ export function InterviewFormPage() {
         if (cancelled) return
         setCandidate(row)
         setInterviewers(users)
+      } catch (error) {
+        if (!cancelled) fail(error)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -61,7 +65,7 @@ export function InterviewFormPage() {
     return () => {
       cancelled = true
     }
-  }, [candidateId])
+  }, [candidateId, attempt, fail])
 
   const canSubmit = interviewerUid !== '' && scheduledAt !== '' && location.trim() !== ''
 
@@ -111,13 +115,9 @@ export function InterviewFormPage() {
     )
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (!candidate) {
     return (

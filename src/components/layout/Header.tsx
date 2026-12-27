@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Moon, Sun, LogOut, Menu } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { SearchBar } from './SearchBar'
@@ -5,6 +6,7 @@ import { NotificationBell } from './NotificationBell'
 import { ChatBell } from './ChatBell'
 import { useAuth } from '@/hooks'
 import { useLanguageStore, useThemeStore, useUIStore } from '@/store'
+import { ROUTES } from '@/constants'
 import { S } from '@/constants/strings'
 import { t } from '@/lib/i18n'
 
@@ -33,7 +35,13 @@ export function Header() {
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </Button>
-        <span className="font-display text-lg font-semibold text-primary">NourishOS</span>
+        <Link
+          to={ROUTES.DASHBOARD}
+          aria-label={t(S.goHome, lang)}
+          className="flex h-12 items-center rounded-md font-display text-lg font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          NourishOS
+        </Link>
       </div>
 
       <SearchBar />

@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { toLoadFailure, useLoadState } from '@/hooks'
 import { AlertTriangle } from 'lucide-react'
-import { Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Select } from '@/components/ui'
+import {
+  EmptyState,
+  LoadedCount,
+  LoadError,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { formatDate, formatDateTime } from '@/utils/date'
 import { POSITION_LABELS } from '@/constants/positions'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -119,31 +127,38 @@ export function UpcomingActivityBudgetReportPage() {
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
   const [denied, setDenied] = useState(false)
   const [days, setDays] = useState(60)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToAllInterviews(setInterviews, () => {
+    return recruitmentService.subscribeToAllInterviews(setInterviews, (error) => {
+      // A role without recruitment still gets the employee half of this report.
+      if (toLoadFailure(error) !== 'denied') return fail(error)
       setDenied(true)
       setInterviews([])
     })
-  }, [])
+  }, [attempt, fail])
 
   useEffect(() => {
-    return recruitmentService.subscribeToOnboardingChecklists(setChecklists, () => {
+    return recruitmentService.subscribeToOnboardingChecklists(setChecklists, (error) => {
+      // A role without recruitment still gets the employee half of this report.
+      if (toLoadFailure(error) !== 'denied') return fail(error)
       setDenied(true)
       setChecklists([])
     })
-  }, [])
+  }, [attempt, fail])
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
-    return recruitmentService.subscribeToRequisitions(setRequisitions, () => {
+    return recruitmentService.subscribeToRequisitions(setRequisitions, (error) => {
+      // A role without recruitment still gets the employee half of this report.
+      if (toLoadFailure(error) !== 'denied') return fail(error)
       setDenied(true)
       setRequisitions([])
     })
-  }, [])
+  }, [attempt, fail])
 
   const windowEnd = useMemo(() => addDays(isoDate(new Date()), days), [days])
 
@@ -152,20 +167,19 @@ export function UpcomingActivityBudgetReportPage() {
     [interviews, checklists, employees, requisitions, windowEnd],
   )
 
-  if (interviews === null || checklists === null || employees === null || requisitions === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Upcoming Activity and Budget Report</h1>
-          <p className="text-sm text-muted-foreground">{rows.length} items ahead</p>
+          <p className="text-sm text-muted-foreground">
+            <LoadedCount
+              ready={interviews !== null && checklists !== null && employees !== null && requisitions !== null}
+              failure={failure}
+            >
+              {rows.length} items ahead
+            </LoadedCount>
+          </p>
         </div>
         <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Look-ahead window">
           <option value={30}>Next 30 days</option>
@@ -181,7 +195,11 @@ export function UpcomingActivityBudgetReportPage() {
         </div>
       )}
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : interviews === null || checklists === null || employees === null || requisitions === null ? (
+        <TableSkeleton columns={4} />
+      ) : rows.length === 0 ? (
         <EmptyState title="Nothing ahead" description="No activity or open vacancies in this window." />
       ) : (
         <ReportTable columns={COLUMNS} rows={rows} rowKey={(r) => r.id} />

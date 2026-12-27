@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  CheckCircle2,
-  CircleDashed,
-  Clock,
-  Lock,
-  Send,
-  Settings2,
-  SlidersHorizontal,
-  Upload,
-  XCircle,
-} from 'lucide-react'
+import { CheckCircle2, CircleDashed, Clock, Send, Settings2, SlidersHorizontal, Upload, XCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Button, Select, Spinner, StatusPill, type StatusTone } from '@/components/ui'
-import { EmptyState, PermissionGuard, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { Button, Select, StatusPill, type StatusTone } from '@/components/ui'
+import {
+  EmptyState,
+  LoadError,
+  PermissionGuard,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { OUTLETS, PERMISSIONS } from '@/constants'
 import { formatCurrency } from '@/utils'
 import * as payrollService from '../payrollService'
@@ -76,21 +74,12 @@ function buildColumns(onOpen: (batchId: string) => void): ReportTableColumn<Payr
 export function PayrollBatchListPage() {
   const navigate = useNavigate()
   const [batches, setBatches] = useState<PayrollBatch[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [periodFilter, setPeriodFilter] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return payrollService.subscribeToPayrollBatches(
-      (next) => {
-        setDenied(false)
-        setBatches(next)
-      },
-      () => {
-        setDenied(true)
-        setBatches([])
-      },
-    )
-  }, [])
+    return payrollService.subscribeToPayrollBatches(setBatches, fail)
+  }, [attempt, fail])
 
   const periods = useMemo(
     () =>
@@ -106,26 +95,6 @@ export function PayrollBatchListPage() {
   )
 
   const columns = useMemo(() => buildColumns((batchId) => navigate(`/hr/payroll/batches/${batchId}`)), [navigate])
-
-  if (batches === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Payroll is limited to HR Manager, Finance, GM, Director and Super Admin."
-        />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -171,10 +140,25 @@ export function PayrollBatchListPage() {
         </Button>
       </div>
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Payroll is limited to HR Manager, Finance, GM, Director and Super Admin."
+        />
+      ) : batches === null ? (
+        <TableSkeleton />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="No payroll batches yet"
           description="Import a month's CSV to create the first batch."
+          action={
+            <PermissionGuard permission={PERMISSIONS.PAYROLL_IMPORT}>
+              <Button variant="secondary" onClick={() => navigate('/hr/payroll/import')}>
+                Import payroll
+              </Button>
+            </PermissionGuard>
+          }
         />
       ) : (
         <ReportTable columns={columns} rows={rows} rowKey={(b) => b.id} />

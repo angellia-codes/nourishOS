@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Card, CardContent, Spinner } from '@/components/ui'
+import { Card, CardContent, Skeleton } from '@/components/ui'
 
 interface MetricTileProps {
   label: string
@@ -18,7 +18,7 @@ export function MetricTile({ label, value, icon: Icon, to }: MetricTileProps) {
       {Icon && <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
       <div className="min-w-0">
         <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
-          {value === null ? <Spinner className="h-5 w-5" /> : value}
+          {value === null ? <Skeleton className="my-1 h-6 w-16" /> : value}
         </p>
         <p className="truncate text-xs text-muted-foreground">{label}</p>
         {to && <p className="text-xs font-medium text-primary">View detail →</p>}

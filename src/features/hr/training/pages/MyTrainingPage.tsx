@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useAuth } from '@/hooks'
+import { Card, CardContent, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
+import { useAuth, useLoadState } from '@/hooks'
 import { formatDate } from '@/utils'
 import * as trainingService from '../trainingService'
 import {
@@ -27,12 +27,13 @@ export function MyTrainingPage() {
   const [assignments, setAssignments] = useState<TrainingAssignment[] | null>(null)
   const [topics, setTopics] = useState<TrainingTopic[]>([])
   const [bindings, setBindings] = useState<TrainingBinding[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     const uid = user?.uid
     if (!uid) return
-    return trainingService.subscribeToMyAssignments(uid, setAssignments)
-  }, [user?.uid])
+    return trainingService.subscribeToMyAssignments(uid, setAssignments, fail)
+  }, [user?.uid, attempt, fail])
 
   useEffect(() => trainingService.subscribeToTrainingTopics(setTopics), [])
   useEffect(() => {
@@ -53,14 +54,6 @@ export function MyTrainingPage() {
   const done = rows.filter((row) => row.status === 'completed')
 
   if (!user) return <EmptyState title="Sign in to see your training" description="" />
-  if (assignments === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   function titleFor(topicId: string): string {
     const topic = topicById.get(topicId)
     return topic ? bilingual(topic.title, lang) : topicId
@@ -111,11 +104,17 @@ export function MyTrainingPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">My Training</h1>
         <p className="text-sm text-muted-foreground">
-          {done.length} of {rows.length} topics complete.
+          <LoadedCount ready={assignments !== null} failure={failure}>
+            {done.length} of {rows.length} topics complete.
+          </LoadedCount>
         </p>
       </div>
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : assignments === null ? (
+        <ListSkeleton />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="No training assigned"
           description="Topics are issued when you join a department. Ask HR if you expected something here."

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { COLLECTIONS } from '@/constants'
-import { useFirestoreDoc, useToast } from '@/hooks'
+import { toLoadFailure, useFirestoreDoc, useToast } from '@/hooks'
 import { subscribeToEmployees } from '@/features/hr/services/employeeService'
 import * as inventoryService from '../inventoryService'
 import { MOVEMENT_TYPE_LABELS, locationName } from '../inventoryFormat'
@@ -28,7 +28,7 @@ export function StockMovementEditPage() {
   const toast = useToast()
   const { itemId, movementId } = useParams<{ itemId: string; movementId: string }>()
 
-  const { data: movement, loading, error } = useFirestoreDoc<StockMovement>(COLLECTIONS.HR_STOCK_MOVEMENTS, movementId)
+  const { data: movement, loading, error, retry } = useFirestoreDoc<StockMovement>(COLLECTIONS.HR_STOCK_MOVEMENTS, movementId)
   const [item, setItem] = useState<InventoryItem | null>(null)
   const [employees, setEmployees] = useState<Employee[]>([])
 
@@ -74,15 +74,11 @@ export function StockMovementEditPage() {
     return active.filter((e) => e.fullName.toLowerCase().includes(search))
   }, [employees, employeeSearch])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-xl" />
 
-  if (error || !movement || !movementId || !itemId) {
+  if (loading) return <FormSkeleton className="max-w-xl" fields={4} />
+
+  if (!movement || !movementId || !itemId) {
     return (
       <div className="mx-auto max-w-xl">
         <EmptyState

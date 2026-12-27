@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Circle, Minus, UserPlus, type LucideIcon } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import type { DocumentChecklistItem, OnboardingChecklist } from '@/types'
 
@@ -59,18 +59,15 @@ export function OnboardingChecklistPage() {
     setChecklist(await recruitmentService.getOnboardingChecklist(checklistId))
     setLoading(false)
   }, [checklistId])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    load().catch(() => setLoading(false))
-  }, [load])
+    load().catch(fail)
+  }, [load, attempt, fail])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
+
+  if (loading) return <DetailSkeleton className="max-w-3xl" />
 
   if (!checklist || !checklistId) {
     return (

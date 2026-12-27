@@ -7,16 +7,15 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Spinner,
   StatusPill,
   Textarea,
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { EmptyState, SignaturePad } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, SignaturePad } from '@/components/shared'
 import { COLLECTIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
-import { useAuth, useToast } from '@/hooks'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import { getDocument } from '@/services/firestore'
 import { approvalService, fileService, userService } from '@/services/shared'
 import * as contractService from '@/features/hr/contracts/contractService'
@@ -64,14 +63,15 @@ export function ContractSigningPage() {
   const [decisionBusy, setDecisionBusy] = useState(false)
   const [signatureFileId, setSignatureFileId] = useState<string | null>(null)
   const [uploadingSignature, setUploadingSignature] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!contractId) return
     return contractService.subscribeToContract(contractId, (row) => {
       setContract(row)
       setLoading(false)
-    })
-  }, [contractId])
+    }, fail)
+  }, [contractId, attempt, fail])
 
   useEffect(() => {
     if (!contract) return
@@ -166,13 +166,9 @@ export function ContractSigningPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [approvalHistory])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
+
+  if (loading) return <DetailSkeleton className="max-w-3xl" />
 
   if (!contract || !contractId) {
     return (

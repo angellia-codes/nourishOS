@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Lock, Clock } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, Select } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { useAuth, useToast } from '@/hooks'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import * as trainingService from '../trainingService'
 import {
   PHASE_HINT,
@@ -30,8 +30,9 @@ export function TrainingCataloguePage() {
   const [bindings, setBindings] = useState<TrainingBinding[] | null>(null)
   const [selected, setSelected] = useState('')
   const [seeding, setSeeding] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
-  useEffect(() => trainingService.subscribeToTrainingDepartments(setDepartments), [])
+  useEffect(() => trainingService.subscribeToTrainingDepartments(setDepartments, fail), [attempt, fail])
   useEffect(() => trainingService.subscribeToTrainingTopics(setTopics), [])
 
   // Default to the viewer's own department's sequence — the one they are most
@@ -46,13 +47,18 @@ export function TrainingCataloguePage() {
     if (!selected) return
     let active = true
     setBindings(null)
-    void trainingService.getBindingsForDepartment(selected).then((rows) => {
-      if (active) setBindings(rows)
-    })
+    trainingService
+      .getBindingsForDepartment(selected)
+      .then((rows) => {
+        if (active) setBindings(rows)
+      })
+      .catch((error) => {
+        if (active) fail(error)
+      })
     return () => {
       active = false
     }
-  }, [selected])
+  }, [selected, attempt, fail])
 
   const topicById = useMemo(() => new Map(topics.map((topic) => [topic.id, topic])), [topics])
 
@@ -69,15 +75,7 @@ export function TrainingCataloguePage() {
     }
   }
 
-  if (departments === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (departments.length === 0) {
+  if (departments?.length === 0 && !failure) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-3">
         <h1 className="text-xl font-semibold text-foreground">Training Catalogue</h1>
@@ -99,22 +97,31 @@ export function TrainingCataloguePage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Training Catalogue</h1>
         <p className="text-sm text-muted-foreground">
-          {topics.length} canonical topics across {departments.length} departments.
+          <LoadedCount ready={departments !== null} failure={failure}>
+            {topics.length} canonical topics across {departments?.length} departments.
+          </LoadedCount>
         </p>
       </div>
 
-      <Select aria-label="Department" value={selected} onChange={(event) => setSelected(event.target.value)}>
-        {departments.map((department) => (
+      <Select
+        aria-label="Department"
+        value={selected}
+        onChange={(event) => {
+          setSelected(event.target.value)
+          if (failure) retry()
+        }}
+      >
+        {(departments ?? []).map((department) => (
           <option key={department.id} value={department.id}>
             {bilingual(department.name, lang)}
           </option>
         ))}
       </Select>
 
-      {bindings === null ? (
-        <div className="flex justify-center p-12">
-          <Spinner />
-        </div>
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : bindings === null ? (
+        <ListSkeleton />
       ) : bindings.length === 0 ? (
         <EmptyState title="No topics bound to this department" description="Nothing to deliver here yet." />
       ) : (
