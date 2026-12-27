@@ -12,6 +12,7 @@ import assert from 'node:assert/strict'
 import { resolveBibleAccess } from '../lib/documents/bible/access.js'
 import { buildEdition, expandMenuSeed, EDITION_MAX_BYTES } from '../lib/documents/bible/edition.js'
 import { MENU_SEED } from '../lib/documents/bible/menuSeed.js'
+import { SEQUENCE_SEED } from '../lib/documents/bible/sequenceSeed.js'
 
 const user = (roleId, departmentId, outletId) => ({ roleId, departmentId, outletId })
 const permanent = { employmentStatus: 'PKWTT', position: 'demiChef' }
@@ -95,10 +96,25 @@ describe('MENU_SEED — §5.1', () => {
   })
 })
 
+describe('SEQUENCE_SEED — §3 Phase 1', () => {
+  test('one block each: Floor 14 steps, Cashier 7', () => {
+    assert.deepEqual(SEQUENCE_SEED.map((c) => [c.kind, c.scope, c.blocks.length]), [
+      ['sequenceOfService', 'floor', 14],
+      ['sequenceOfService', 'cashier', 7],
+    ])
+  })
+
+  test('every step is filled in both languages', () => {
+    for (const { heading, blocks } of SEQUENCE_SEED) {
+      for (const pair of [heading, ...blocks.flatMap((b) => [b.label, b.body])]) assert.ok(pair.en.trim() && pair.id.trim())
+    }
+  })
+})
+
 describe('buildEdition — §6.1', () => {
-  test('the real menu compiles well under the limit', () => {
+  test('the real content compiles well under the limit', () => {
     const { categories, items } = expandMenuSeed(MENU_SEED)
-    const body = buildEdition({ categories, items, content: [], editionNumber: 1, publishedBy: 'test' })
+    const body = buildEdition({ categories, items, content: SEQUENCE_SEED, editionNumber: 1, publishedBy: 'test' })
     assert.ok(Buffer.byteLength(JSON.stringify(body)) < EDITION_MAX_BYTES / 4)
   })
 

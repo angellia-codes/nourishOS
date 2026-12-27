@@ -486,7 +486,7 @@ All follow the canonical skeleton and are exported from `functions/src/index.ts`
 | `getBibleRecipe` | 3 | Returns one recipe, logs the view | §8.2 |
 | `getBibleChangePayload` | 3 | Returns a recipe draft to its author and approvers | Author or current approver |
 
-Admin script: `functions/tools/import-bible-menu.mjs`. It is dry run by default, `--apply` to write, and idempotent on `itemCode`.
+Admin script: `functions/tools/import-bible-menu.mjs`. It is dry run by default, `--apply` to write, and idempotent on `itemCode`. It also loads Sequence of Service from `functions/src/documents/bible/sequenceSeed.ts`.
 
 ---
 
@@ -618,6 +618,7 @@ Recorded with `recordAuditEvent`, category `Documents`, module `documents`:
 | Rule | Deviation | Reason |
 |---|---|---|
 | Approval Engine for all workflows | The initial menu load skips approval | The source is the printed, already-approved menu. Audited as `BibleMenuImported`. |
+| Approval Engine for all workflows | The first Sequence of Service load (Floor and Cashier, 2026-12-27) skips approval | It ships through the same admin script because the Phase 2 approval route is not built. HR Manager and GM sign off outside the system before `--apply`. |
 | Approval Engine for all workflows | Outlet ticks skip approval | Decision D11. Logged. |
 | Task Engine integration | No tasks generated | The approval queue covers it. |
 | Search Service | Search runs on the device | Search functions are not deployed, and the edition is already loaded. |
