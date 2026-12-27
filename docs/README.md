@@ -53,7 +53,10 @@ Firebase
 - Cloud Firestore
 - Cloud Functions (region asia-southeast2)
 - Cloud Storage
-- Firebase Hosting (planned — not yet configured)
+
+## Hosting
+
+- Cloudflare Pages (three projects: internal app, career portal, welcome portal)
 
 ## Platform
 
@@ -79,7 +82,7 @@ Firebase
           │                │                │
           └────────────────┼────────────────┘
                            ▼
-              Firebase Hosting (planned)
+                  Cloudflare Pages
 ```
 
 ---

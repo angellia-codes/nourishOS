@@ -320,7 +320,7 @@ Six places where the build differs from the design above. Each was confirmed bef
 The Candidate Portal has run without it since 2026-08-19; enabling it on these five callables alone while that one stays open would be theatre, and turning it on is console plus reCAPTCHA provisioning rather than code. What did ship from §10.3 is `maxInstances: 10` on every unauthenticated callable, bounding abuse cost. **This remains this spec's own §10.1 launch blocker.**
 
 **6. There is no Firebase Hosting target, because this repo has no Firebase Hosting.**
-`firebase.json` has no `hosting` key and `.firebaserc` has no targets; the frontend deploys to Vercel. "Own hosting target" means a second Vercel project pointed at `dist-welcome/` — deployment configuration, not repo code.
+`firebase.json` has no `hosting` key and `.firebaserc` has no targets; the frontend deploys to Cloudflare Pages (Vercel until 2026-12-27). "Own hosting target" means its own Pages project, `ngi-welcome-portal`, pointed at `dist-welcome/` — deployment configuration, not repo code.
 
 **Deferred entirely: the Feedback half (§8).** `onboardingFeedback`, `onboardingFeedbackSummary`, `aggregateOnboardingFeedback`, `listOnboardingFeedback`, `getOnboardingFeedbackSummary`, the Feedback tab and the fewer-than-5 suppression rule are all out of this pass. Nothing else depends on them, and the mobile bottom bar is four tabs rather than §7.3's five as a result.
 
@@ -338,9 +338,9 @@ On request, the portal's Organization Chart now renders the bundled `welcome/pub
 
 - `firebase deploy --only functions,firestore:rules,firestore:indexes` **by hand** — CI still fails on the malformed `FIREBASE_SERVICE_ACCOUNT` secret, and skipping this surfaces as every new callable returning `NOT_FOUND`.
 - Grant `employees.invite` and `welcome.manageContent` on the live `roles/hrManager` document — through Settings > Roles & Permissions, or `node functions/tools/sync-role-permissions.mjs --prefix employees.invite --apply` and `--prefix welcome. --apply`.
-- Set `WELCOME_BASE_URL` on the functions side (a plain env var, not a secret — it is a public URL). Without it links point at the `https://welcome.nourishgroup.id` default.
+- Set `WELCOME_BASE_URL` on the functions side (a plain env var, not a secret — it is a public URL). Without it links point at the `https://ngi-welcome-portal.pages.dev` default.
 - Confirm `FONNTE_TOKEN` is provisioned, or the link is created and never sent — the callable reports `delivered: false` and the UI says so, but nothing throws. Since v1.7 HR can copy the link off the Onboarding tab and send it by hand meanwhile.
-- Point a second Vercel project at `dist-welcome/`.
+- Done: Cloudflare Pages project `ngi-welcome-portal` serves `dist-welcome/`. Its host must be in the Fraud Defense key's domain list.
 
 ## 17. Change log
 

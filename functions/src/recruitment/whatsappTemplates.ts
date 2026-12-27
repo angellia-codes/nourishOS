@@ -161,10 +161,12 @@ export async function notifyInterviewReminder(input: {
  * (there is no candidate login — see portal/token.ts).
  *
  * PORTAL_BASE_URL is a plain env var rather than a secret: it is a public URL,
- * and it differs per environment (emulator, staging, careers.nourishgroup.id).
+ * and it differs per environment. The fallback is the deployed Cloudflare Pages
+ * project; `careers.nourishgroup.id` was the fallback until 2026-12-27 but has
+ * no DNS record. Set PORTAL_BASE_URL at deploy time once a custom domain exists.
  */
 export function portalApplicationUrl(token: string): string {
-  const base = (process.env.PORTAL_BASE_URL ?? 'https://careers.nourishgroup.id').replace(/\/+$/, '')
+  const base = (process.env.PORTAL_BASE_URL ?? 'https://ngi-career-portal.pages.dev').replace(/\/+$/, '')
   return `${base}/apply?t=${token}`
 }
 

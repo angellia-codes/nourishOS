@@ -1,8 +1,8 @@
 # NourishOS — Deploy Checklist
 
 **Target repo path:** `docs/platform/deploy-checklist.md`
-**Version:** 1.1 (2026-08-28)
-**Scope:** Firebase (Firestore rules + indexes, Cloud Functions, Storage rules) for the backend, plus Vercel for the frontend SPA. The frontend does **not** deploy through Firebase Hosting — `firebase.json` has no `hosting` block and never has; the SPA ships via `vercel.json` (project `angellia-okta/nourish-os`). Don't add a Firebase Hosting step; add a Vercel one.
+**Version:** 1.2 (2026-12-27)
+**Scope:** Firebase (Firestore rules + indexes, Cloud Functions, Storage rules) for the backend, plus Cloudflare Pages for the three frontends. The frontend does **not** deploy through Firebase Hosting — `firebase.json` has no `hosting` block and never has; the internal SPA, career portal and welcome portal ship from the Pages projects `ngi-nourish-os`, `ngi-career-portal` and `ngi-welcome-portal` (moved from Vercel 2026-12-27). Don't add a Firebase Hosting step.
 
 > Verify against the live repo before first use. `CLAUDE.md`'s tree state is stamped **2026-08-28** and may already be stale by the time you read this — re-check it, don't trust this line's date.
 
@@ -28,7 +28,7 @@
 
 These are not checklist items. Nothing ships until each is closed or explicitly waived in writing by Angel.
 
-- [x] **B1 — Frontend deploy target confirmed: Vercel, not Firebase Hosting.** `firebase.json` has no `hosting` block (verified — deliberately absent), so `firebase deploy --only hosting` is a no-op you should never run here. The SPA deploys via `vercel.json` (SPA rewrite `**` → `/index.html`) to Vercel project `angellia-okta/nourish-os`. Confirm the checkout is linked (`.vercel/project.json` present, or run `vercel link`) before deploying the frontend.
+- [x] **B1 — Frontend deploy target confirmed: Cloudflare Pages, not Firebase Hosting.** `firebase.json` has no `hosting` block (verified — deliberately absent), so `firebase deploy --only hosting` is a no-op you should never run here. Each app has its own Cloudflare Pages project connected to this GitHub repo. Client-side routes work because Pages falls back to `index.html` when the build has no top-level `404.html`; don't add one.
 - [x] **B2 — Deploy working directory confirmed.** `firebase.json` is at repo root (verified) — matches CLI defaults and every doc example. No action needed; this was previously mis-stated as sitting under `src/`.
 - [x] **B3 — Global Search closed, not blocked.** `searchService.ts`'s `searchAll` fires five independent client-side Firestore prefix-match queries directly (Employees, SOPs, Job Descriptions, Announcements, Tasks) — it was never meant to be a set of callables, and `search`/`advancedSearch`/`saveSearch`/`deleteSavedSearch`/`getRecentSearches` were never real requirements. Global Search is shipped and works; nothing to close here. (Previously mis-stated as a runtime-throw blocker — verify this against `src/services/shared/searchService.ts` if in doubt.)
 - [ ] **B4 — `markAllNotificationsRead` batched.** Still unbatched as of 2026-08-28 (`functions/src/shared/notifications/notifications.ts`) — a single `db.batch()` over every unread notification, no chunking to Firestore's 500-write limit and no `BulkWriter`. Only a hard blocker if any user can reach 500 unread, which the ~17 scheduled functions (§4) make plausible within weeks. Re-verify against the live file before waiving.
@@ -86,7 +86,8 @@ No staging project exists today, so the sequence below is the substitute. Order 
 - [ ] `firebase deploy --only firestore:rules`
 - [ ] `firebase deploy --only storage`
 - [ ] `firebase deploy --only functions:<explicit,function,names>` — **name the functions**. A bare `--only functions` redeploys everything and can resurrect or re-provision things you didn't intend.
-- [ ] Frontend: `vercel deploy --prod` (or push to the branch Vercel tracks for production) — **not** `firebase deploy --only hosting`; there is no `hosting` block in `firebase.json` and that command is a no-op here.
+- [ ] Frontend: merge to `main`; Cloudflare Pages builds all three projects. Confirm the three `Cloudflare Pages` checks are green on the commit — **not** `firebase deploy --only hosting`; there is no `hosting` block in `firebase.json` and that command is a no-op here.
+- [ ] New or changed frontend host only: add it to Firebase Authentication > authorized domains (internal SPA) and to the Fraud Defense key's domain list (both portals), and point `PORTAL_BASE_URL`/`WELCOME_BASE_URL` (or their fallbacks) at it
 - [ ] Deploy window is outside peak service hours (avoid 11:00–14:00 and 18:00–21:00 WITA)
 
 ---
@@ -95,6 +96,7 @@ No staging project exists today, so the sequence below is the substitute. Order 
 
 Run on a real mid-range Android over outlet wifi/4G, not on a desktop. That is the actual deployment target.
 
+- [ ] Career portal lists open positions within a few seconds; a ~40 second wait means its host is missing from the Fraud Defense key
 - [ ] Google login succeeds; correct role and outlet resolve in the UI
 - [ ] RBAC negative test: a Staff-role account cannot see HR or Finance nav items **and** the corresponding callable rejects a direct invocation
 - [ ] One approval submitted end to end → step advances → notification lands → audit entry written
@@ -135,7 +137,7 @@ Run on a real mid-range Android over outlet wifi/4G, not on a desktop. That is t
 
 | Surface | Procedure | Reversible? |
 |---|---|---|
-| Frontend (Vercel) | Promote the previous deployment to production from the Vercel dashboard/CLI (`vercel rollback`), or re-run `vercel deploy --prod` from the previous-good commit | Yes — fast, seconds |
+| Frontend (Cloudflare Pages) | In the Pages project, Deployments > the previous-good production deployment > Rollback to this deployment. Repeat per app. Or revert the commit on `main` | Yes — fast, seconds |
 | Cloud Functions | Re-deploy the previous commit's functions by explicit name | Yes — minutes |
 | Firestore rules | Re-deploy the previous `firestore.rules` from the last good commit. Keep a copy of it on disk **before** deploying. | Yes — but only if you kept the old file |
 | Firestore indexes | Not rolled back. Extra indexes are harmless; leave them. | N/A |
