@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Lock } from 'lucide-react'
-import { Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS } from '@/constants'
 import * as recruitmentService from '@/features/recruitment/recruitmentService'
 import { timeToFillDays, timeToHireDays } from '@/features/recruitment/recruitmentFormat'
@@ -84,27 +83,15 @@ const TIME_TO_FILL_COLUMNS: ReportTableColumn<TimeToFillRow>[] = [
 export function RecruitmentFunnelReportPage() {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToCandidates(
-      (next) => {
-        setDenied(false)
-        setCandidates(next)
-      },
-      () => {
-        setDenied(true)
-        setCandidates([])
-      },
-    )
-  }, [])
+    return recruitmentService.subscribeToCandidates(setCandidates, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
-    return recruitmentService.subscribeToRequisitions(
-      (next) => setRequisitions(next),
-      () => setRequisitions([]),
-    )
-  }, [])
+    return recruitmentService.subscribeToRequisitions(setRequisitions, fail)
+  }, [attempt, fail])
 
   const requisitionsById = useMemo(
     () => new Map((requisitions ?? []).map((r) => [r.id, r])),
@@ -150,26 +137,6 @@ export function RecruitmentFunnelReportPage() {
     [requisitions],
   )
 
-  if (candidates === null || requisitions === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Your role can't view candidates, which this report is built from."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 print:max-w-full">
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
@@ -186,51 +153,63 @@ export function RecruitmentFunnelReportPage() {
         </button>
       </div>
 
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pipeline Funnel</h2>
-        {funnelRows.every((r) => r.count === 0) ? (
-          <EmptyState title="No candidates yet" />
-        ) : (
-          <ReportTable columns={FUNNEL_COLUMNS} rows={funnelRows} rowKey={(r) => r.stage} />
-        )}
-      </div>
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role can't view candidates, which this report is built from."
+        />
+      ) : candidates === null || requisitions === null ? (
+        <TableSkeleton columns={4} />
+      ) : (
+        <>
+          <div>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pipeline Funnel</h2>
+            {funnelRows.every((r) => r.count === 0) ? (
+              <EmptyState title="No candidates yet" />
+            ) : (
+              <ReportTable columns={FUNNEL_COLUMNS} rows={funnelRows} rowKey={(r) => r.stage} />
+            )}
+          </div>
 
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Position</h2>
-        {byPosition.length === 0 ? (
-          <EmptyState title="No hires yet" description="Time-to-hire appears once a candidate reaches Hired." />
-        ) : (
-          <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byPosition} rowKey={(r) => r.key} />
-        )}
-      </div>
+          <div>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Position</h2>
+            {byPosition.length === 0 ? (
+              <EmptyState title="No hires yet" description="Time-to-hire appears once a candidate reaches Hired." />
+            ) : (
+              <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byPosition} rowKey={(r) => r.key} />
+            )}
+          </div>
 
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Department</h2>
-        {byDepartment.length === 0 ? (
-          <EmptyState title="No hires yet" />
-        ) : (
-          <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byDepartment} rowKey={(r) => r.key} />
-        )}
-      </div>
+          <div>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Department</h2>
+            {byDepartment.length === 0 ? (
+              <EmptyState title="No hires yet" />
+            ) : (
+              <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byDepartment} rowKey={(r) => r.key} />
+            )}
+          </div>
 
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Outlet</h2>
-        {byOutlet.length === 0 ? (
-          <EmptyState title="No hires yet" />
-        ) : (
-          <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byOutlet} rowKey={(r) => r.key} />
-        )}
-      </div>
+          <div>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Outlet</h2>
+            {byOutlet.length === 0 ? (
+              <EmptyState title="No hires yet" />
+            ) : (
+              <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byOutlet} rowKey={(r) => r.key} />
+            )}
+          </div>
 
-      <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Fill — by Requisition</h2>
-        <p className="mb-2 text-xs text-muted-foreground">employee-requisition.md §9 — approval to last opening filled.</p>
-        {timeToFillRows.length === 0 ? (
-          <EmptyState title="No requisitions fully filled yet" />
-        ) : (
-          <ReportTable columns={TIME_TO_FILL_COLUMNS} rows={timeToFillRows} rowKey={(r) => r.requisitionId} />
-        )}
-      </div>
+          <div>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Fill — by Requisition</h2>
+            <p className="mb-2 text-xs text-muted-foreground">employee-requisition.md §9 — approval to last opening filled.</p>
+            {timeToFillRows.length === 0 ? (
+              <EmptyState title="No requisitions fully filled yet" />
+            ) : (
+              <ReportTable columns={TIME_TO_FILL_COLUMNS} rows={timeToFillRows} rowKey={(r) => r.requisitionId} />
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }

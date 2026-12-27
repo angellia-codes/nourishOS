@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toLoadFailure, useLoadState } from '@/hooks'
 import { ArrowLeft, Printer } from 'lucide-react'
-import { Button, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button } from '@/components/ui'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import * as payrollService from '../payrollService'
 import { PayslipDocument } from '../components/payslip'
 import type { Payslip } from '@/types'
@@ -22,6 +23,7 @@ export function PayslipViewPage() {
   const { payslipId = '' } = useParams()
   const navigate = useNavigate()
   const [payslip, setPayslip] = useState<Payslip | null | undefined>(undefined)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!payslipId) return
@@ -31,21 +33,21 @@ export function PayslipViewPage() {
       .then((result) => {
         if (!cancelled) setPayslip(result)
       })
-      .catch(() => {
-        if (!cancelled) setPayslip(null)
+      .catch((error) => {
+        if (cancelled) return
+        // Denied is the ordinary answer for a sealed payslip, and the page
+        // already explains that; only a real failure is worth retrying.
+        if (toLoadFailure(error) === 'denied') setPayslip(null)
+        else fail(error)
       })
     return () => {
       cancelled = true
     }
-  }, [payslipId])
+  }, [payslipId, attempt, fail])
 
-  if (payslip === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-4xl" />
+
+  if (payslip === undefined) return <DetailSkeleton className="max-w-4xl" cards={2} />
 
   if (payslip === null) {
     return (

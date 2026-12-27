@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, Checkbox, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { Button, Card, CardContent, Checkbox, Input, Label, Select, Textarea } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import {
   EXIT_INTERVIEW_RATING_ITEMS,
   EXIT_REASON_LABELS,
@@ -56,14 +56,17 @@ export function ExitInterviewFormPage() {
   const [wouldReturnExplanation, setWouldReturnExplanation] = useState('')
   const [employeeAcknowledged, setEmployeeAcknowledged] = useState(false)
   const [interviewerAcknowledged, setInterviewerAcknowledged] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!checklistId) return
+    setLoading(true)
     offboardingService
       .getOffboardingChecklist(checklistId)
       .then(setChecklist)
+      .catch(fail)
       .finally(() => setLoading(false))
-  }, [checklistId])
+  }, [checklistId, attempt, fail])
 
   const ratingsBySection = useMemo(() => {
     const groups: Record<'company' | 'manager' | 'culture', ExitInterviewRatingItemDef[]> = {
@@ -94,13 +97,9 @@ export function ExitInterviewFormPage() {
     employeeAcknowledged &&
     interviewerAcknowledged
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (!checklist || !checklistId) {
     return (

@@ -18,8 +18,26 @@ import {
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { ErrorMessage, FileList, FileUpload, PermissionGuard } from '@/components/shared'
-import { useFirestoreDoc, useFirestoreQuery, usePermissions, useRole, useToast } from '@/hooks'
+import {
+  DetailSkeleton,
+  EmptyState,
+  ErrorMessage,
+  FieldsSkeleton,
+  FileList,
+  FileUpload,
+  ListSkeleton,
+  LoadError,
+  PermissionGuard,
+} from '@/components/shared'
+import {
+  toLoadFailure,
+  useFirestoreDoc,
+  useFirestoreQuery,
+  useLoadState,
+  usePermissions,
+  useRole,
+  useToast,
+} from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import {
   BLOOD_TYPE_LABELS,
@@ -175,7 +193,7 @@ export function EmployeeProfilePage() {
 
   const { can } = usePermissions()
   const { isAnyRole } = useRole()
-  const { data: employee, loading } = useFirestoreDoc<Employee>(COLLECTIONS.EMPLOYEES, employeeId)
+  const { data: employee, loading, error: loadError, retry: retryLoad } = useFirestoreDoc<Employee>(COLLECTIONS.EMPLOYEES, employeeId)
   const [activities, setActivities] = useState<EmployeeActivity[]>([])
   const [auditEntries, setAuditEntries] = useState<EmployeeAuditLogEntry[] | null>(null)
   const [disciplinaryRecords, setDisciplinaryRecords] = useState<DisciplinaryRecord[] | null>(null)
@@ -183,29 +201,43 @@ export function EmployeeProfilePage() {
   const [trainingAssignments, setTrainingAssignments] = useState<TrainingAssignment[]>([])
   const [trainings, setTrainings] = useState<Training[]>([])
   const [trainingTopics, setTrainingTopics] = useState<TrainingTopic[]>([])
+  // One per card, so a history that won't load doesn't take the profile with it.
+  const recordsLoad = useLoadState()
+  const contractsLoad = useLoadState()
+  const auditLoad = useLoadState()
   const [signingContractId, setSigningContractId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!employeeId) return
     let cancelled = false
-    communicationService.listCommunicationRecords(employeeId).then((rows) => {
-      if (!cancelled) setDisciplinaryRecords(rows)
-    })
+    communicationService
+      .listCommunicationRecords(employeeId)
+      .then((rows) => {
+        if (!cancelled) setDisciplinaryRecords(rows)
+      })
+      .catch((error) => {
+        if (!cancelled) recordsLoad.fail(error)
+      })
     return () => {
       cancelled = true
     }
-  }, [employeeId])
+  }, [employeeId, recordsLoad.attempt, recordsLoad.fail])
 
   useEffect(() => {
     if (!employeeId) return
     let cancelled = false
-    contractService.listContractsForEmployee(employeeId).then((rows) => {
-      if (!cancelled) setContracts(rows)
-    })
+    contractService
+      .listContractsForEmployee(employeeId)
+      .then((rows) => {
+        if (!cancelled) setContracts(rows)
+      })
+      .catch((error) => {
+        if (!cancelled) contractsLoad.fail(error)
+      })
     return () => {
       cancelled = true
     }
-  }, [employeeId])
+  }, [employeeId, contractsLoad.attempt, contractsLoad.fail])
 
   useEffect(() => {
     if (!employeeId) return
@@ -297,13 +329,18 @@ export function EmployeeProfilePage() {
   useEffect(() => {
     if (!employeeId || !can(PERMISSIONS.EMPLOYEES_UPDATE)) return
     let cancelled = false
-    employeeService.getEmployeeAuditLog(employeeId).then((result) => {
-      if (!cancelled) setAuditEntries(result.entries)
-    })
+    employeeService
+      .getEmployeeAuditLog(employeeId)
+      .then((result) => {
+        if (!cancelled) setAuditEntries(result.entries)
+      })
+      .catch((error) => {
+        if (!cancelled) auditLoad.fail(error)
+      })
     return () => {
       cancelled = true
     }
-  }, [employeeId, can])
+  }, [employeeId, can, auditLoad.attempt, auditLoad.fail])
 
   // §12.1 — hrManager/superAdmin only; firestore.rules blocks this read for
   // everyone else, so don't even attempt it without the permission.
@@ -481,16 +518,26 @@ export function EmployeeProfilePage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
+  if (loadError) {
+    return <LoadError failure={toLoadFailure(loadError)} onRetry={retryLoad} className="max-w-3xl" />
   }
 
+  if (loading) return <DetailSkeleton className="max-w-3xl" cards={4} />
+
   if (!employee) {
-    return <ErrorMessage message="Employee not found — it may not exist or you may not have access to it." />
+    return (
+      <div className="mx-auto max-w-3xl">
+        <EmptyState
+          title="Employee not found"
+          description="That record may have been removed."
+          action={
+            <Button variant="secondary" onClick={() => navigate('/hr/employees')}>
+              Back to employees
+            </Button>
+          }
+        />
+      </div>
+    )
   }
 
   return (
@@ -795,9 +842,7 @@ export function EmployeeProfilePage() {
                 </div>
               </div>
             ) : loadingCompensation ? (
-              <div className="flex justify-center p-4">
-                <Spinner />
-              </div>
+              <FieldsSkeleton />
             ) : compensationError ? (
               <ErrorMessage message={compensationError} />
             ) : compensation ? (
@@ -860,10 +905,10 @@ export function EmployeeProfilePage() {
             </Button>
           </CardHeader>
           <CardContent>
-            {disciplinaryRecords === null ? (
-              <div className="flex justify-center p-4">
-                <Spinner />
-              </div>
+            {recordsLoad.failure ? (
+              <LoadError failure={recordsLoad.failure} onRetry={recordsLoad.retry} />
+            ) : disciplinaryRecords === null ? (
+              <ListSkeleton rows={2} />
             ) : disciplinaryRecords.length === 0 ? (
               <p className="text-sm text-muted-foreground">No communication records.</p>
             ) : (
@@ -906,10 +951,10 @@ export function EmployeeProfilePage() {
             </div>
           </CardHeader>
           <CardContent>
-            {contracts === null ? (
-              <div className="flex justify-center p-4">
-                <Spinner />
-              </div>
+            {contractsLoad.failure ? (
+              <LoadError failure={contractsLoad.failure} onRetry={contractsLoad.retry} />
+            ) : contracts === null ? (
+              <ListSkeleton rows={2} />
             ) : contracts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No contract history.</p>
             ) : (
@@ -1112,10 +1157,10 @@ export function EmployeeProfilePage() {
             <CardTitle>Change History</CardTitle>
           </CardHeader>
           <CardContent>
-            {auditEntries === null ? (
-              <div className="flex justify-center p-4">
-                <Spinner />
-              </div>
+            {auditLoad.failure ? (
+              <LoadError failure={auditLoad.failure} onRetry={auditLoad.retry} />
+            ) : auditEntries === null ? (
+              <ListSkeleton rows={2} />
             ) : auditEntries.length === 0 ? (
               <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
             ) : (

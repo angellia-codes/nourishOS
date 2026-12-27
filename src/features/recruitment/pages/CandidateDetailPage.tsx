@@ -10,13 +10,12 @@ import {
   Input,
   Label,
   Select,
-  Spinner,
   StatusPill,
   Textarea,
 } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
 import {
   CANDIDATE_SOURCE_LABELS,
@@ -128,18 +127,15 @@ export function CandidateDetailPage() {
     }
     setLoading(false)
   }, [candidateId])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    load().catch(() => setLoading(false))
-  }, [load])
+    load().catch(fail)
+  }, [load, attempt, fail])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
+
+  if (loading) return <DetailSkeleton className="max-w-3xl" />
 
   if (!candidate || !candidateId) {
     return (

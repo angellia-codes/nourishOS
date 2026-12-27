@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useLoadState } from '@/hooks'
 import { Download, Plus, Search, Upload } from 'lucide-react'
-import { Avatar, Badge, Button, Card, CardContent, Input, Select, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Avatar, Badge, Button, Card, CardContent, Input, Select } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { EMPLOYMENT_STATUS_LABELS, RELIGION, RELIGION_LABELS } from '@/constants/hr'
 import { POSITION_LABELS } from '@/constants/positions'
@@ -39,10 +40,11 @@ export function EmployeeListPage() {
   const [birthMonthFilter, setBirthMonthFilter] = useState('')
   const [religionFilter, setReligionFilter] = useState('')
   const [sortField, setSortField] = useState<EmployeeSortField>(EMPLOYEE_SORT_FIELDS.NAME)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const outletIds = useMemo(
     () => Array.from(new Set((employees ?? []).map((e) => e.outletId))).sort(),
@@ -71,12 +73,14 @@ export function EmployeeListPage() {
     return sortEmployees(matches, sortField)
   }, [employees, search, outletFilter, departmentFilter, birthMonthFilter, religionFilter, statusFilter, sortField])
 
-  if (employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
+  /** Back to every record, inactive included: "active" is itself a filter that can hide the match. */
+  function clearFilters() {
+    setSearch('')
+    setOutletFilter('')
+    setDepartmentFilter('')
+    setStatusFilter('all')
+    setBirthMonthFilter('')
+    setReligionFilter('')
   }
 
   return (
@@ -85,12 +89,18 @@ export function EmployeeListPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Employees</h1>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} of {employees.length} records
+            <LoadedCount ready={employees !== null} failure={failure}>
+              {filtered.length} of {employees?.length} records
+            </LoadedCount>
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_EXPORT}>
-            <Button variant="secondary" onClick={() => exportEmployeesToCsv(filtered, 'employees.csv')}>
+            <Button
+              variant="secondary"
+              disabled={employees === null}
+              onClick={() => exportEmployeesToCsv(filtered, 'employees.csv')}
+            >
               <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Export
             </Button>
@@ -183,13 +193,30 @@ export function EmployeeListPage() {
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : employees === null ? (
+        <ListSkeleton avatar />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title={employees.length === 0 ? 'No employees yet' : 'No employees match these filters'}
           description={
             employees.length === 0
               ? 'Add the first employee record to start the database.'
               : 'Try clearing the search or widening the filters.'
+          }
+          action={
+            employees.length === 0 ? (
+              <PermissionGuard permission={PERMISSIONS.EMPLOYEES_CREATE}>
+                <Button variant="secondary" onClick={() => navigate('/hr/employees/new')}>
+                  Add an employee
+                </Button>
+              </PermissionGuard>
+            ) : (
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )
           }
         />
       ) : (

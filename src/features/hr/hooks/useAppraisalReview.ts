@@ -18,23 +18,37 @@ interface CriterionScoreInput {
  */
 export function useAppraisalReview(appraisalId: string | undefined) {
   const { user, profile } = useAuth()
-  const { data: appraisal, loading } = useFirestoreDoc<Appraisal>(COLLECTIONS.APPRAISALS, appraisalId)
+  const { data: appraisal, loading, error: appraisalError, retry: retryAppraisal } = useFirestoreDoc<Appraisal>(COLLECTIONS.APPRAISALS, appraisalId)
 
-  const [template, setTemplate] = useState<AppraisalTemplate | null>(null)
+  /** `undefined` while it loads, `null` once we know it doesn't exist. */
+  const [template, setTemplate] = useState<AppraisalTemplate | null | undefined>(undefined)
+  const [templateError, setTemplateError] = useState<unknown>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  const retryLoad = useCallback(() => {
+    setTemplateError(null)
+    setAttempt((current) => current + 1)
+    retryAppraisal()
+  }, [retryAppraisal])
 
   useEffect(() => {
     if (!appraisal) {
-      setTemplate(null)
+      setTemplate(undefined)
       return
     }
     let cancelled = false
-    appraisalService.getAppraisalTemplate(appraisal.templateId).then((result) => {
-      if (!cancelled) setTemplate(result)
-    })
+    appraisalService
+      .getAppraisalTemplate(appraisal.templateId)
+      .then((result) => {
+        if (!cancelled) setTemplate(result)
+      })
+      .catch((error) => {
+        if (!cancelled) setTemplateError(error)
+      })
     return () => {
       cancelled = true
     }
-  }, [appraisal?.templateId])
+  }, [appraisal?.templateId, attempt])
 
   const submitPrimaryAsync = useAsync(appraisalService.submitPrimaryScores)
   const submitSecondaryAsync = useAsync(appraisalService.submitSecondaryScores)
@@ -86,6 +100,9 @@ export function useAppraisalReview(appraisalId: string | undefined) {
     appraisal,
     template,
     loading,
+    // v1 appraisals render without a template, so its lookup failing is not their problem.
+    loadError: appraisalError ?? (appraisal?.scoringModelVersion === 2 ? templateError : null),
+    retryLoad,
     isPrimaryScorer,
     isSecondaryScorer,
     error:

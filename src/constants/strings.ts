@@ -6,6 +6,7 @@ import type { Pair } from '@/lib/i18n'
  */
 export const S = {
   appName: { en: 'NourishOS', id: 'NourishOS' },
+  goHome: { en: 'NourishOS home', id: 'Beranda NourishOS' },
   openNav: { en: 'Open navigation', id: 'Buka navigasi' },
   closeNav: { en: 'Close navigation', id: 'Tutup navigasi' },
   close: { en: 'Close', id: 'Tutup' },

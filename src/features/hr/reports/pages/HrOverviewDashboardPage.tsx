@@ -10,10 +10,10 @@ import {
   GraduationCap,
   TrendingUp,
   Filter,
-  Lock,
 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Select, Spinner } from '@/components/ui'
-import { BarDiagram, DonutChart, EmptyState, MetricTile, TrendLine } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { Card, CardContent, CardHeader, CardTitle, Select } from '@/components/ui'
+import { BarDiagram, DetailSkeleton, DonutChart, LoadError, MetricTile, TrendLine } from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import { formatCompactCurrency } from '@/utils'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -75,11 +75,12 @@ export function HrOverviewDashboardPage() {
 
   const [costSummary, setCostSummary] = useState<ManningCostSummaryRow[]>([])
   const [revenue, setRevenue] = useState<MonthlyRevenue[]>([])
-  const [costDenied, setCostDenied] = useState(false)
+  const { failure: costFailure, attempt: costAttempt, fail: costFail, retry: retryCost } = useLoadState()
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
     return attendanceService.subscribeToAttendancePeriods(setPeriods, () => setPeriods([]))
@@ -117,12 +118,12 @@ export function HrOverviewDashboardPage() {
     payrollService
       .getManningCostSummary()
       .then(setCostSummary)
-      .catch(() => setCostDenied(true))
-  }, [])
+      .catch(costFail)
+  }, [costAttempt, costFail])
 
   useEffect(() => {
-    return revenueService.subscribeToMonthlyRevenue(setRevenue, () => setCostDenied(true))
-  }, [])
+    return revenueService.subscribeToMonthlyRevenue(setRevenue, costFail)
+  }, [costAttempt, costFail])
 
   const today = new Date().toISOString().slice(0, 10)
 
@@ -162,10 +163,22 @@ export function HrOverviewDashboardPage() {
     return issued.filter((assignment) => assignment.status === 'completed').length / issued.length
   }, [assignments])
 
-  if (employees === null) {
+  if (failure || employees === null) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        <h1 className="text-xl font-semibold text-foreground">HR Overview</h1>
+        {failure ? (
+          <LoadError failure={failure} onRetry={retry} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+              {['Total Employees', 'Male', 'Female', 'New Hires (YTD)', 'Exited (YTD)', 'Departments'].map((label) => (
+                <MetricTile key={label} label={label} value={null} />
+              ))}
+            </div>
+            <DetailSkeleton className="max-w-6xl" />
+          </>
+        )}
       </div>
     )
   }
@@ -307,11 +320,11 @@ export function HrOverviewDashboardPage() {
           </p>
         </CardHeader>
         <CardContent>
-          {costDenied ? (
-            <EmptyState
-              icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-              title="Access restricted"
-              description="Manning cost and revenue are limited to HR Manager, Finance, General Manager, Director and Super Admin."
+          {costFailure ? (
+            <LoadError
+              failure={costFailure}
+              onRetry={retryCost}
+              deniedText="Manning cost and revenue are limited to HR Manager, Finance, General Manager, Director and Super Admin."
             />
           ) : (
             <TrendLine

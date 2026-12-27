@@ -11,17 +11,16 @@ import {
   Input,
   Label,
   Select,
-  Spinner,
   StatusPill,
   Textarea,
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { EmptyState, FileList, FileUpload, PermissionGuard } from '@/components/shared'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, PERMISSIONS, POSITION_LABELS } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS } from '@/constants/hr'
 import { where, orderBy } from '@/services/firestore'
-import { useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
 import { formatDate, formatDateTime } from '@/utils'
 import * as service from '../employeeCommunicationService'
@@ -101,7 +100,7 @@ export function CommunicationRecordDetailPage() {
   const { user, profile } = useAuth()
   const { canAny } = usePermissions()
 
-  const { data: record, loading, error } = useFirestoreDoc<DisciplinaryRecord>(
+  const { data: record, loading, error, retry } = useFirestoreDoc<DisciplinaryRecord>(
     COLLECTIONS.DISCIPLINARY_ACTIONS,
     recordId,
   )
@@ -175,15 +174,19 @@ export function CommunicationRecordDetailPage() {
 
   const validity = useMemo(() => (record ? describeValidity(record) : null), [record])
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
+      <LoadError
+        failure={toLoadFailure(error)}
+        onRetry={retry}
+        deniedText="HR and management read their own scope; an employee reads only their own record, once it has been signed off."
+        className="max-w-2xl"
+      />
     )
   }
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
-  if (error || !record || !recordId) {
+  if (!record || !recordId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

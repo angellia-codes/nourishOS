@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, CardContent, Input, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, Input, Label, Select, StatusPill, Textarea } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { useAuth, useFirestoreQuery, useToast } from '@/hooks'
+import { useAuth, useFirestoreQuery, useLoadState, useToast } from '@/hooks'
 import { where } from '@/services/firestore'
 import { formatDate } from '@/utils'
 import * as trainingService from '../trainingService'
@@ -37,12 +37,13 @@ export function TeamTrainingPage() {
       : [],
     [profile?.departmentId],
   )
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     const departmentId = profile?.departmentId
     if (!departmentId) return
-    return trainingService.subscribeToAssignmentsForDepartment(departmentId, setAssignments)
-  }, [profile?.departmentId])
+    return trainingService.subscribeToAssignmentsForDepartment(departmentId, setAssignments, fail)
+  }, [profile?.departmentId, attempt, fail])
 
   useEffect(() => trainingService.subscribeToTrainingTopics(setTopics), [])
 
@@ -63,19 +64,15 @@ export function TeamTrainingPage() {
   if (!profile?.departmentId) {
     return <EmptyState title="No department on your profile" description="Ask HR to set your department." />
   }
-  if (assignments === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
       <div>
         <h1 className="text-xl font-semibold text-foreground">Team Training</h1>
-        <p className="text-sm text-muted-foreground">{rows.length} outstanding topics in your department.</p>
+        <p className="text-sm text-muted-foreground">
+          <LoadedCount ready={assignments !== null} failure={failure}>
+            {rows.length} outstanding topics in your department.
+          </LoadedCount>
+        </p>
       </div>
 
       <Select
@@ -91,8 +88,19 @@ export function TeamTrainingPage() {
         ))}
       </Select>
 
-      {rows.length === 0 ? (
-        <EmptyState title="Nothing outstanding" description="Every topic issued to your team has been signed off." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : assignments === null ? (
+        <ListSkeleton />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="Nothing outstanding"
+          description={
+            selectedEmployeeId
+              ? 'Every topic issued to this person has been signed off.'
+              : 'Every topic issued to your team has been signed off.'
+          }
+        />
       ) : (
         rows.map((assignment) => (
           <VerificationRow

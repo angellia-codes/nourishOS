@@ -48,6 +48,7 @@ export function listContractsForEmployee(employeeId: string): Promise<Contract[]
 export function subscribeToContract(
   contractId: string,
   onChange: (contract: Contract | null) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
-  return subscribeToDocument<Contract>(COLLECTIONS.CONTRACTS, contractId, onChange)
+  return subscribeToDocument<Contract>(COLLECTIONS.CONTRACTS, contractId, onChange, onError)
 }

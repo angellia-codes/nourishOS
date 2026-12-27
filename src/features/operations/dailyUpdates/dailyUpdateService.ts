@@ -42,11 +42,15 @@ export function submitDailyReport(input: SubmitDailyReportInput): Promise<{ repo
   return callFunction('submitDailyReport', input)
 }
 
-export function subscribeToDailyReports(onChange: (reports: DailyReport[]) => void): Unsubscribe {
+export function subscribeToDailyReports(
+  onChange: (reports: DailyReport[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<DailyReport>(
     COLLECTIONS.DAILY_REPORTS,
     [where('isArchived', '==', false), orderBy('createdAt', 'desc')],
     onChange,
+    onError,
   )
 }
 
@@ -58,11 +62,16 @@ const CLOSED_TASK_STATUSES = new Set(['completed', 'verified', 'closed', 'cancel
  * subscribe by assignee only and narrow to the dailyUpdate tag + open status
  * client-side (matching the employees/checkpoints one-subscription convention).
  */
-export function subscribeToMyCarriedForwardTasks(uid: string, onChange: (tasks: Task[]) => void): Unsubscribe {
+export function subscribeToMyCarriedForwardTasks(
+  uid: string,
+  onChange: (tasks: Task[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<Task>(
     COLLECTIONS.TASKS,
     [where('assignedTo', 'array-contains', uid)],
     (tasks) =>
       onChange(tasks.filter((task) => (task.tags ?? []).includes('dailyUpdate') && !CLOSED_TASK_STATUSES.has(task.taskStatus))),
+    onError,
   )
 }

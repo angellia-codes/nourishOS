@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CircleDashed, Send } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
+import {
+  DetailSkeleton,
+  EmptyState,
+  LoadError,
+  PermissionGuard,
+  ReportTable,
+  type ReportTableColumn,
+} from '@/components/shared'
 import { OUTLETS, PERMISSIONS } from '@/constants'
 import { formatCurrency } from '@/utils'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as payrollService from '../payrollService'
 import { formatPeriod } from '../payslipFormat'
 import { BATCH_STATUS_DISPLAY } from './PayrollBatchListPage'
@@ -30,11 +37,12 @@ export function PayrollBatchDetailPage() {
   const [batch, setBatch] = useState<PayrollBatch | null | undefined>(undefined)
   const [payslips, setPayslips] = useState<Payslip[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!batchId) return
-    return payrollService.subscribeToPayrollBatch(batchId, setBatch, () => setBatch(null))
-  }, [batchId])
+    return payrollService.subscribeToPayrollBatch(batchId, setBatch, fail)
+  }, [batchId, attempt, fail])
 
   useEffect(() => {
     if (!batchId) return
@@ -54,13 +62,9 @@ export function PayrollBatchDetailPage() {
     }
   }
 
-  if (batch === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-5xl" />
+
+  if (batch === undefined) return <DetailSkeleton className="max-w-5xl" />
 
   if (batch === null) {
     return (

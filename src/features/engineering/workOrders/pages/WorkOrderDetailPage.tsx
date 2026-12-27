@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { EmptyState, FileList, FileUpload } from '@/components/shared'
-import { useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError } from '@/components/shared'
+import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { where, orderBy } from '@/services/firestore'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
@@ -40,7 +40,7 @@ export function WorkOrderDetailPage() {
   const toast = useToast()
   const { can } = usePermissions()
 
-  const { data: workOrder, loading } = useFirestoreDoc<WorkOrder>(COLLECTIONS.WORK_ORDERS, workOrderId)
+  const { data: workOrder, loading, error, retry } = useFirestoreDoc<WorkOrder>(COLLECTIONS.WORK_ORDERS, workOrderId)
   const { data: beforePhotos } = useFirestoreQuery<FileMetadata>(
     COLLECTIONS.FILES,
     workOrderId
@@ -75,13 +75,8 @@ export function WorkOrderDetailPage() {
     return subscribeToDirectory(setDirectory)
   }, [])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
   if (!workOrder) {
     return (

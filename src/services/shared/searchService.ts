@@ -39,8 +39,10 @@ async function prefixQuery<T>(collectionName: string, field: string, queryText: 
       orderBy(field),
       limit(10),
     ])
-  } catch {
-    return []
+  } catch (error) {
+    // Any other failure is rethrown: swallowing it would report "No results" and cache that for a minute.
+    if ((error as { code?: string }).code === 'permission-denied') return []
+    throw error
   }
 }
 

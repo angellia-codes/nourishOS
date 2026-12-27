@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, type LucideIcon } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Skeleton } from '@/components/ui'
+import { Card, CardContent, CardHeader, CardTitle, Skeleton, Button } from '@/components/ui'
+import type { LoadFailure } from '@/hooks'
 import { t, useLang, type Pair } from '@/lib/i18n'
 
 interface DashboardWidgetProps {
@@ -12,8 +13,9 @@ interface DashboardWidgetProps {
   /** Omit when the widget has no fuller page yet — there is no approval queue page. */
   viewAllTo?: string
   loading: boolean
-  /** Rules denials surface as a subscription error, which is a different message from "nothing here". */
-  denied?: boolean
+  /** A failed read is a different message from "nothing here", and only a non-denied one is worth retrying. */
+  failure: LoadFailure | null
+  onRetry: () => void
   emptyText: Pair
   children: ReactNode
   className?: string
@@ -30,7 +32,8 @@ export function DashboardWidget({
   count,
   viewAllTo,
   loading,
-  denied,
+  failure,
+  onRetry,
   emptyText,
   children,
   className,
@@ -57,16 +60,25 @@ export function DashboardWidget({
         )}
       </CardHeader>
       <CardContent>
-        {loading ? (
+        {failure ? (
+          <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
+            {failure === 'denied' ? (
+              <p>{t({ en: "You don't have access to this data.", id: 'Anda tidak memiliki akses ke data ini.' }, lang)}</p>
+            ) : (
+              <>
+                <p>{t({ en: "This didn't load.", id: 'Data gagal dimuat.' }, lang)}</p>
+                <Button size="sm" variant="secondary" onClick={onRetry}>
+                  {t({ en: 'Try again', id: 'Coba lagi' }, lang)}
+                </Button>
+              </>
+            )}
+          </div>
+        ) : loading ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-2/3" />
           </div>
-        ) : denied ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t({ en: "You don't have access to this data.", id: 'Anda tidak memiliki akses ke data ini.' }, lang)}
-          </p>
         ) : count === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t(emptyText, lang)}</p>
         ) : (

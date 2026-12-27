@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { ErrorMessage } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
+import { ErrorMessage, FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor, type OrgOption } from '@/constants'
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
 import {
@@ -192,23 +192,29 @@ export function EmployeeFormPage() {
   const [notFound, setNotFound] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!employeeId) return
     let cancelled = false
-    employeeService.getEmployee(employeeId).then((employee) => {
-      if (cancelled) return
-      if (!employee) {
-        setNotFound(true)
-      } else {
-        setForm(toFormState(employee))
-      }
-      setLoading(false)
-    })
+    employeeService
+      .getEmployee(employeeId)
+      .then((employee) => {
+        if (cancelled) return
+        if (!employee) {
+          setNotFound(true)
+        } else {
+          setForm(toFormState(employee))
+        }
+        setLoading(false)
+      })
+      .catch((error) => {
+        if (!cancelled) fail(error)
+      })
     return () => {
       cancelled = true
     }
-  }, [employeeId])
+  }, [employeeId, attempt, fail])
 
   useEffect(() => {
     if (!candidateId || employeeId) return
@@ -372,13 +378,9 @@ export function EmployeeFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" fields={8} />
 
   if (notFound) {
     return <ErrorMessage message="Employee not found." />

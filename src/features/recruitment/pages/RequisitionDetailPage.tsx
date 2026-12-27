@@ -9,16 +9,24 @@ import {
   CardTitle,
   Input,
   Label,
-  Spinner,
   StatusPill,
   Textarea,
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { EmptyState, ErrorMessage, FileList, FileUpload, PermissionGuard } from '@/components/shared'
+import {
+  DetailSkeleton,
+  EmptyState,
+  ErrorMessage,
+  FieldsSkeleton,
+  FileList,
+  FileUpload,
+  LoadError,
+  PermissionGuard,
+} from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, PERMISSIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
-import { useAuth, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
+import { useAuth, useFirestoreQuery, useLoadState, usePermissions, useToast } from '@/hooks'
 import { where, orderBy } from '@/services/firestore'
 import { ApiError } from '@/services/api'
 import { approvalService, userService } from '@/services/shared'
@@ -92,10 +100,11 @@ export function RequisitionDetailPage() {
     }
     setLoading(false)
   }, [requisitionId])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    load().catch(() => setLoading(false))
-  }, [load])
+    load().catch(fail)
+  }, [load, attempt, fail])
 
   const approvalRequestId = requisition?.approvalRequestId ?? null
 
@@ -207,13 +216,9 @@ export function RequisitionDetailPage() {
     [requisitionId],
   )
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
+
+  if (loading) return <DetailSkeleton className="max-w-3xl" />
 
   if (!requisition || !requisitionId) {
     return (
@@ -509,9 +514,7 @@ export function RequisitionDetailPage() {
                 </div>
               </div>
             ) : loadingCompensation ? (
-              <div className="flex justify-center p-4">
-                <Spinner />
-              </div>
+              <FieldsSkeleton />
             ) : compensationError ? (
               <ErrorMessage message={compensationError} />
             ) : compensation ? (

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lock, Megaphone, Pin, Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Select, Spinner, StatusPill, Tabs, TabPanel } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Megaphone, Pin, Plus } from 'lucide-react'
+import { Badge, Button, Card, CardContent, Select, StatusPill, Tabs, TabPanel } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS, CROSS_OUTLET_ROLES } from '@/constants'
-import { useAuth, usePermissions } from '@/hooks'
+import { useAuth, useLoadState, usePermissions } from '@/hooks'
 import { formatRelativeTime } from '@/utils'
 import * as announcementService from '../announcementService'
 import {
@@ -42,23 +42,23 @@ export function AnnouncementListPage() {
   const [feed, setFeed] = useState<Announcement[] | null>(null)
   const [managed, setManaged] = useState<Announcement[] | null>(null)
   const [readIds, setReadIds] = useState<Set<string>>(new Set())
-  const [denied, setDenied] = useState(false)
+  const { failure: feedFailure, attempt: feedAttempt, fail: failFeed, retry: retryFeed } = useLoadState()
+  const {
+    failure: managedFailure,
+    attempt: managedAttempt,
+    fail: failManaged,
+    retry: retryManaged,
+  } = useLoadState()
   const [categoryFilter, setCategoryFilter] = useState('all')
 
   useEffect(() => {
     if (!uid) return
     return announcementService.subscribeToMyFeed(
       uid,
-      (next) => {
-        setDenied(false)
-        setFeed(next)
-      },
-      () => {
-        setDenied(true)
-        setFeed([])
-      },
+      setFeed,
+      failFeed,
     )
-  }, [uid])
+  }, [uid, feedAttempt, failFeed])
 
   useEffect(() => {
     if (!uid) return
@@ -76,11 +76,12 @@ export function AnnouncementListPage() {
     return announcementService.subscribeToManagedAnnouncements(
       isElevated ? null : uid,
       setManaged,
-      () => setManaged([]),
+      failManaged,
     )
-  }, [uid, canManage, isElevated])
+  }, [uid, canManage, isElevated, managedAttempt, failManaged])
 
   const rows = tab === 'feed' ? feed : managed
+  const failure = tab === 'feed' ? feedFailure : managedFailure
   const visible = useMemo(() => {
     const filtered = (rows ?? []).filter((row) => categoryFilter === 'all' || row.category === categoryFilter)
     return tab === 'feed' ? sortForFeed(filtered) : filtered
@@ -88,33 +89,15 @@ export function AnnouncementListPage() {
 
   const unreadCount = (feed ?? []).filter((row) => !readIds.has(row.id)).length
 
-  if (feed === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Announcements unavailable"
-          description="Your account can't read the announcements register. Ask a super admin to check your role."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Announcements</h1>
           <p className="text-sm text-muted-foreground">
-            {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'}
+            <LoadedCount ready={feed !== null} failure={feedFailure}>
+              {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'}
+            </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.ANNOUNCEMENTS_CREATE}>
@@ -152,7 +135,26 @@ export function AnnouncementListPage() {
       </div>
 
       <TabPanel value={tab} activeValue={tab}>
-        {visible.length === 0 ? (
+        {failure ? (
+          <LoadError
+            failure={failure}
+            onRetry={tab === 'feed' ? retryFeed : retryManaged}
+            deniedText="Your account can't read the announcements register. Ask a super admin to check your role."
+          />
+        ) : rows === null ? (
+          <ListSkeleton />
+        ) : visible.length === 0 && rows.length > 0 ? (
+          <EmptyState
+            icon={<Megaphone className="h-8 w-8" aria-hidden="true" />}
+            title="Nothing in this category"
+            description="Show every category to see the rest."
+            action={
+              <Button variant="secondary" onClick={() => setCategoryFilter('all')}>
+                Show all categories
+              </Button>
+            }
+          />
+        ) : visible.length === 0 ? (
           <EmptyState
             icon={<Megaphone className="h-8 w-8" aria-hidden="true" />}
             title={tab === 'feed' ? 'Nothing for you yet' : 'You have not written any yet'}

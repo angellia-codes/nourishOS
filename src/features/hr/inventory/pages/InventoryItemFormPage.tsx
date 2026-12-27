@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { FormSkeleton, LoadError } from '@/components/shared'
 import { Plus, Trash2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select, Spinner } from '@/components/ui'
-import { useToast } from '@/hooks'
+import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select } from '@/components/ui'
+import { useLoadState, useToast } from '@/hooks'
 import * as inventoryService from '../inventoryService'
 import { INVENTORY_CATEGORY_LABELS } from '../inventoryFormat'
 import type { InventoryCategory, StockLevel, StockMovement } from '@/types'
@@ -32,10 +33,12 @@ export function InventoryItemFormPage() {
   const [sizes, setSizes] = useState<string[]>([''])
   const [levels, setLevels] = useState<StockLevel[] | null>(null)
   const [movements, setMovements] = useState<StockMovement[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!itemId) return
     let cancelled = false
+    setLoading(true)
 
     void inventoryService
       .getInventoryItem(itemId)
@@ -53,8 +56,8 @@ export function InventoryItemFormPage() {
         setOriginalHasSizes(row.hasSizes)
         setSizes(row.sizes.length > 0 ? row.sizes : [''])
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that item.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -63,7 +66,7 @@ export function InventoryItemFormPage() {
     return () => {
       cancelled = true
     }
-  }, [itemId, navigate, toast])
+  }, [itemId, navigate, toast, attempt, fail])
 
   // Only needed on edit, to decide whether size tracking is still switchable.
   useEffect(() => {
@@ -131,13 +134,9 @@ export function InventoryItemFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

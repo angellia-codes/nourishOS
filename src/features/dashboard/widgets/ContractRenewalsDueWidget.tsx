@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FileSignature } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Employee } from '@/types'
@@ -33,10 +34,11 @@ interface DueRow {
  */
 export function ContractRenewalsDueWidget() {
   const [employees, setEmployees] = useState<Employee[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const rows = useMemo(() => {
     const today = isoDaysFromNow(0)
@@ -67,6 +69,8 @@ export function ContractRenewalsDueWidget() {
       count={employees === null ? undefined : rows.length}
       viewAllTo="/hr/employees"
       loading={employees === null}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'Nothing falling due in the next 60 days.', id: 'Tidak ada yang jatuh tempo dalam 60 hari ke depan.' }}
     >
       <div className="flex flex-col gap-2">

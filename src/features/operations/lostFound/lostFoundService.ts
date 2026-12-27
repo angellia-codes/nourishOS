@@ -55,10 +55,14 @@ export function getLostFoundItem(itemId: string): Promise<LostFoundItem | null> 
   return getDocument<LostFoundItem>(COLLECTIONS.LOST_FOUND_ITEMS, itemId)
 }
 
-export function subscribeToLostFoundItems(onChange: (items: LostFoundItem[]) => void): Unsubscribe {
+export function subscribeToLostFoundItems(
+  onChange: (items: LostFoundItem[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<LostFoundItem>(
     COLLECTIONS.LOST_FOUND_ITEMS,
     [where('isArchived', '==', false), orderBy('createdAt', 'desc')],
     onChange,
+    onError,
   )
 }

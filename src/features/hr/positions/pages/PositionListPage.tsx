@@ -3,9 +3,9 @@ import { tOrEn, useLang } from '@/lib/i18n'
 import { useNavigate } from 'react-router-dom'
 import { Briefcase, Plus, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Spinner, Tabs } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as positionService from '../positionService'
 import { positionStatusVariant, isScorerUnassigned } from '../positionFormat'
 import { POSITION_LEVEL_LABELS, type Position } from '@/types'
@@ -24,10 +24,11 @@ export function PositionListPage() {
   const [positions, setPositions] = useState<Position[] | null>(null)
   const [view, setView] = useState<View>('active')
   const [restoringId, setRestoringId] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    positionService.listPositions().then(setPositions)
-  }, [])
+    positionService.listPositions().then(setPositions).catch(fail)
+  }, [attempt, fail])
 
   async function handleRestore(positionId: string) {
     setRestoringId(positionId)
@@ -42,16 +43,8 @@ export function PositionListPage() {
     }
   }
 
-  if (positions === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const active = positions.filter((p) => p.isActive)
-  const archived = positions.filter((p) => !p.isActive)
+  const active = (positions ?? []).filter((p) => p.isActive)
+  const archived = (positions ?? []).filter((p) => !p.isActive)
   const shown = view === 'active' ? active : archived
 
   return (
@@ -71,14 +64,18 @@ export function PositionListPage() {
 
       <Tabs
         items={[
-          { value: 'active', label: `Active (${active.length})` },
-          { value: 'archived', label: `Archived (${archived.length})` },
+          { value: 'active', label: positions ? `Active (${active.length})` : 'Active' },
+          { value: 'archived', label: positions ? `Archived (${archived.length})` : 'Archived' },
         ]}
         value={view}
         onValueChange={(value) => setView(value as View)}
       />
 
-      {shown.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : positions === null ? (
+        <ListSkeleton />
+      ) : shown.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-8 w-8" aria-hidden="true" />}
           title={view === 'active' ? 'No positions yet' : 'No archived positions'}

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCheck, Clock, Copy, Lock, Send } from 'lucide-react'
-import { Button, Card, CardContent, Input, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { CheckCheck, Clock, Copy, Send } from 'lucide-react'
+import { Button, Card, CardContent, Input, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { usePermissions, useToast } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import { formatDate } from '@/utils'
 import * as welcomeService from '@/features/hr/welcome/welcomeService'
 import * as recruitmentService from '../recruitmentService'
@@ -24,7 +24,6 @@ export function OnboardingListPage() {
   const toast = useToast()
   const { can } = usePermissions()
   const [rows, setRows] = useState<OnboardingChecklist[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [sendingId, setSendingId] = useState<string | null>(null)
   /**
    * welcome-portal.md §3.3 step 2 / §10.9 (v1.7) — the link each issue/reissue
@@ -33,19 +32,11 @@ export function OnboardingListPage() {
    * never persisted, so a reload drops it and Resend mints a fresh one.
    */
   const [links, setLinks] = useState<Record<string, { url: string; expiresAt: string }>>({})
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return recruitmentService.subscribeToOnboardingChecklists(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
-    )
-  }, [])
+    return recruitmentService.subscribeToOnboardingChecklists(setRows, fail)
+  }, [attempt, fail])
 
   /**
    * welcome-portal.md §3.3 step 2. The employee record has to exist first:
@@ -87,27 +78,7 @@ export function OnboardingListPage() {
     }
   }
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Onboarding checklists are limited to HR and above."
-        />
-      </div>
-    )
-  }
-
-  const open = rows.filter((row) => row.status !== 'completed')
+  const openCount = (rows ?? []).filter((row) => row.status !== 'completed').length
   const canInvite = can(PERMISSIONS.EMPLOYEES_INVITE)
 
   return (
@@ -115,11 +86,21 @@ export function OnboardingListPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Onboarding</h1>
         <p className="text-sm text-muted-foreground">
-          {open.length} in progress · {rows.length - open.length} complete
+          <LoadedCount ready={rows !== null} failure={failure}>
+            {openCount} in progress · {(rows ?? []).length - openCount} complete
+          </LoadedCount>
         </p>
       </div>
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Onboarding checklists are limited to HR and above."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="Nobody onboarding"
           description="A checklist is created automatically when a candidate is marked Hired."

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { EmptyState, FileUpload } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { Button, Card, CardContent, StatusPill, Textarea } from '@/components/ui'
+import { DetailSkeleton, EmptyState, FileUpload, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { outletName } from '@/features/security/securityFormat'
 import * as aparService from '../fireExtinguisherService'
@@ -52,6 +52,7 @@ export function InspectionRoundPage() {
   const [draft, setDraft] = useState<Record<string, DraftItem>>(EMPTY_DRAFT)
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   const loadUnits = useCallback(async (outletId: string, periodMonth: string) => {
     // §5.1 live register read — a unit registered on the 8th shows up in the
@@ -67,20 +68,26 @@ export function InspectionRoundPage() {
   useEffect(() => {
     if (!taskId) return
     let active = true
-    void aparService.getRoundTask(taskId).then(async (task) => {
-      if (!active) return
-      const parts = task?.referenceId?.split('__') ?? []
-      if (parts.length !== 2) {
-        setRound(null)
-        return
-      }
-      setRound({ outletId: parts[0], periodMonth: parts[1] })
-      await loadUnits(parts[0], parts[1])
-    })
+    void aparService
+      .getRoundTask(taskId)
+      .then(async (task) => {
+        if (!active) return
+        const parts = task?.referenceId?.split('__') ?? []
+        if (parts.length !== 2) {
+          setRound(null)
+          return
+        }
+        // Units first: showing the round before them would claim the outlet has none.
+        await loadUnits(parts[0], parts[1])
+        if (active) setRound({ outletId: parts[0], periodMonth: parts[1] })
+      })
+      .catch((error) => {
+        if (active) fail(error)
+      })
     return () => {
       active = false
     }
-  }, [taskId, loadUnits])
+  }, [taskId, loadUnits, attempt, fail])
 
   const recordedIds = useMemo(() => new Set(recorded.map((item) => item.extinguisherId)), [recorded])
 
@@ -139,13 +146,8 @@ export function InspectionRoundPage() {
     }
   }
 
-  if (round === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (round === undefined) return <DetailSkeleton className="max-w-2xl" />
   if (!round) {
     return <EmptyState title="Round not found" description="This task is not a fire extinguisher inspection round." />
   }

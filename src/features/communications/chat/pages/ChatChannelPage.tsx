@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Hash, Send } from 'lucide-react'
-import { Button, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useAuth, useFirestoreDoc, useToast } from '@/hooks'
+import { Button } from '@/components/ui'
+import { DetailSkeleton, EmptyState, ListSkeleton, LoadError } from '@/components/shared'
+import { toLoadFailure, useAuth, useFirestoreDoc, useLoadState, useToast } from '@/hooks'
 import { userService } from '@/services/shared'
 import { COLLECTIONS } from '@/constants'
 import { formatRelativeTime } from '@/utils'
@@ -17,8 +17,9 @@ export function ChatChannelPage() {
   const { channelId } = useParams<{ channelId: string }>()
   const { user } = useAuth()
 
-  const { data: channel, loading } = useFirestoreDoc<ChatChannel>(COLLECTIONS.CHAT_CHANNELS, channelId)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const { data: channel, loading, error, retry } = useFirestoreDoc<ChatChannel>(COLLECTIONS.CHAT_CHANNELS, channelId)
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null)
+  const { failure, attempt, fail, retry: retryMessages } = useLoadState(channelId)
   const [names, setNames] = useState<Record<string, string>>({})
   const [draft, setDraft] = useState('')
   const [mentionedUids, setMentionedUids] = useState<string[]>([])
@@ -27,8 +28,9 @@ export function ChatChannelPage() {
 
   useEffect(() => {
     if (!channelId) return
-    return chatService.subscribeToMessages(channelId, setMessages, () => setMessages([]))
-  }, [channelId])
+    setMessages(null)
+    return chatService.subscribeToMessages(channelId, setMessages, fail)
+  }, [channelId, attempt, fail])
 
   useEffect(() => {
     return userService.subscribeToDirectory(
@@ -39,7 +41,7 @@ export function ChatChannelPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' })
-  }, [messages.length])
+  }, [messages?.length])
 
   function nameOf(uid: string): string {
     return names[uid] ?? uid
@@ -59,13 +61,17 @@ export function ChatChannelPage() {
     }
   }
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
+      <LoadError
+        failure={toLoadFailure(error)}
+        onRetry={retry}
+        deniedText="You may not be a member of this channel."
+        className="max-w-2xl"
+      />
     )
   }
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={1} />
 
   if (!channel || !channelId) {
     return (
@@ -88,7 +94,11 @@ export function ChatChannelPage() {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
-        {messages.length === 0 ? (
+        {failure ? (
+          <LoadError failure={failure} onRetry={retryMessages} />
+        ) : messages === null ? (
+          <ListSkeleton rows={3} />
+        ) : messages.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">No messages yet. Say hello.</p>
         ) : (
           messages.map((message) => (

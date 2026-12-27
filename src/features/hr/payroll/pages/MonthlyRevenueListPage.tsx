@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Lock } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import { formatCurrency } from '@/utils'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as revenueService from '../revenueService'
 import { ALL_OUTLETS_ID } from '../revenueService'
 import type { MonthlyRevenue } from '@/types'
@@ -27,24 +27,15 @@ export function MonthlyRevenueListPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [records, setRecords] = useState<MonthlyRevenue[] | null>(null)
-  const [denied, setDenied] = useState(false)
   const [outletId, setOutletId] = useState(OUTLETS[0]?.id ?? '')
   const [periodMonth, setPeriodMonth] = useState('')
   const [amount, setAmount] = useState('')
   const [saving, setSaving] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return revenueService.subscribeToMonthlyRevenue(
-      (next) => {
-        setDenied(false)
-        setRecords(next)
-      },
-      () => {
-        setDenied(true)
-        setRecords([])
-      },
-    )
-  }, [])
+    return revenueService.subscribeToMonthlyRevenue(setRecords, fail)
+  }, [attempt, fail])
 
   async function handleSave() {
     const parsedAmount = Number(amount)
@@ -64,26 +55,6 @@ export function MonthlyRevenueListPage() {
     }
   }
 
-  if (records === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Monthly revenue is limited to HR Manager, General Manager, Director and Super Admin."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex items-center gap-3">
@@ -96,40 +67,51 @@ export function MonthlyRevenueListPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Record revenue</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="outlet">Outlet</Label>
-            <Select id="outlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
-              {OUTLETS.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-              <option value={ALL_OUTLETS_ID}>All Outlets (Total)</option>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="period">Month</Label>
-            <Input id="period" type="month" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="amount">Amount (IDR)</Label>
-            <Input id="amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="sm:col-span-3 flex justify-end">
-            <Button disabled={saving} onClick={() => void handleSave()}>
-              {saving ? <Spinner className="h-4 w-4" /> : 'Save'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Read-denied roles see only the message below. */}
+      {failure !== 'denied' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Record revenue</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="outlet">Outlet</Label>
+              <Select id="outlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
+                {OUTLETS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+                <option value={ALL_OUTLETS_ID}>All Outlets (Total)</option>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="period">Month</Label>
+              <Input id="period" type="month" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="amount">Amount (IDR)</Label>
+              <Input id="amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+            <div className="sm:col-span-3 flex justify-end">
+              <Button disabled={saving} onClick={() => void handleSave()}>
+                {saving ? <Spinner className="h-4 w-4" /> : 'Save'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {records.length === 0 ? (
-        <EmptyState title="No revenue recorded yet" />
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Monthly revenue is limited to HR Manager, General Manager, Director and Super Admin."
+        />
+      ) : records === null ? (
+        <TableSkeleton columns={3} />
+      ) : records.length === 0 ? (
+        <EmptyState title="No revenue recorded yet" description="Enter an outlet's monthly figure above to add the first one." />
       ) : (
         <ReportTable columns={COLUMNS} rows={records} rowKey={(r) => `${r.outletId}::${r.periodMonth}`} />
       )}

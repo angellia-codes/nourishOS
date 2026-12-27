@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as workOrderService from '../workOrderService'
 import {
@@ -21,29 +22,26 @@ export function WorkOrderListPage() {
   const navigate = useNavigate()
 
   const [workOrders, setWorkOrders] = useState<WorkOrder[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [statusFilter, setStatusFilter] = useState<'all' | WorkOrderStatus>('all')
 
   useEffect(() => {
-    return workOrderService.subscribeToWorkOrders(setWorkOrders, () => setWorkOrders([]))
-  }, [])
+    return workOrderService.subscribeToWorkOrders(setWorkOrders, fail)
+  }, [attempt, fail])
 
-  if (workOrders === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const visible = workOrders.filter((wo) => statusFilter === 'all' || wo.status === statusFilter)
-  const openCount = workOrders.filter((wo) => OPEN_STATUSES.includes(wo.status)).length
+  const visible = (workOrders ?? []).filter((wo) => statusFilter === 'all' || wo.status === statusFilter)
+  const openCount = (workOrders ?? []).filter((wo) => OPEN_STATUSES.includes(wo.status)).length
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Work Orders</h1>
-          <p className="text-sm text-muted-foreground">{openCount} open</p>
+          <p className="text-sm text-muted-foreground">
+            <LoadedCount ready={workOrders !== null} failure={failure}>
+              {openCount} open
+            </LoadedCount>
+          </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.WORK_ORDERS_ASSIGN}>
           <Button type="button" onClick={() => navigate('/engineering/work-orders/new')}>
@@ -68,10 +66,29 @@ export function WorkOrderListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : workOrders === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No work orders match"
-          description={workOrders.length === 0 ? 'Nothing raised yet.' : 'Try a different status filter.'}
+          title={workOrders.length === 0 ? 'No work orders yet' : 'No work orders with this status'}
+          description={
+            workOrders.length === 0 ? 'Raise one when something needs repair.' : 'Show every status to see the rest.'
+          }
+          action={
+            workOrders.length === 0 ? (
+              <PermissionGuard permission={PERMISSIONS.WORK_ORDERS_ASSIGN}>
+                <Button variant="secondary" onClick={() => navigate('/engineering/work-orders/new')}>
+                  Raise a work order
+                </Button>
+              </PermissionGuard>
+            ) : (
+              <Button variant="secondary" onClick={() => setStatusFilter('all')}>
+                Show all statuses
+              </Button>
+            )
+          }
         />
       ) : (
         visible.map((wo) => (

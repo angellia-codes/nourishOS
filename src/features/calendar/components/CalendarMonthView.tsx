@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { Button, Skeleton } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { LoadError } from '@/components/shared'
 import * as calendarService from '../calendarService'
 import { EVENT_TYPE_COLORS } from '../calendarFormat'
 import type { CalendarEvent } from '@/types'
@@ -20,11 +22,13 @@ function dateKey(date: Date): string {
 export function CalendarMonthView() {
   const [monthStart, setMonthStart] = useState(() => startOfMonth(new Date()))
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState(monthStart.getTime())
 
   useEffect(() => {
     const nextMonthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)
-    return calendarService.subscribeToEventsInRange(monthStart, nextMonthStart, setEvents)
-  }, [monthStart])
+    setEvents(null)
+    return calendarService.subscribeToEventsInRange(monthStart, nextMonthStart, setEvents, fail)
+  }, [monthStart, attempt, fail])
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>()
@@ -80,7 +84,9 @@ export function CalendarMonthView() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-md border border-border bg-border text-xs">
+      {failure && <LoadError failure={failure} onRetry={retry} />}
+
+      <div aria-busy={events === null && !failure} className="grid grid-cols-7 gap-px overflow-hidden rounded-md border border-border bg-border text-xs">
         {WEEKDAY_LABELS.map((label) => (
           <div key={label} className="bg-sunken px-1.5 py-1 text-center font-medium text-muted-foreground">
             {label}
@@ -99,6 +105,7 @@ export function CalendarMonthView() {
                 <span className={`text-[11px] ${key === today ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
                   {day.getDate()}
                 </span>
+                {events === null && !failure && inMonth && day.getDate() % 3 === 0 && <Skeleton className="h-4 w-full" />}
                 {dayEvents.slice(0, MAX_CHIPS_PER_DAY).map((event) => (
                   <span
                     key={event.id}

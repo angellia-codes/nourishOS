@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { UserSearch } from 'lucide-react'
+import { useLoadState } from '@/hooks'
 import { formatDateTime } from '@/utils'
 import * as calendarService from '@/features/calendar/calendarService'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -18,14 +19,15 @@ const MAX_ROWS = 5
  */
 export function InterviewsTodayWidget() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     const start = new Date()
     start.setHours(0, 0, 0, 0)
     const end = new Date(start)
     end.setDate(end.getDate() + 7)
-    return calendarService.subscribeToEventsInRange(start, end, setEvents)
-  }, [])
+    return calendarService.subscribeToEventsInRange(start, end, setEvents, fail)
+  }, [attempt, fail])
 
   const interviews = useMemo(
     () =>
@@ -45,6 +47,8 @@ export function InterviewsTodayWidget() {
       count={events === null ? undefined : interviews.length}
       viewAllTo="/calendar"
       loading={events === null}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No interviews scheduled this week.', id: 'Tidak ada wawancara minggu ini.' }}
     >
       <div className="flex flex-col gap-2">

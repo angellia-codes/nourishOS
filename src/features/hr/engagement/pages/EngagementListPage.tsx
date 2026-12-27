@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLoadState } from '@/hooks'
 import { PartyPopper, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as engagementService from '../engagementService'
 import { ENGAGEMENT_STATUS_ICON, ENGAGEMENT_STATUS_LABELS, ENGAGEMENT_STATUS_TONE, formatIdr } from '../engagementFormat'
@@ -36,15 +37,12 @@ function EngagementRow({ row, onClick }: { row: EmployeeEngagement; onClick: () 
 export function EngagementListPage() {
   const navigate = useNavigate()
   const [rows, setRows] = useState<EmployeeEngagement[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(
     () =>
-      engagementService.subscribeToEngagements(
-        (next) => setRows(next),
-        () => setError('Your account cannot read Employee Engagement records.'),
-      ),
-    [],
+      engagementService.subscribeToEngagements(setRows, fail),
+    [attempt, fail],
   )
 
   const { upcoming, past } = useMemo(() => {
@@ -54,22 +52,6 @@ export function EngagementListPage() {
       past: active.filter((row) => row.status !== 'planned' || row.eventDate < TODAY),
     }
   }, [rows])
-
-  if (error) {
-    return (
-      <div className="mx-auto max-w-2xl">
-        <EmptyState title="No access" description={error} />
-      </div>
-    )
-  }
-
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -86,11 +68,26 @@ export function EngagementListPage() {
         </PermissionGuard>
       </div>
 
-      {upcoming.length === 0 && past.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your account cannot read Employee Engagement records."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : upcoming.length === 0 && past.length === 0 ? (
         <EmptyState
           icon={<PartyPopper className="h-8 w-8" aria-hidden="true" />}
           title="No events yet"
           description="Record a company event or activity to start tracking its cost and participants."
+          action={
+            <PermissionGuard permission={PERMISSIONS.EMPLOYEE_ENGAGEMENT_MANAGE}>
+              <Button variant="secondary" onClick={() => navigate('/hr/engagement/new')}>
+                Record an event
+              </Button>
+            </PermissionGuard>
+          }
         />
       ) : (
         <>

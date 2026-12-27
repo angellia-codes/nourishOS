@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
+import { useLoadState } from '@/hooks'
 import * as calendarService from '@/features/calendar/calendarService'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, formatEventDay, formatEventTime } from '@/features/calendar/calendarFormat'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -10,16 +11,15 @@ const MAX_ROWS = 5
 /**
  * dashboard.md §26 wishlist item, closed with what already exists —
  * subscribeToUpcomingEvents already returns exactly this (today-forward,
- * ordered), rules-scoped per viewer the same way /calendar is. No onError
- * channel here: that service function only takes onChange, so there is no
- * denied state to surface (unlike the other three widgets' services).
+ * ordered), rules-scoped per viewer the same way /calendar is.
  */
 export function UpcomingCalendarWidget() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return calendarService.subscribeToUpcomingEvents(setEvents)
-  }, [])
+    return calendarService.subscribeToUpcomingEvents(setEvents, fail)
+  }, [attempt, fail])
 
   const confirmed = useMemo(() => (events ?? []).filter((event) => event.eventStatus === 'confirmed'), [events])
 
@@ -30,6 +30,8 @@ export function UpcomingCalendarWidget() {
       count={events === null ? undefined : confirmed.length}
       viewAllTo="/calendar"
       loading={events === null}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No upcoming events.', id: 'Tidak ada acara mendatang.' }}
       className="lg:col-span-2"
     >

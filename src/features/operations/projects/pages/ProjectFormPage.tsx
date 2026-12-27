@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { useToast } from '@/hooks'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import type { Priority } from '@/constants/statuses'
 import type { ProjectMilestone } from '@/types'
 import * as projectService from '../projectService'
@@ -28,11 +29,13 @@ export function ProjectFormPage() {
   const [priority, setPriority] = useState<Priority>('medium')
   const [milestones, setMilestones] = useState<ProjectMilestone[]>([])
   const [loading, setLoading] = useState(Boolean(projectId))
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!projectId) return
     let active = true
+    setLoading(true)
     projectService
       .getProject(projectId)
       .then((project) => {
@@ -44,13 +47,16 @@ export function ProjectFormPage() {
         setPriority(project.priority)
         setMilestones(project.milestones ?? [])
       })
+      .catch((error) => {
+        if (active) fail(error)
+      })
       .finally(() => {
         if (active) setLoading(false)
       })
     return () => {
       active = false
     }
-  }, [projectId])
+  }, [projectId, attempt, fail])
 
   const validMilestones = milestones.every((m) => m.title.trim() !== '' && m.dueDate !== '')
   const canSubmit =
@@ -88,13 +94,8 @@ export function ProjectFormPage() {
     setMilestones((current) => current.map((m, i) => (i === index ? { ...m, ...patch } : m)))
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
+  if (loading) return <FormSkeleton className="max-w-lg" />
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

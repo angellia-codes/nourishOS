@@ -9,16 +9,15 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Spinner,
   StatusPill,
   Textarea,
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { EmptyState, FileList, FileUpload, PermissionGuard } from '@/components/shared'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { where, orderBy } from '@/services/firestore'
-import { useAuth, useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
 import { formatDate, formatDateTime } from '@/utils'
 import * as expenseService from '../expenseService'
@@ -58,7 +57,7 @@ export function ExpenseDetailPage() {
   const { expenseRequestId } = useParams<{ expenseRequestId: string }>()
   const { user, profile } = useAuth()
 
-  const { data: expense, loading, error } = useFirestoreDoc<ExpenseRequest>(
+  const { data: expense, loading, error, retry } = useFirestoreDoc<ExpenseRequest>(
     COLLECTIONS.EXPENSE_REQUESTS,
     expenseRequestId,
   )
@@ -121,15 +120,19 @@ export function ExpenseDetailPage() {
     )
   }, [])
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
+      <LoadError
+        failure={toLoadFailure(error)}
+        onRetry={retry}
+        deniedText="You can only open your own requests, your department's, or — for Finance — any of them."
+        className="max-w-2xl"
+      />
     )
   }
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
-  if (error || !expense || !expenseRequestId) {
+  if (!expense || !expenseRequestId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

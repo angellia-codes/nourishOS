@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
 import { DEPARTMENTS, OUTLETS } from '@/constants'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import { subscribeToEmployees } from '@/features/hr/services/employeeService'
 import * as inventoryService from '../inventoryService'
 import { HR_STORE_ID, HR_STORE_NAME } from '../inventoryFormat'
@@ -60,10 +61,12 @@ export function StockMovementFormPage() {
   const [employeeId, setEmployeeId] = useState('')
   const [employeeSearch, setEmployeeSearch] = useState('')
   const [notes, setNotes] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!itemId) return
     let cancelled = false
+    setLoading(true)
     void inventoryService
       .getInventoryItem(itemId)
       .then((row) => {
@@ -76,13 +79,16 @@ export function StockMovementFormPage() {
         setItem(row)
         if (row.hasSizes && row.sizes.length > 0) setSizeVariant(row.sizes[0])
       })
+      .catch((error) => {
+        if (!cancelled) fail(error)
+      })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
     return () => {
       cancelled = true
     }
-  }, [itemId, navigate, toast])
+  }, [itemId, navigate, toast, attempt, fail])
 
   useEffect(() => {
     if (!itemId) return
@@ -165,13 +171,9 @@ export function StockMovementFormPage() {
     }
   }
 
-  if (loading || !item) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-xl" />
+
+  if (loading || !item) return <FormSkeleton className="max-w-xl" />
 
   const reasons = mode === 'receive' ? RECEIVE_REASONS : ISSUE_REASONS
 

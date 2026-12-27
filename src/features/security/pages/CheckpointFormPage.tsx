@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { EmptyState, ErrorMessage } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { EmptyState, ErrorMessage, FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import { getCurrentPosition } from '@/utils'
 import * as securityService from '@/features/security/services/securityService'
@@ -37,6 +37,7 @@ export function CheckpointFormPage() {
   const [scheduleIntervalMinutes, setScheduleIntervalMinutes] = useState('120')
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [confirmingArchive, setConfirmingArchive] = useState(false)
@@ -45,6 +46,7 @@ export function CheckpointFormPage() {
   useEffect(() => {
     if (!checkpointId) return
     let cancelled = false
+    setLoading(true)
     securityService
       .getCheckpoint(checkpointId)
       .then((row) => {
@@ -61,8 +63,8 @@ export function CheckpointFormPage() {
         setGeofenceRadiusMeters(String(row.geofenceRadiusMeters))
         setScheduleIntervalMinutes(String(row.scheduleIntervalMinutes))
       })
-      .catch(() => {
-        if (!cancelled) setLoadError('Could not load that checkpoint.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -70,7 +72,7 @@ export function CheckpointFormPage() {
     return () => {
       cancelled = true
     }
-  }, [checkpointId])
+  }, [checkpointId, attempt, fail])
 
   /** Typing coordinates by hand is error-prone; the admin is usually standing at the post. */
   async function useMyLocation() {
@@ -149,13 +151,8 @@ export function CheckpointFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (loadError) {
     return <EmptyState title="Checkpoint not found" description={loadError} />

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, Pin, Send, Archive as ArchiveIcon, Pencil } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, FileList, FileUpload } from '@/components/shared'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { where, orderBy } from '@/services/firestore'
-import { useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { formatDateTime } from '@/utils'
 import * as announcementService from '../announcementService'
 import { Confetti } from '../components/Confetti'
@@ -45,7 +45,7 @@ export function AnnouncementDetailPage() {
   const { user } = useAuth()
   const { can } = usePermissions()
 
-  const { data: announcement, loading, error } = useFirestoreDoc<Announcement>(
+  const { data: announcement, loading, error, retry } = useFirestoreDoc<Announcement>(
     COLLECTIONS.ANNOUNCEMENTS,
     announcementId,
   )
@@ -70,15 +70,19 @@ export function AnnouncementDetailPage() {
     void announcementService.recordAnnouncementRead(announcementId).catch(() => undefined)
   }, [announcementId, announcement])
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
+      <LoadError
+        failure={toLoadFailure(error)}
+        onRetry={retry}
+        deniedText="It may have been archived, or it was never published to you."
+        className="max-w-2xl"
+      />
     )
   }
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={1} />
 
-  if (error || !announcement || !announcementId) {
+  if (!announcement || !announcementId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

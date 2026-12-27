@@ -59,11 +59,15 @@ export function submitShiftReport(input: SubmitShiftReportInput): Promise<{ repo
   return callFunction('submitShiftReport', input)
 }
 
-export function subscribeToShiftReports(onChange: (reports: ShiftReport[]) => void): Unsubscribe {
+export function subscribeToShiftReports(
+  onChange: (reports: ShiftReport[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<ShiftReport>(
     COLLECTIONS.SHIFT_HANDOVERS,
     [where('isArchived', '==', false), orderBy('createdAt', 'desc')],
     onChange,
+    onError,
   )
 }
 

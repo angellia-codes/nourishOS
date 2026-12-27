@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { useToast } from '@/hooks'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Input,
+  Label,
+  Select,
+  Textarea,
+} from '@/components/ui'
+import { useLoadState, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
 import * as engagementService from '../engagementService'
 import { ENGAGEMENT_STATUS_LABELS } from '../engagementFormat'
@@ -36,12 +48,14 @@ export function EngagementFormPage() {
   const [cost, setCost] = useState('0')
   const [status, setStatus] = useState<EngagementStatus>('planned')
   const [participantEmployeeIds, setParticipantEmployeeIds] = useState<string[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => employeeService.subscribeToEmployees(setEmployees), [])
 
   useEffect(() => {
     if (!engagementId) return
     let cancelled = false
+    setLoading(true)
     engagementService
       .getEngagement(engagementId)
       .then((row) => {
@@ -59,8 +73,8 @@ export function EngagementFormPage() {
         setStatus(row.status)
         setParticipantEmployeeIds(row.participantEmployeeIds)
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that record.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -68,7 +82,7 @@ export function EngagementFormPage() {
     return () => {
       cancelled = true
     }
-  }, [engagementId, navigate, toast])
+  }, [engagementId, navigate, toast, attempt, fail])
 
   const activeEmployees = useMemo(() => employees.filter((e) => e.status === 'active'), [employees])
   const filteredEmployees = useMemo(() => {
@@ -114,13 +128,9 @@ export function EngagementFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <Card className="mx-auto w-full max-w-2xl">

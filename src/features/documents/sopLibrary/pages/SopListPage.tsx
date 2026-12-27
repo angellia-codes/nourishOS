@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ExternalLink, Lock, Plus, Settings2 } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { ExternalLink, Plus, Settings2 } from 'lucide-react'
+import { Button, Card, CardContent, Select } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES } from '@/constants'
-import { useRole } from '@/hooks'
+import { useLoadState, useRole } from '@/hooks'
 import * as sopService from '../sopService'
 import type { Sop } from '@/types'
 
@@ -26,21 +26,15 @@ export function SopListPage() {
   const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
 
   const [rows, setRows] = useState<Sop[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [departmentFilter, setDepartmentFilter] = useState('all')
 
   useEffect(() => {
     return sopService.subscribeToSops(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
+      setRows,
+      fail,
     )
-  }, [])
+  }, [attempt, fail])
 
   const visible = useMemo(
     () => (rows ?? []).filter((row) => departmentFilter === 'all' || row.departmentId === departmentFilter),
@@ -58,34 +52,16 @@ export function SopListPage() {
     return [...groups.entries()]
   }, [visible])
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Your role isn't on the access list for the SOP library. Ask a super admin to add it."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">SOP Library</h1>
           <p className="text-sm text-muted-foreground">
-            {rows.length} SOP{rows.length === 1 ? '' : 's'} across{' '}
-            {new Set(rows.map((row) => row.departmentId)).size} department(s)
+            <LoadedCount ready={rows !== null} failure={failure}>
+              {rows?.length} SOP{rows?.length === 1 ? '' : 's'} across{' '}
+              {new Set(rows?.map((row) => row.departmentId)).size} department(s)
+            </LoadedCount>
           </p>
         </div>
         {isSuperAdmin && (
@@ -119,15 +95,34 @@ export function SopListPage() {
         </Select>
       </div>
 
-      {grouped.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role isn't on the access list for the SOP library. Ask a super admin to add it."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : grouped.length === 0 ? (
         <EmptyState
-          title="No SOPs yet"
+          title={rows.length === 0 ? 'No SOPs yet' : 'No SOPs for this department'}
           description={
             rows.length === 0
               ? isSuperAdmin
                 ? 'Add the first one — pick a department, give it a number and topic, then paste its Drive link.'
                 : 'A super admin has not added any SOPs yet.'
-              : 'No SOPs for that department.'
+              : 'Show every department to see the rest.'
+          }
+          action={
+            rows.length > 0 ? (
+              <Button variant="secondary" onClick={() => setDepartmentFilter('all')}>
+                Show all departments
+              </Button>
+            ) : isSuperAdmin ? (
+              <Button variant="secondary" onClick={() => navigate('/documents/sop-library/new')}>
+                Add an SOP
+              </Button>
+            ) : undefined
           }
         />
       ) : (

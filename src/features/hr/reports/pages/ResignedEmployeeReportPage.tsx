@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLoadState } from '@/hooks'
 import { Download } from 'lucide-react'
-import { Button, Input, Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Button, Input, Select } from '@/components/ui'
+import {
+  EmptyState,
+  LoadedCount,
+  LoadError,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { DEPARTMENTS, OUTLETS } from '@/constants'
 import { POSITION_LABELS } from '@/constants/positions'
 import { toCsv, downloadCsv, type CsvColumn } from '@/utils/csv'
@@ -31,10 +39,11 @@ export function ResignedEmployeeReportPage() {
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const resigned = useMemo(
     () => (employees ?? []).filter((e) => e.status === 'inactive' && e.resignationDate),
@@ -56,25 +65,20 @@ export function ResignedEmployeeReportPage() {
   const outletIds = useMemo(() => Array.from(new Set(resigned.map((e) => e.outletId))).sort(), [resigned])
   const departmentIds = useMemo(() => Array.from(new Set(resigned.map((e) => e.departmentId))).sort(), [resigned])
 
-  if (employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Resigned Employee Report</h1>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} of {resigned.length} separations
+            <LoadedCount ready={employees !== null} failure={failure}>
+              {filtered.length} of {resigned.length} separations
+            </LoadedCount>
           </p>
         </div>
         <Button
           variant="secondary"
+          disabled={filtered.length === 0}
           onClick={() => downloadCsv(toCsv(filtered, CSV_COLUMNS), 'resigned-employees.csv')}
         >
           <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -107,8 +111,30 @@ export function ResignedEmployeeReportPage() {
         <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label="Resigned to" />
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState title="No separations" description="No resigned employees match these filters." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : employees === null ? (
+        <TableSkeleton />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No separations"
+          description={resigned.length > 0 ? 'No resigned employees match these filters.' : 'Nobody has been offboarded yet.'}
+          action={
+            resigned.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setOutletFilter('')
+                  setDepartmentFilter('')
+                  setFromDate('')
+                  setToDate('')
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <ReportTable columns={COLUMNS} rows={filtered} rowKey={(e) => e.id} />
       )}

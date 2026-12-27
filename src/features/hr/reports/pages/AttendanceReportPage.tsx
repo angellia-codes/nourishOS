@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLoadState } from '@/hooks'
 import { useLang } from '@/lib/i18n'
 import { CalendarCheck, Clock, TimerReset, Users, type LucideIcon } from 'lucide-react'
-import { Card, CardContent, Select, Spinner } from '@/components/ui'
-import { EmptyState, MetricTile, ReportTable, BarDiagram, type ReportTableColumn } from '@/components/shared'
+import { Card, CardContent, Select } from '@/components/ui'
+import {
+  BarDiagram,
+  EmptyState,
+  LoadError,
+  MetricTile,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { EMPLOYMENT_STATUS_LABELS, OUTLETS } from '@/constants'
 import { downloadCsv, toCsv } from '@/utils/csv'
 import * as attendanceService from '@/features/hr/attendance/attendanceService'
@@ -63,8 +72,9 @@ export function AttendanceReportPage() {
   const [department, setDepartment] = useState('')
   const [employmentStatus, setEmploymentStatus] = useState('')
   const [groupBy, setGroupBy] = useState<AttendanceGroupBy>('department')
+  const { failure, attempt, fail, retry } = useLoadState()
 
-  useEffect(() => attendanceService.subscribeToAttendancePeriods(setPeriods), [])
+  useEffect(() => attendanceService.subscribeToAttendancePeriods(setPeriods, fail), [attempt, fail])
 
   // §7.1 — defaults to the most recent approved period, newest first.
   useEffect(() => {
@@ -78,8 +88,8 @@ export function AttendanceReportPage() {
       setRecords(null)
       return
     }
-    return attendanceService.subscribeToAttendanceRecords(periodId, setRecords, () => setRecords([]))
-  }, [periodId])
+    return attendanceService.subscribeToAttendanceRecords(periodId, setRecords, fail)
+  }, [periodId, attempt, fail])
 
   const filtered = useMemo(
     () => filterAttendanceRecords(records ?? [], { outletId, department, employmentStatus }),
@@ -117,14 +127,6 @@ export function AttendanceReportPage() {
     downloadCsv(csv, `attendance-${periodId}.csv`)
   }
 
-  if (periods === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div>
@@ -133,7 +135,15 @@ export function AttendanceReportPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Select value={periodId} onChange={(e) => setPeriodId(e.target.value)} aria-label="Period" className="max-w-56">
+        <Select
+          value={periodId}
+          onChange={(e) => {
+            setPeriodId(e.target.value)
+            if (failure) retry()
+          }}
+          aria-label="Period"
+          className="max-w-56"
+        >
           <option value="">Choose a period</option>
           {approvedPeriods.map((p) => (
             <option key={p.id} value={p.id}>
@@ -182,12 +192,19 @@ export function AttendanceReportPage() {
         </Select>
       </div>
 
-      {!periodId ? (
-        <EmptyState title="Choose an approved period" description="No approved attendance periods exist yet." />
-      ) : records === null ? (
-        <div className="flex justify-center p-12">
-          <Spinner />
-        </div>
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : periods === null || (periodId && records === null) ? (
+        <TableSkeleton columns={6} />
+      ) : !periodId ? (
+        <EmptyState
+          title={approvedPeriods.length > 0 ? 'Choose a period' : 'No approved periods yet'}
+          description={
+            approvedPeriods.length > 0
+              ? 'Pick a month above to see its report.'
+              : 'A month appears here once its attendance import is approved.'
+          }
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -200,7 +217,7 @@ export function AttendanceReportPage() {
           <div>
             <h2 className="mb-2 text-sm font-medium text-foreground">Summary — by {groupBy}</h2>
             {rows.length === 0 ? (
-              <EmptyState title="No records for this filter" />
+              <EmptyState title="No records for this filter" description="Try another outlet, department or status." />
             ) : (
               <ReportTable columns={SUMMARY_COLUMNS} rows={rows} rowKey={(r) => r.key} />
             )}
@@ -219,7 +236,7 @@ export function AttendanceReportPage() {
               </button>
             </div>
             {filtered.length === 0 ? (
-              <EmptyState title="No records for this filter" />
+              <EmptyState title="No records for this filter" description="Try another outlet, department or status." />
             ) : (
               <ReportTable columns={DETAIL_COLUMNS} rows={filtered} rowKey={(r) => r.id} />
             )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { subscribeToDocument } from '@/services/firestore'
 
 interface UseFirestoreDocState<T> {
@@ -15,6 +15,9 @@ interface UseFirestoreDocState<T> {
  */
 export function useFirestoreDoc<T>(collectionName: string, id: string | undefined | null) {
   const [state, setState] = useState<UseFirestoreDocState<T>>({ data: null, loading: Boolean(id), error: null })
+  const [attempt, setAttempt] = useState(0)
+  /** An errored listener is dead; this opens a new one. */
+  const retry = useCallback(() => setAttempt((current) => current + 1), [])
 
   useEffect(() => {
     if (!id) {
@@ -30,7 +33,7 @@ export function useFirestoreDoc<T>(collectionName: string, id: string | undefine
       (data) => setState({ data, loading: false, error: null }),
       (error) => setState({ data: null, loading: false, error }),
     )
-  }, [collectionName, id])
+  }, [collectionName, id, attempt])
 
-  return state
+  return { ...state, retry }
 }

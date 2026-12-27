@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Input, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent, Input, Select, StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as lostFoundService from '../lostFoundService'
 import {
@@ -21,22 +22,15 @@ export function LostFoundListPage() {
   const navigate = useNavigate()
 
   const [items, setItems] = useState<LostFoundItem[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<'all' | LostFoundCategory>('all')
 
   useEffect(() => {
-    return lostFoundService.subscribeToLostFoundItems(setItems)
-  }, [])
+    return lostFoundService.subscribeToLostFoundItems(setItems, fail)
+  }, [attempt, fail])
 
-  if (items === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const visible = items.filter((item) => {
+  const visible = (items ?? []).filter((item) => {
     const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter
     const matchesSearch =
       search.trim() === '' ||
@@ -48,7 +42,7 @@ export function LostFoundListPage() {
   const nearingDisposalDate = new Date()
   nearingDisposalDate.setUTCDate(nearingDisposalDate.getUTCDate() + 7)
   const nearingDisposalIso = nearingDisposalDate.toISOString().slice(0, 10)
-  const nearingDisposal = items.filter(
+  const nearingDisposal = (items ?? []).filter(
     (item) => (item.status === 'logged' || item.status === 'unclaimed') && item.retentionExpiresAt <= nearingDisposalIso,
   ).length
 
@@ -57,7 +51,11 @@ export function LostFoundListPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Lost &amp; Found</h1>
-          <p className="text-sm text-muted-foreground">{nearingDisposal} item(s) nearing or past retention</p>
+          <p className="text-sm text-muted-foreground">
+            <LoadedCount ready={items !== null} failure={failure}>
+              {nearingDisposal} item(s) nearing or past retention
+            </LoadedCount>
+          </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.LOST_FOUND_CREATE}>
           <Button type="button" onClick={() => navigate('/operations/lost-found/new')}>
@@ -84,13 +82,36 @@ export function LostFoundListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : items === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No items match"
+          title={items.length === 0 ? 'Nothing logged yet' : 'No items match'}
           description={
             items.length === 0
-              ? 'Nothing has been logged yet.'
+              ? 'Log anything a guest leaves behind so the next shift can return it.'
               : 'Nothing with that description has been turned in — log it if a guest reports it later.'
+          }
+          action={
+            items.length === 0 ? (
+              <PermissionGuard permission={PERMISSIONS.LOST_FOUND_CREATE}>
+                <Button variant="secondary" onClick={() => navigate('/operations/lost-found/new')}>
+                  Log a found item
+                </Button>
+              </PermissionGuard>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSearch('')
+                  setCategoryFilter('all')
+                }}
+              >
+                Clear filters
+              </Button>
+            )
           }
         />
       ) : (

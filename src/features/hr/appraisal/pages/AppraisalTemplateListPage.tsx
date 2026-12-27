@@ -3,8 +3,8 @@ import { tOrEn, useLang } from '@/lib/i18n'
 import { useNavigate } from 'react-router-dom'
 import { ClipboardCheck, RotateCcw, Sparkles } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Spinner, Tabs } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import { PERMISSIONS } from '@/constants'
 import * as appraisalService from '@/features/hr/services/appraisalService'
 import * as positionService from '@/features/hr/positions/positionService'
@@ -15,20 +15,30 @@ import { TEMPLATE_STATUS_LABELS, TEMPLATE_STATUS_VARIANT } from '../templateStat
 type View = 'current' | 'archived'
 
 /** §6 — one row per position: its latest template's status, and a Generate action when appraisable with no approved instrument yet. */
+function PageHeading() {
+  return (
+    <div>
+      <h1 className="text-xl font-semibold text-foreground">Appraisal Templates</h1>
+      <p className="text-sm text-muted-foreground">One instrument per position, generated from Key Responsibilities.</p>
+    </div>
+  )
+}
+
 export function AppraisalTemplateListPage() {
   const lang = useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const [positions, setPositions] = useState<Position[] | null>(null)
-  const [templates, setTemplates] = useState<AppraisalTemplate[]>([])
+  const [templates, setTemplates] = useState<AppraisalTemplate[] | null>(null)
   const [generatingId, setGeneratingId] = useState<string | null>(null)
   const [view, setView] = useState<View>('current')
   const [restoringId, setRestoringId] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    positionService.listPositions().then(setPositions)
-    appraisalService.listAppraisalTemplates().then(setTemplates)
-  }, [])
+    positionService.listPositions().then(setPositions).catch(fail)
+    appraisalService.listAppraisalTemplates().then(setTemplates).catch(fail)
+  }, [attempt, fail])
 
   async function handleGenerate(positionId: string) {
     setGeneratingId(positionId)
@@ -57,10 +67,11 @@ export function AppraisalTemplateListPage() {
     }
   }
 
-  if (positions === null) {
+  if (failure || positions === null || templates === null) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <PageHeading />
+        {failure ? <LoadError failure={failure} onRetry={retry} /> : <ListSkeleton />}
       </div>
     )
   }
@@ -87,6 +98,11 @@ export function AppraisalTemplateListPage() {
           icon={<ClipboardCheck className="h-8 w-8" aria-hidden="true" />}
           title="No appraisable positions yet"
           description="Seed or create positions in Positions Master first."
+          action={
+            <Button variant="secondary" onClick={() => navigate('/positions')}>
+              Go to Positions
+            </Button>
+          }
         />
       </div>
     )
@@ -94,10 +110,7 @@ export function AppraisalTemplateListPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Appraisal Templates</h1>
-        <p className="text-sm text-muted-foreground">One instrument per position, generated from Key Responsibilities.</p>
-      </div>
+      <PageHeading />
 
       <Tabs
         items={[

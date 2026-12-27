@@ -10,6 +10,9 @@ import { approvalService, taskService } from '@/services/shared'
 import * as announcementService from '@/features/communications/announcements/announcementService'
 import { isTerminal } from '@/features/communications/tasks/taskFormat'
 
+/** Shown for a figure that could not be read: a zero would be a claim, and null means still loading. */
+const UNREAD = '—'
+
 /**
  * dashboard.md §7 — FEATURE_SPECIFICATIONS.md Module 2 KPI Cards. Three of
  * four tiles reuse the same subscriptions the widgets below already hold
@@ -29,17 +32,17 @@ export function KpiCardsRow() {
   const isDepartmentManager = Boolean(departmentId && DEPARTMENT_ROLES[departmentId]?.[0] === roleId)
   const canViewHrReports = roleId ? (HR_REPORT_ROLES as readonly string[]).includes(roleId) : false
 
-  const [activeEmployees, setActiveEmployees] = useState<number | null>(null)
-  const [pendingApprovals, setPendingApprovals] = useState<number | null>(null)
-  const [openTasks, setOpenTasks] = useState<number | null>(null)
-  const [announcementCount, setAnnouncementCount] = useState<number | null>(null)
+  const [activeEmployees, setActiveEmployees] = useState<number | typeof UNREAD | null>(null)
+  const [pendingApprovals, setPendingApprovals] = useState<number | typeof UNREAD | null>(null)
+  const [openTasks, setOpenTasks] = useState<number | typeof UNREAD | null>(null)
+  const [announcementCount, setAnnouncementCount] = useState<number | typeof UNREAD | null>(null)
 
   useEffect(() => {
     const constraints = [where('status', '==', 'active')]
     if (isDepartmentManager && departmentId) constraints.push(where('departmentId', '==', departmentId))
     getCountFromServer(query(collection(db, COLLECTIONS.EMPLOYEES), ...constraints))
       .then((snap) => setActiveEmployees(snap.data().count))
-      .catch(() => setActiveEmployees(null))
+      .catch(() => setActiveEmployees(UNREAD))
   }, [isDepartmentManager, departmentId])
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export function KpiCardsRow() {
     return approvalService.subscribeToApprovalQueue(
       roleId,
       (rows) => setPendingApprovals(rows.length),
-      () => setPendingApprovals(0),
+      () => setPendingApprovals(UNREAD),
     )
   }, [roleId])
 
@@ -56,7 +59,7 @@ export function KpiCardsRow() {
     return taskService.subscribeToMyTasks(
       uid,
       (tasks) => setOpenTasks(tasks.filter((task) => !isTerminal(task.taskStatus)).length),
-      () => setOpenTasks(0),
+      () => setOpenTasks(UNREAD),
     )
   }, [uid])
 
@@ -65,7 +68,7 @@ export function KpiCardsRow() {
     return announcementService.subscribeToMyFeed(
       uid,
       (rows) => setAnnouncementCount(rows.length),
-      () => setAnnouncementCount(0),
+      () => setAnnouncementCount(UNREAD),
     )
   }, [uid])
 

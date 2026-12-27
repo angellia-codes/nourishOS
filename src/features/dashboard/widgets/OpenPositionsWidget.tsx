@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Briefcase } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import * as recruitmentService from '@/features/recruitment/recruitmentService'
 import { URGENCY_ICON, URGENCY_TONE } from '@/features/recruitment/recruitmentFormat'
@@ -18,20 +19,14 @@ const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) 
  */
 export function OpenPositionsWidget() {
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     return recruitmentService.subscribeToRequisitions(
-      (rows) => {
-        setDenied(false)
-        setRequisitions(rows)
-      },
-      () => {
-        setDenied(true)
-        setRequisitions([])
-      },
+      setRequisitions,
+      fail,
     )
-  }, [])
+  }, [attempt, fail])
 
   const open = useMemo(
     () =>
@@ -48,7 +43,8 @@ export function OpenPositionsWidget() {
       count={requisitions === null ? undefined : open.length}
       viewAllTo="/recruitment/requisitions"
       loading={requisitions === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No open vacancies right now.', id: 'Tidak ada lowongan terbuka saat ini.' }}
     >
       <div className="flex flex-col gap-2">

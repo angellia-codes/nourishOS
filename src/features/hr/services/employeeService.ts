@@ -190,8 +190,11 @@ export function getEmployeeAuditLog(employeeId: string): Promise<{ entries: Empl
  * search/filtering comfortably beats the ≤1s search target without composite
  * indexes per filter combination.
  */
-export function subscribeToEmployees(onChange: (employees: Employee[]) => void): Unsubscribe {
-  return subscribeToCollection<Employee>(COLLECTIONS.EMPLOYEES, [orderBy('fullName', 'asc')], onChange)
+export function subscribeToEmployees(
+  onChange: (employees: Employee[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  return subscribeToCollection<Employee>(COLLECTIONS.EMPLOYEES, [orderBy('fullName', 'asc')], onChange, onError)
 }
 
 /** Chronological timeline for one employee's profile (HR.md §13), newest first. */

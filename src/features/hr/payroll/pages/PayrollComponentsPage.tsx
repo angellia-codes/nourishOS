@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, Sprout } from 'lucide-react'
-import { Button, Spinner } from '@/components/ui'
-import { PermissionGuard } from '@/components/shared'
+import { Button } from '@/components/ui'
+import { LoadError, PermissionGuard, TableSkeleton } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as payrollService from '../payrollService'
 import { PayrollComponentForm, PayrollComponentTable } from '../components/registry'
 import type { PayrollComponent } from '@/types'
@@ -25,10 +25,11 @@ export function PayrollComponentsPage() {
   const [editing, setEditing] = useState<PayrollComponent | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)
   const [seeding, setSeeding] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return payrollService.subscribeToPayrollComponents(setComponents, () => setComponents([]))
-  }, [])
+    return payrollService.subscribeToPayrollComponents(setComponents, fail)
+  }, [attempt, fail])
 
   async function handleSubmit(input: UpsertPayrollComponentInput) {
     setSaving(true)
@@ -59,14 +60,6 @@ export function PayrollComponentsPage() {
     }
   }
 
-  if (components === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -83,13 +76,13 @@ export function PayrollComponentsPage() {
         </div>
         <PermissionGuard permission={PERMISSIONS.PAYROLL_MANAGE_COMPONENTS}>
           <div className="flex gap-2">
-            {components.length === 0 && (
+            {components?.length === 0 && (
               <Button variant="secondary" onClick={handleSeed} loading={seeding}>
                 <Sprout className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Seed standard components
               </Button>
             )}
-            <Button onClick={() => setEditing(null)} disabled={editing !== undefined}>
+            <Button onClick={() => setEditing(null)} disabled={components === null || editing !== undefined}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
               New component
             </Button>
@@ -106,7 +99,13 @@ export function PayrollComponentsPage() {
         />
       )}
 
-      <PayrollComponentTable components={components} onEdit={(component) => setEditing(component)} />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : components === null ? (
+        <TableSkeleton />
+      ) : (
+        <PayrollComponentTable components={components} onEdit={(component) => setEditing(component)} />
+      )}
     </div>
   )
 }

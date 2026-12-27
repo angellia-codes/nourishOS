@@ -8,13 +8,12 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Spinner,
   StatusPill,
 } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { MentionAutocomplete } from '@/features/communications/chat/components/MentionAutocomplete'
 import { COLLECTIONS } from '@/constants'
-import { useAuth, useFirestoreDoc, useToast } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreDoc, useToast } from '@/hooks'
 import { taskService, userService } from '@/services/shared'
 import { formatDate, formatDateTime, formatRelativeTime, isPast } from '@/utils'
 import {
@@ -40,7 +39,7 @@ export function TaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>()
   const { user } = useAuth()
 
-  const { data: task, loading, error } = useFirestoreDoc<Task>(COLLECTIONS.TASKS, taskId)
+  const { data: task, loading, error, retry } = useFirestoreDoc<Task>(COLLECTIONS.TASKS, taskId)
   const [comments, setComments] = useState<TaskComment[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
   const [draft, setDraft] = useState('')
@@ -63,15 +62,19 @@ export function TaskDetailPage() {
     return names[uid] ?? uid
   }
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
+      <LoadError
+        failure={toLoadFailure(error)}
+        onRetry={retry}
+        deniedText="You can only open a task you were assigned or that you created."
+        className="max-w-2xl"
+      />
     )
   }
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={2} />
 
-  if (error || !task || !taskId) {
+  if (!task || !taskId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, Pencil } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { useFirestoreDoc, useToast } from '@/hooks'
+import { toLoadFailure, useFirestoreDoc, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
 import * as engagementService from '../engagementService'
 import { ENGAGEMENT_STATUS_ICON, ENGAGEMENT_STATUS_LABELS, ENGAGEMENT_STATUS_TONE, formatIdr } from '../engagementFormat'
@@ -24,7 +24,7 @@ export function EngagementDetailPage() {
   const toast = useToast()
   const { engagementId } = useParams<{ engagementId: string }>()
 
-  const { data: engagement, loading, error } = useFirestoreDoc<EmployeeEngagement>(
+  const { data: engagement, loading, error, retry } = useFirestoreDoc<EmployeeEngagement>(
     COLLECTIONS.EMPLOYEE_ENGAGEMENTS,
     engagementId,
   )
@@ -44,15 +44,11 @@ export function EngagementDetailPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
 
-  if (error || !engagement || !engagementId) {
+  if (loading) return <DetailSkeleton className="max-w-2xl" />
+
+  if (!engagement || !engagementId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

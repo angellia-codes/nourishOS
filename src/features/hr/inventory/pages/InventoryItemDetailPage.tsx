@@ -8,14 +8,13 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Spinner,
   StatusPill,
   Timeline,
   TimelineItem,
 } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { useFirestoreDoc } from '@/hooks'
+import { toLoadFailure, useFirestoreDoc } from '@/hooks'
 import { formatDateTime } from '@/utils'
 import * as inventoryService from '../inventoryService'
 import {
@@ -35,7 +34,7 @@ export function InventoryItemDetailPage() {
   const navigate = useNavigate()
   const { itemId } = useParams<{ itemId: string }>()
 
-  const { data: item, loading, error } = useFirestoreDoc<InventoryItem>(COLLECTIONS.HR_INVENTORY_ITEMS, itemId)
+  const { data: item, loading, error, retry } = useFirestoreDoc<InventoryItem>(COLLECTIONS.HR_INVENTORY_ITEMS, itemId)
   const [levels, setLevels] = useState<StockLevel[]>([])
   const [movements, setMovements] = useState<StockMovement[]>([])
 
@@ -70,15 +69,11 @@ export function InventoryItemDetailPage() {
   // it stays in the ledger for audit but never counts toward a total.
   const activeMovements = useMemo(() => movements.filter((m) => !m.isVoided), [movements])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
 
-  if (error || !item || !itemId) {
+  if (loading) return <DetailSkeleton className="max-w-2xl" />
+
+  if (!item || !itemId) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState

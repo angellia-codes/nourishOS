@@ -48,10 +48,14 @@ export function getIncidentReport(incidentId: string): Promise<IncidentReport | 
   return getDocument<IncidentReport>(COLLECTIONS.INCIDENT_REPORTS, incidentId)
 }
 
-export function subscribeToIncidentReports(onChange: (incidents: IncidentReport[]) => void): Unsubscribe {
+export function subscribeToIncidentReports(
+  onChange: (incidents: IncidentReport[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<IncidentReport>(
     COLLECTIONS.INCIDENT_REPORTS,
     [where('isArchived', '==', false), orderBy('createdAt', 'desc')],
     onChange,
+    onError,
   )
 }

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Lock, SlidersHorizontal } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Select, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Select } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
 import { ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
-import { useRole, useToast } from '@/hooks'
+import { useLoadState, useRole, useToast } from '@/hooks'
 import * as settingsService from '../settingsService'
 import type { Role } from '@/constants/roles'
 
@@ -59,6 +59,7 @@ export function RolePermissionsPage() {
 
   const [roleId, setRoleId] = useState<Role>(ROLES.SUPER_ADMIN)
   const [loading, setLoading] = useState(true)
+  const { failure, attempt, fail, retry } = useLoadState(roleId)
   const [saving, setSaving] = useState(false)
   const [original, setOriginal] = useState<string[]>([])
   const [checked, setChecked] = useState<Set<string>>(new Set())
@@ -75,11 +76,13 @@ export function RolePermissionsPage() {
       setChecked(new Set(permissions))
       setExists(role !== null)
       setLoading(false)
+    }).catch((error) => {
+      if (!cancelled) fail(error)
     })
     return () => {
       cancelled = true
     }
-  }, [roleId, isSuperAdmin])
+  }, [roleId, isSuperAdmin, attempt, fail])
 
   const dirty = useMemo(() => !sameSet(checked, original), [checked, original])
   const isEditingSuperAdmin = roleId === ROLES.SUPER_ADMIN
@@ -158,10 +161,10 @@ export function RolePermissionsPage() {
         ))}
       </Select>
 
-      {loading ? (
-        <div className="flex justify-center p-12">
-          <Spinner />
-        </div>
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : loading ? (
+        <ListSkeleton />
       ) : (
         <>
           {!exists && (

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCheck, Clock, Lock } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { useLoadState } from '@/hooks'
+import { CheckCheck, Clock } from 'lucide-react'
+import { Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import * as offboardingService from '../offboardingService'
 import type { OffboardingChecklist } from '@/types'
 
@@ -18,53 +19,34 @@ function outstandingMandatory(checklist: OffboardingChecklist): number {
 export function OffboardingListPage() {
   const navigate = useNavigate()
   const [rows, setRows] = useState<OffboardingChecklist[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return offboardingService.subscribeToOffboardingChecklists(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
-    )
-  }, [])
+    return offboardingService.subscribeToOffboardingChecklists(setRows, fail)
+  }, [attempt, fail])
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Offboarding checklists are limited to HR and above."
-        />
-      </div>
-    )
-  }
-
-  const open = rows.filter((row) => row.status !== 'completed')
+  const openCount = (rows ?? []).filter((row) => row.status !== 'completed').length
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-foreground">Offboarding</h1>
         <p className="text-sm text-muted-foreground">
-          {open.length} in progress · {rows.length - open.length} complete
+          <LoadedCount ready={rows !== null} failure={failure}>
+            {openCount} in progress · {(rows ?? []).length - openCount} complete
+          </LoadedCount>
         </p>
       </div>
 
-      {rows.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Offboarding checklists are limited to HR and above."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : rows.length === 0 ? (
         <EmptyState
           title="Nobody offboarding"
           description="A checklist is created automatically when an employee is archived."

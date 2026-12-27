@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ShieldCheck, ChevronRight, AlertTriangle, Pencil, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as securityService from '@/features/security/services/securityService'
 import { outletName } from '@/features/security/securityFormat'
@@ -18,18 +19,11 @@ function isOverdue(checkpoint: Checkpoint): boolean {
 export function CheckpointListPage() {
   const navigate = useNavigate()
   const [checkpoints, setCheckpoints] = useState<Checkpoint[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return securityService.subscribeToActiveCheckpoints(setCheckpoints)
-  }, [])
-
-  if (checkpoints === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+    return securityService.subscribeToActiveCheckpoints(setCheckpoints, fail)
+  }, [attempt, fail])
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
@@ -46,8 +40,22 @@ export function CheckpointListPage() {
         </PermissionGuard>
       </div>
 
-      {checkpoints.length === 0 ? (
-        <EmptyState title="No checkpoints registered yet" description="Add a checkpoint to start scheduling patrols." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : checkpoints === null ? (
+        <ListSkeleton />
+      ) : checkpoints.length === 0 ? (
+        <EmptyState
+          title="No checkpoints registered yet"
+          description="Add a checkpoint to start scheduling patrols."
+          action={
+            <PermissionGuard permission={PERMISSIONS.CHECKPOINTS_MANAGE}>
+              <Button variant="secondary" onClick={() => navigate('/security/checkpoints/new')}>
+                Add a checkpoint
+              </Button>
+            </PermissionGuard>
+          }
+        />
       ) : (
         checkpoints.map((checkpoint) => {
           const overdue = isOverdue(checkpoint)

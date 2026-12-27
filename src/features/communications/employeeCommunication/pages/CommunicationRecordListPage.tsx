@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Lock, MessageSquareWarning, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { MessageSquareWarning, Plus } from 'lucide-react'
+import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
 import { CROSS_OUTLET_ROLES, DEPARTMENTS, PERMISSIONS, ROLES } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS } from '@/constants/hr'
-import { useAuth, usePermissions } from '@/hooks'
+import { useAuth, useLoadState, usePermissions } from '@/hooks'
 import { formatDate } from '@/utils'
 import * as service from '../employeeCommunicationService'
 import {
@@ -38,7 +38,7 @@ export function CommunicationRecordListPage() {
   const { canAny } = usePermissions()
 
   const [rows, setRows] = useState<DisciplinaryRecord[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
 
@@ -61,16 +61,10 @@ export function CommunicationRecordListPage() {
     if (!scope) return
     return service.subscribeToCommunicationRecords(
       scope,
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        setDenied(true)
-        setRows([])
-      },
+      setRows,
+      fail,
     )
-  }, [scope])
+  }, [scope, attempt, fail])
 
   const visible = useMemo(
     () =>
@@ -83,26 +77,6 @@ export function CommunicationRecordListPage() {
 
   const activeCount = useMemo(() => (rows ?? []).filter((row) => row.status === 'active').length, [rows])
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Communication records unavailable"
-          description="Your account can't read this register. Ask a super admin to check your role."
-        />
-      </div>
-    )
-  }
-
   const isOwnRecordsOnly = scope?.kind === 'employee'
 
   return (
@@ -114,8 +88,9 @@ export function CommunicationRecordListPage() {
             {isOwnRecordsOnly
               ? 'Communications issued to you'
               : scope?.kind === 'department'
-                ? `${departmentName(scope.departmentId)} · ${activeCount} active`
-                : `All departments · ${activeCount} active`}
+                ? departmentName(scope.departmentId)
+                : 'All departments'}
+            {!isOwnRecordsOnly && rows !== null && !failure && ` · ${activeCount} active`}
           </p>
         </div>
         {canIssue && (
@@ -145,7 +120,15 @@ export function CommunicationRecordListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your account can't read this register. Ask a super admin to check your role."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
           icon={<MessageSquareWarning className="h-8 w-8" aria-hidden="true" />}
           title={rows.length === 0 ? 'No communication records' : 'Nothing matches those filters'}
@@ -154,7 +137,20 @@ export function CommunicationRecordListPage() {
               ? isOwnRecordsOnly
                 ? 'Nothing has been issued to you.'
                 : 'Start one from here, or from an employee profile.'
-              : 'Try a different status or action filter.'
+              : 'Clear the filters to see the rest.'
+          }
+          action={
+            rows.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setStatusFilter('all')
+                  setTypeFilter('all')
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
           }
         />
       ) : (

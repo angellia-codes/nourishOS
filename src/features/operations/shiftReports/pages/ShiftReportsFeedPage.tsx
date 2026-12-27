@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, PackageX, Plus, Sunrise, Sunset } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as shiftReportService from '../shiftReportService'
 import { REPORT_TYPE_LABELS, flaggedIssues, formatReportDate, outletName } from '../shiftReportFormat'
@@ -12,18 +13,11 @@ import type { ShiftReport } from '@/types'
 export function ShiftReportsFeedPage() {
   const navigate = useNavigate()
   const [reports, setReports] = useState<ShiftReport[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return shiftReportService.subscribeToShiftReports(setReports)
-  }, [])
-
-  if (reports === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+    return shiftReportService.subscribeToShiftReports(setReports, fail)
+  }, [attempt, fail])
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -46,8 +40,22 @@ export function ShiftReportsFeedPage() {
         </PermissionGuard>
       </div>
 
-      {reports.length === 0 ? (
-        <EmptyState title="No shift reports yet" description="Reports filed at the start and end of each shift appear here." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : reports === null ? (
+        <ListSkeleton />
+      ) : reports.length === 0 ? (
+        <EmptyState
+          title="No shift reports yet"
+          description="Reports filed at the start and end of each shift appear here."
+          action={
+            <PermissionGuard permission={PERMISSIONS.SHIFT_REPORTS_SUBMIT}>
+              <Button variant="secondary" onClick={() => navigate('/operations/shift-reports/new/opening')}>
+                File an opening report
+              </Button>
+            </PermissionGuard>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {reports.map((report) => {

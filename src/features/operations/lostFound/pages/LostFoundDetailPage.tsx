@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { FileList, FileUpload, PermissionGuard } from '@/components/shared'
-import { useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
+import { DetailSkeleton, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
+import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
 import { where, orderBy } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { formatDate } from '@/utils'
@@ -190,7 +190,7 @@ export function LostFoundDetailPage() {
   const { itemId } = useParams<{ itemId: string }>()
   const navigate = useNavigate()
 
-  const { data: item, loading } = useFirestoreDoc<LostFoundItem>(COLLECTIONS.LOST_FOUND_ITEMS, itemId)
+  const { data: item, loading, error, retry } = useFirestoreDoc<LostFoundItem>(COLLECTIONS.LOST_FOUND_ITEMS, itemId)
   const { data: photos } = useFirestoreQuery<FileMetadata>(
     COLLECTIONS.FILES,
     itemId
@@ -218,13 +218,8 @@ export function LostFoundDetailPage() {
 
   const [activePanel, setActivePanel] = useState<'none' | 'claim' | 'dispose'>('none')
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={2} />
 
   if (!item) {
     return <p className="text-sm text-muted-foreground">Item not found.</p>

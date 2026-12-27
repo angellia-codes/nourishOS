@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import { CROSS_OUTLET_ROLES, DEPARTMENTS, OUTLETS, POSITION_LABELS, ROLES } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS, DISCIPLINARY_TYPE_RANK, type DisciplinaryType } from '@/constants/hr'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -54,6 +55,7 @@ export function CommunicationRecordFormPage() {
   const isEdit = Boolean(recordId)
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [priorRecords, setPriorRecords] = useState<DisciplinaryRecord[]>([])
@@ -100,6 +102,7 @@ export function CommunicationRecordFormPage() {
   useEffect(() => {
     if (!recordId) return
     let cancelled = false
+    setLoading(true)
 
     void service
       .getCommunicationRecord(recordId)
@@ -130,8 +133,8 @@ export function CommunicationRecordFormPage() {
         setLinkedPreviousRecordId(row.repeatIncident?.linkedPreviousRecordId ?? '')
         setValidityDays(row.validityDays === null || row.validityDays === undefined ? '' : String(row.validityDays))
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that record.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -140,7 +143,7 @@ export function CommunicationRecordFormPage() {
     return () => {
       cancelled = true
     }
-  }, [recordId, navigate, toast])
+  }, [recordId, navigate, toast, attempt, fail])
 
   // On a new record the validity field follows the selected type's default; on
   // an edit the stored override is loaded above and left alone.
@@ -228,13 +231,8 @@ export function CommunicationRecordFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

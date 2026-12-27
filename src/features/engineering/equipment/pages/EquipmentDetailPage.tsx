@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRightLeft, Check, Pencil, Wrench, X } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Label, Select, StatusPill, Textarea } from '@/components/ui'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, OUTLET_AREAS, PERMISSIONS } from '@/constants'
-import { useAuth, useFirestoreDoc, useToast } from '@/hooks'
+import { toLoadFailure, useAuth, useFirestoreDoc, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
 import { formatDate, formatDateTime } from '@/utils'
 import * as equipmentService from '../equipmentService'
@@ -42,7 +42,7 @@ export function EquipmentDetailPage() {
   const toast = useToast()
   const { profile } = useAuth()
 
-  const { data: equipment, loading } = useFirestoreDoc<Equipment>(COLLECTIONS.EQUIPMENT, equipmentId)
+  const { data: equipment, loading, error, retry } = useFirestoreDoc<Equipment>(COLLECTIONS.EQUIPMENT, equipmentId)
 
   const [history, setHistory] = useState<ApprovalHistoryEntry[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
@@ -178,13 +178,8 @@ export function EquipmentDetailPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
   if (!equipment) {
     return <EmptyState title="Equipment not found" description="This asset may have been removed." />

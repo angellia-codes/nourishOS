@@ -1,10 +1,10 @@
 import { useMemo, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight, Download, Plus, Upload } from 'lucide-react'
-import { Button, Card, CardContent, Input, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, Input, Select, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { EQUIPMENT_ALL_OUTLET_ROLES, EQUIPMENT_CATEGORY_LABELS, EQUIPMENT_CRITICALITY_LABELS, EQUIPMENT_CSV_COLUMNS, EQUIPMENT_STATUS_LABELS, OUTLETS, OUTLET_AREAS, PERMISSIONS } from '@/constants'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { downloadCsv, toCsv, type CsvColumn } from '@/utils/csv'
 import * as equipmentService from '../equipmentService'
 import {
@@ -56,24 +56,18 @@ export function EquipmentListPage() {
   const [showDecommissioned, setShowDecommissioned] = useState(false)
   const [search, setSearch] = useState('')
 
-  const [loadFailed, setLoadFailed] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState(profile?.roleId)
 
   useEffect(() => {
     if (!profile) return
     return equipmentService.subscribeToRegister(
       profile,
-      (rows) => {
-        setLoadFailed(false)
-        setEquipment(rows)
-      },
+      setEquipment,
       // Without this the page spun forever on a rules denial rather than
       // saying anything — the failure mode that hid the unscoped query.
-      () => {
-        setLoadFailed(true)
-        setEquipment([])
-      },
+      fail,
     )
-  }, [profile])
+  }, [profile, attempt, fail])
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -95,25 +89,16 @@ export function EquipmentListPage() {
     })
   }, [equipment, outletFilter, areaFilter, categoryFilter, criticalityFilter, showDecommissioned, search])
 
+  function clearFilters() {
+    setOutletFilter('')
+    setAreaFilter('')
+    setCategoryFilter('')
+    setCriticalityFilter('')
+    setSearch('')
+  }
+
   function handleExport() {
     downloadCsv(toCsv(equipment ?? [], EXPORT_COLUMNS), 'equipment-register.csv')
-  }
-
-  if (equipment === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (loadFailed) {
-    return (
-      <EmptyState
-        title="Could not load the register"
-        description="You may not have access to this outlet's equipment. If this looks wrong, contact Engineering."
-      />
-    )
   }
 
   return (
@@ -122,7 +107,9 @@ export function EquipmentListPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Equipment</h1>
           <p className="text-sm text-muted-foreground">
-            {visible.length} asset{visible.length === 1 ? '' : 's'} &middot; equipment-master-design.md
+            <LoadedCount ready={equipment !== null} failure={failure}>
+              {visible.length} asset{visible.length === 1 ? '' : 's'}
+            </LoadedCount>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -211,10 +198,35 @@ export function EquipmentListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="You may not have access to this outlet's equipment. If this looks wrong, contact Engineering."
+        />
+      ) : equipment === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No equipment found"
-          description="Nothing matches these filters yet — register the first asset or adjust the filters above."
+          title={equipment.length === 0 ? 'No equipment registered yet' : 'No equipment matches these filters'}
+          description={
+            equipment.length === 0
+              ? 'Register the first asset, or import the whole list from a CSV.'
+              : 'Clear the filters to see every active asset.'
+          }
+          action={
+            equipment.length === 0 ? (
+              <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
+                <Button variant="secondary" onClick={() => navigate('/engineering/assets/new')}>
+                  Register equipment
+                </Button>
+              </PermissionGuard>
+            ) : (
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )
+          }
         />
       ) : (
         visible.map((item) => (

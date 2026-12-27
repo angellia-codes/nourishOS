@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLoadState } from '@/hooks'
 import { Download } from 'lucide-react'
-import { Button, Input, Select, Spinner } from '@/components/ui'
-import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Button, Input, Select } from '@/components/ui'
+import {
+  EmptyState,
+  LoadedCount,
+  LoadError,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { formatDateTime } from '@/utils/date'
 import { toCsv, downloadCsv, type CsvColumn } from '@/utils/csv'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -35,14 +43,15 @@ export function EmployeeActivityReportPage() {
   const [typeFilter, setTypeFilter] = useState<EmployeeActivityType | 'all'>('all')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToAllEmployeeActivities(setActivities)
-  }, [])
+    return employeeService.subscribeToAllEmployeeActivities(setActivities, fail)
+  }, [attempt, fail])
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const employeeNames = useMemo(
     () => Object.fromEntries((employees ?? []).map((e) => [e.id, e.fullName])),
@@ -73,22 +82,18 @@ export function EmployeeActivityReportPage() {
     { header: 'Description', value: (r) => r.description },
   ]
 
-  if (activities === null || employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Employee Activity Report</h1>
-          <p className="text-sm text-muted-foreground">{rows.length} events</p>
+          <p className="text-sm text-muted-foreground">
+            <LoadedCount ready={activities !== null && employees !== null} failure={failure}>
+              {rows.length} events
+            </LoadedCount>
+          </p>
         </div>
-        <Button variant="secondary" onClick={() => downloadCsv(toCsv(rows, csvColumns), 'employee-activity.csv')}>
+        <Button variant="secondary" disabled={rows.length === 0} onClick={() => downloadCsv(toCsv(rows, csvColumns), 'employee-activity.csv')}>
           <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Export
         </Button>
@@ -111,8 +116,29 @@ export function EmployeeActivityReportPage() {
         <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label="To date" />
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyState title="No activity" description="No events match these filters." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : activities === null || employees === null ? (
+        <TableSkeleton columns={4} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No activity"
+          description={activities.length > 0 ? 'No events match these filters.' : 'Hires, transfers and contract changes appear here as they happen.'}
+          action={
+            activities.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setTypeFilter('all')
+                  setFromDate('')
+                  setToDate('')
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <ReportTable columns={columns} rows={rows} rowKey={(r) => r.id} />
       )}

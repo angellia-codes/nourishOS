@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, TriangleAlert } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { BoardSkeleton, EmptyState, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as projectService from '../projectService'
 import {
@@ -32,22 +33,15 @@ import type { Project } from '@/types'
 export function ProjectBoardPage() {
   const navigate = useNavigate()
   const [projects, setProjects] = useState<Project[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return projectService.subscribeToProjects(setProjects, () => setProjects([]))
-  }, [])
+    return projectService.subscribeToProjects(setProjects, fail)
+  }, [attempt, fail])
 
-  if (projects === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const pending = projects.filter((p) => p.status === 'draft' || p.status === 'pending_approval')
-  const onBoard = projects.filter((p) => p.status === 'active' || p.status === 'completed')
-  const atRiskCount = projects.filter((p) => isAtRisk(p)).length
+  const pending = (projects ?? []).filter((p) => p.status === 'draft' || p.status === 'pending_approval')
+  const onBoard = (projects ?? []).filter((p) => p.status === 'active' || p.status === 'completed')
+  const atRiskCount = (projects ?? []).filter((p) => isAtRisk(p)).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -55,8 +49,10 @@ export function ProjectBoardPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Projects</h1>
           <p className="text-sm text-muted-foreground">
-            {onBoard.length} on the board
-            {atRiskCount > 0 ? ` · ${atRiskCount} past target date` : ''}
+            <LoadedCount ready={projects !== null} failure={failure}>
+              {onBoard.length} on the board
+              {atRiskCount > 0 ? ` · ${atRiskCount} past target date` : ''}
+            </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.PROJECTS_CREATE}>
@@ -90,7 +86,11 @@ export function ProjectBoardPage() {
         </Card>
       )}
 
-      {onBoard.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : projects === null ? (
+        <BoardSkeleton />
+      ) : onBoard.length === 0 ? (
         <EmptyState
           title="Nothing on the board"
           description="Approved projects appear here across the five columns."

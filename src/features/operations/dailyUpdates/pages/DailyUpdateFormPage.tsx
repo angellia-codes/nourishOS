@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Lock, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor } from '@/constants'
 import { PRIORITY } from '@/constants/statuses'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -72,6 +73,7 @@ export function DailyUpdateFormPage() {
 
   const [carriedForwardTasks, setCarriedForwardTasks] = useState<Task[] | null>(null)
   const [employees, setEmployees] = useState<Employee[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
   const [reviews, setReviews] = useState<CarriedForwardReview[]>([])
 
   const [outletId, setOutletId] = useState('')
@@ -89,8 +91,8 @@ export function DailyUpdateFormPage() {
     return dailyUpdateService.subscribeToMyCarriedForwardTasks(profile.uid, (tasks) => {
       setCarriedForwardTasks(tasks)
       setReviews(tasks.map((task) => ({ task, status: task.taskStatus, comment: '' })))
-    })
-  }, [profile?.uid])
+    }, fail)
+  }, [profile?.uid, attempt, fail])
 
   useEffect(() => employeeService.subscribeToEmployees(setEmployees), [])
 
@@ -158,13 +160,8 @@ export function DailyUpdateFormPage() {
     }
   }
 
-  if (carriedForwardTasks === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (carriedForwardTasks === null) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

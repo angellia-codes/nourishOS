@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Plus, Users } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as dailyUpdateService from '../dailyUpdateService'
 import { CHALLENGE_CATEGORY_LABELS, CHALLENGE_SEVERITY_VARIANT, formatReportDate } from '../dailyUpdateFormat'
@@ -12,21 +13,14 @@ import type { DailyReport } from '@/types'
 export function DailyUpdatesFeedPage() {
   const navigate = useNavigate()
   const [reports, setReports] = useState<DailyReport[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return dailyUpdateService.subscribeToDailyReports(setReports)
-  }, [])
-
-  if (reports === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+    return dailyUpdateService.subscribeToDailyReports(setReports, fail)
+  }, [attempt, fail])
 
   const today = new Date().toISOString().slice(0, 10)
-  const submittedTodayCount = reports.filter((r) => r.date === today).length
+  const submittedTodayCount = (reports ?? []).filter((r) => r.date === today).length
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -43,10 +37,28 @@ export function DailyUpdatesFeedPage() {
         </PermissionGuard>
       </div>
 
-      <p className="text-sm text-muted-foreground">{submittedTodayCount} report(s) submitted today</p>
+      <p className="text-sm text-muted-foreground">
+        <LoadedCount ready={reports !== null} failure={failure}>
+          {submittedTodayCount} report(s) submitted today
+        </LoadedCount>
+      </p>
 
-      {reports.length === 0 ? (
-        <EmptyState title="No daily updates yet" description="Reports submitted by HODs will appear here." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : reports === null ? (
+        <ListSkeleton />
+      ) : reports.length === 0 ? (
+        <EmptyState
+          title="No daily updates yet"
+          description="Reports submitted by HODs will appear here."
+          action={
+            <PermissionGuard permission={PERMISSIONS.DAILY_UPDATES_SUBMIT}>
+              <Button variant="secondary" onClick={() => navigate('/operations/daily-updates/new')}>
+                Submit a daily update
+              </Button>
+            </PermissionGuard>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {reports.map((report) => (

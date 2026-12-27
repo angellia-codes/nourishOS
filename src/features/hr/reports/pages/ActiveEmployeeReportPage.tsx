@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLoadState } from '@/hooks'
 import { Download, GraduationCap, ScrollText, UserCheck, Users } from 'lucide-react'
-import { Button, Select, Spinner } from '@/components/ui'
-import { EmptyState, MetricTile, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { Button, Select } from '@/components/ui'
+import {
+  EmptyState,
+  LoadedCount,
+  LoadError,
+  MetricTile,
+  ReportTable,
+  type ReportTableColumn,
+  TableSkeleton,
+} from '@/components/shared'
 import { DEPARTMENTS, OUTLETS } from '@/constants'
 import { EMPLOYMENT_STATUS_LABELS } from '@/constants/hr'
 import { POSITION_LABELS } from '@/constants/positions'
@@ -30,10 +39,11 @@ export function ActiveEmployeeReportPage() {
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [outletFilter, setOutletFilter] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return employeeService.subscribeToEmployees(setEmployees)
-  }, [])
+    return employeeService.subscribeToEmployees(setEmployees, fail)
+  }, [attempt, fail])
 
   const active = useMemo(() => (employees ?? []).filter((e) => e.status === 'active'), [employees])
 
@@ -52,24 +62,18 @@ export function ActiveEmployeeReportPage() {
 
   const breakdown = useMemo(() => buildEmploymentStatusBreakdown(filtered), [filtered])
 
-  if (employees === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Active Employee Report</h1>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} of {active.length} active employees
+            <LoadedCount ready={employees !== null} failure={failure}>
+              {filtered.length} of {active.length} active employees
+            </LoadedCount>
           </p>
         </div>
-        <Button variant="secondary" onClick={() => exportEmployeesToCsv(filtered, 'active-employees.csv')}>
+        <Button variant="secondary" disabled={filtered.length === 0} onClick={() => exportEmployeesToCsv(filtered, 'active-employees.csv')}>
           <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Export
         </Button>
@@ -99,14 +103,34 @@ export function ActiveEmployeeReportPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MetricTile label="PKWT + PKWTT" value={breakdown.pkwtCombined} icon={Users} />
-        <MetricTile label="Daily Worker" value={breakdown.dailyWorker} icon={UserCheck} />
+        <MetricTile label="PKWT + PKWTT" value={failure ? '—' : employees && breakdown.pkwtCombined} icon={Users} />
+        <MetricTile label="Daily Worker" value={failure ? '—' : employees && breakdown.dailyWorker} icon={UserCheck} />
         {breakdown.ojt > 0 && <MetricTile label="On-the-Job Training" value={breakdown.ojt} icon={GraduationCap} />}
         {breakdown.other > 0 && <MetricTile label="Other" value={breakdown.other} icon={ScrollText} />}
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState title="No active employees" description="No records match these filters." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : employees === null ? (
+        <TableSkeleton />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No active employees"
+          description={active.length > 0 ? 'No records match these filters.' : 'Add employees to the database to see them here.'}
+          action={
+            active.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setOutletFilter('')
+                  setDepartmentFilter('')
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <ReportTable columns={COLUMNS} rows={filtered} rowKey={(e) => e.id} />
       )}

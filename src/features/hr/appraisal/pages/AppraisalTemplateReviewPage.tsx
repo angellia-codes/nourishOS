@@ -3,10 +3,10 @@ import { tOrEn, useLang } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArrowLeft, Check, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
-import { PermissionGuard, EmptyState } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { TEMPLATE_STATUS_LABELS, TEMPLATE_STATUS_VARIANT } from '../templateStatus'
 import { AppraisalTemplateReviewPanel } from '@/features/hr/components/appraisal'
-import { useToast } from '@/hooks'
+import { toLoadFailure, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { useFirestoreDoc } from '@/hooks'
 import * as appraisalService from '@/features/hr/services/appraisalService'
@@ -19,7 +19,7 @@ export function AppraisalTemplateReviewPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { templateId } = useParams<{ templateId: string }>()
-  const { data: template, loading, error } = useFirestoreDoc<AppraisalTemplate>(COLLECTIONS.APPRAISAL_TEMPLATES, templateId)
+  const { data: template, loading, error, retry } = useFirestoreDoc<AppraisalTemplate>(COLLECTIONS.APPRAISAL_TEMPLATES, templateId)
   const [position, setPosition] = useState<Position | null>(null)
   const [approving, setApproving] = useState(false)
   const [archiving, setArchiving] = useState(false)
@@ -75,15 +75,11 @@ export function AppraisalTemplateReviewPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-3xl" />
 
-  if (error || !template) {
+  if (loading) return <DetailSkeleton className="max-w-3xl" />
+
+  if (!template) {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState title="Template unavailable" description="That template may have been removed." />

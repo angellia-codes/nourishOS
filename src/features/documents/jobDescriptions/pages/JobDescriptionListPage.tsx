@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ExternalLink, Lock, Plus, Settings2 } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { ExternalLink, Plus, Settings2 } from 'lucide-react'
+import { Button, Card, CardContent, Select } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES, ROLE_LABELS } from '@/constants'
-import { useRole } from '@/hooks'
+import { useLoadState, useRole } from '@/hooks'
 import * as jobDescriptionService from '../jobDescriptionService'
 import type { JobDescription } from '@/types'
 
@@ -28,24 +28,15 @@ export function JobDescriptionListPage() {
   const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
 
   const [rows, setRows] = useState<JobDescription[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [departmentFilter, setDepartmentFilter] = useState('all')
 
   useEffect(() => {
     return jobDescriptionService.subscribeToJobDescriptions(
-      (next) => {
-        setDenied(false)
-        setRows(next)
-      },
-      () => {
-        // Lost & Found drops its subscription errors and hangs on the spinner
-        // forever; don't copy that here — a rules denial is the expected path
-        // for anyone not on the allowlist.
-        setDenied(true)
-        setRows([])
-      },
+      setRows,
+      fail,
     )
-  }, [])
+  }, [attempt, fail])
 
   const visible = useMemo(
     () => (rows ?? []).filter((row) => departmentFilter === 'all' || row.departmentId === departmentFilter),
@@ -63,34 +54,16 @@ export function JobDescriptionListPage() {
     return [...groups.entries()]
   }, [visible])
 
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (denied) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <EmptyState
-          icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Access restricted"
-          description="Your role isn't on the access list for job descriptions. Ask a super admin to add it."
-        />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Job Descriptions</h1>
           <p className="text-sm text-muted-foreground">
-            {rows.length} job description{rows.length === 1 ? '' : 's'} across{' '}
-            {new Set(rows.map((row) => row.departmentId)).size} department(s)
+            <LoadedCount ready={rows !== null} failure={failure}>
+              {rows?.length} job description{rows?.length === 1 ? '' : 's'} across{' '}
+              {new Set(rows?.map((row) => row.departmentId)).size} department(s)
+            </LoadedCount>
           </p>
         </div>
         {isSuperAdmin && (
@@ -124,15 +97,34 @@ export function JobDescriptionListPage() {
         </Select>
       </div>
 
-      {grouped.length === 0 ? (
+      {failure ? (
+        <LoadError
+          failure={failure}
+          onRetry={retry}
+          deniedText="Your role isn't on the access list for job descriptions. Ask a super admin to add it."
+        />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : grouped.length === 0 ? (
         <EmptyState
-          title="No job descriptions yet"
+          title={rows.length === 0 ? 'No job descriptions yet' : 'No job descriptions for this department'}
           description={
             rows.length === 0
               ? isSuperAdmin
                 ? 'Add the first one — pick a department and role, then paste the link to its PDF.'
                 : 'A super admin has not added any job descriptions yet.'
-              : 'No job descriptions for that department.'
+              : 'Show every department to see the rest.'
+          }
+          action={
+            rows.length > 0 ? (
+              <Button variant="secondary" onClick={() => setDepartmentFilter('all')}>
+                Show all departments
+              </Button>
+            ) : isSuperAdmin ? (
+              <Button variant="secondary" onClick={() => navigate('/documents/job-descriptions/new')}>
+                Add a job description
+              </Button>
+            ) : undefined
           }
         />
       ) : (

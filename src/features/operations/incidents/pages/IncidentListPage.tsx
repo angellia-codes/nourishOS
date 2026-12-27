@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Badge, Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as incidentService from '../incidentService'
 import {
@@ -23,23 +24,16 @@ export function IncidentListPage() {
   const navigate = useNavigate()
 
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [statusFilter, setStatusFilter] = useState<'all' | IncidentStatus>('all')
 
   useEffect(() => {
-    return incidentService.subscribeToIncidentReports(setIncidents)
-  }, [])
+    return incidentService.subscribeToIncidentReports(setIncidents, fail)
+  }, [attempt, fail])
 
-  if (incidents === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  const visible = incidents.filter((incident) => statusFilter === 'all' || incident.status === statusFilter)
-  const openCount = incidents.filter((incident) => OPEN_STATUSES.includes(incident.status)).length
-  const criticalOpenCount = incidents.filter(
+  const visible = (incidents ?? []).filter((incident) => statusFilter === 'all' || incident.status === statusFilter)
+  const openCount = (incidents ?? []).filter((incident) => OPEN_STATUSES.includes(incident.status)).length
+  const criticalOpenCount = (incidents ?? []).filter(
     (incident) => incident.severity === 'critical' && OPEN_STATUSES.includes(incident.status),
   ).length
 
@@ -49,7 +43,9 @@ export function IncidentListPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Incident Reports</h1>
           <p className="text-sm text-muted-foreground">
-            {openCount} open · {criticalOpenCount} critical open
+            <LoadedCount ready={incidents !== null} failure={failure}>
+              {openCount} open · {criticalOpenCount} critical open
+            </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.INCIDENTS_CREATE}>
@@ -71,10 +67,31 @@ export function IncidentListPage() {
         </Select>
       </div>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : incidents === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No incidents match"
-          description={incidents.length === 0 ? 'Nothing has been reported yet.' : 'Try a different status filter.'}
+          title={incidents.length === 0 ? 'No incidents reported yet' : 'No incidents with this status'}
+          description={
+            incidents.length === 0
+              ? 'Report anything that hurt someone, damaged something or nearly did.'
+              : 'Show every status to see the rest.'
+          }
+          action={
+            incidents.length === 0 ? (
+              <PermissionGuard permission={PERMISSIONS.INCIDENTS_CREATE}>
+                <Button variant="secondary" onClick={() => navigate('/operations/incidents/new')}>
+                  Report an incident
+                </Button>
+              </PermissionGuard>
+            ) : (
+              <Button variant="secondary" onClick={() => setStatusFilter('all')}>
+                Show all statuses
+              </Button>
+            )
+          }
         />
       ) : (
         visible.map((incident) => (
