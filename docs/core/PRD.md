@@ -342,7 +342,7 @@ The Nourish Operational System (NOS) will be built using a fully serverless arch
 
 ### Hosting
 
-- Firebase Hosting (planned — not yet configured)
+- Cloudflare Pages
 
 ### Architecture Principles
 

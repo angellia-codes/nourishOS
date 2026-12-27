@@ -146,12 +146,12 @@ export async function findLatestInvite(
  *
  * The fallback was `https://welcome.nourishgroup.id`, a custom domain never
  * actually attached to anything — the deployed app has no `WELCOME_BASE_URL`
- * set anywhere, so every link this produced was broken. `welcome/` deployed
- * to Vercel 2026-09-26 as `ngi-welcome-portal`; its real, live URL is now the
- * fallback. Point this at a custom domain instead once one exists, by setting
+ * set anywhere, so every link this produced was broken. The fallback is the
+ * app's real URL: Cloudflare Pages project `ngi-welcome-portal` (moved from
+ * Vercel 2026-12-27, where the old host now answers 503). Point this at a custom domain instead once one exists, by setting
  * `WELCOME_BASE_URL` at deploy time — the fallback is what ships without it.
  */
 export function welcomeLinkUrl(token: string): string {
-  const base = (process.env.WELCOME_BASE_URL ?? 'https://ngi-welcome-portal.vercel.app').replace(/\/+$/, '')
+  const base = (process.env.WELCOME_BASE_URL ?? 'https://ngi-welcome-portal.pages.dev').replace(/\/+$/, '')
   return `${base}/?t=${token}`
 }

@@ -47,7 +47,7 @@ if (recaptchaSiteKey) {
 const functions = getFunctions(app, 'asia-southeast2')
 
 // DEV-only: a production build must never be pointed at 127.0.0.1, whatever
-// the deployment's env vars say (this shipped to Vercel once and read as
+// the deployment's env vars say (this shipped to production once and read as
 // "no open positions" rather than as a failure).
 if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
   connectFunctionsEmulator(functions, '127.0.0.1', 5001)

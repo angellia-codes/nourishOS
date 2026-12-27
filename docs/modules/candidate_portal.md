@@ -102,7 +102,7 @@ Both applications connect to the same Firebase project, while access is controll
 | Cloud Functions | Backend/business logic |
 | Firebase App Check | Protect Firebase resources |
 | Cloud Scheduler | Automated reminders and maintenance |
-| Firebase Hosting | Host web applications |
+| Cloudflare Pages (not Firebase) | Host web applications |
 | Cloud Logging | Audit and debugging |
 
 ---

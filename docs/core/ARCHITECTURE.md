@@ -43,8 +43,9 @@ Google Firebase
 - Cloud Firestore
 - Cloud Functions
 - Cloud Storage
-- Firebase Hosting (planned — no hosting block in `src/firebase.json` yet)
 - Firebase Cloud Messaging (Future)
+
+Frontend hosting: Cloudflare Pages (not Firebase Hosting)
 
 ---
 
@@ -76,7 +77,7 @@ Google Firebase
           │                │                │
           └────────────────┼────────────────┘
                            ▼
-              Firebase Hosting (planned)
+                  Cloudflare Pages
 ```
 
 ---
@@ -529,7 +530,7 @@ Merge
 ↓
 GitHub Actions (Future)
 ↓
-Firebase Hosting (planned — not yet configured)
+Cloudflare Pages
 ↓
 Production
 

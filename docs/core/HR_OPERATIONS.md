@@ -389,7 +389,7 @@ No new stack — this module runs on the NourishOS platform already in developme
 | Authentication | Firebase Authentication — Google Sign-In | Existing |
 | Authorization | Custom RBAC (role \+ department \+ outlet) | Existing |
 | File Storage | Firebase Cloud Storage via File Storage Service | Existing |
-| Hosting | Firebase Hosting \+ PWA packaging | Planned — no hosting block in src/firebase.json yet, no vite-plugin-pwa; plain Vite SPA today |
+| Hosting | Cloudflare Pages \+ PWA packaging | Hosting live on Cloudflare Pages; PWA planned — no vite-plugin-pwa, plain Vite SPA today |
 | Calendar | Google Calendar API | NEW — Calendar Service (this PRD) |
 | WhatsApp | Fonnte API | NEW — channel adapter behind Notification Engine (this PRD) |
 
