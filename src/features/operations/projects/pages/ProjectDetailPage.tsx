@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Send } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useFirestoreDoc, usePermissions, useToast } from '@/hooks'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, StatusPill } from '@/components/ui'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
+import { toLoadFailure, useFirestoreDoc, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import * as projectService from '../projectService'
 import {
@@ -27,16 +27,11 @@ export function ProjectDetailPage() {
   const toast = useToast()
   const { can } = usePermissions()
 
-  const { data: project, loading } = useFirestoreDoc<Project>(COLLECTIONS.PROJECTS, projectId)
+  const { data: project, loading, error, retry } = useFirestoreDoc<Project>(COLLECTIONS.PROJECTS, projectId)
   const [busy, setBusy] = useState(false)
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={2} />
 
   if (!project || !projectId) {
     return <EmptyState title="Project not found" description="It may have been removed." />

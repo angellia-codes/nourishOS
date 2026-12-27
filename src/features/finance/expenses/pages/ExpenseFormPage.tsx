@@ -10,10 +10,10 @@ import {
   Input,
   Label,
   Select,
-  Spinner,
   Textarea,
 } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor } from '@/constants'
 import * as expenseService from '../expenseService'
 import {
@@ -52,6 +52,7 @@ export function ExpenseFormPage() {
   const isEdit = Boolean(expenseRequestId)
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
   const [outletId, setOutletId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
@@ -73,6 +74,7 @@ export function ExpenseFormPage() {
   useEffect(() => {
     if (!expenseRequestId) return
     let cancelled = false
+    setLoading(true)
 
     void expenseService
       .getExpenseRequest(expenseRequestId)
@@ -101,8 +103,8 @@ export function ExpenseFormPage() {
             : [{ ...EMPTY_ITEM }],
         )
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that expense request.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -111,7 +113,7 @@ export function ExpenseFormPage() {
     return () => {
       cancelled = true
     }
-  }, [expenseRequestId, navigate, toast])
+  }, [expenseRequestId, navigate, toast, attempt, fail])
 
   const parsedItems = useMemo<ExpenseItem[]>(
     () =>
@@ -167,13 +169,8 @@ export function ExpenseFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

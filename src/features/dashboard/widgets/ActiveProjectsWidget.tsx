@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { KanbanSquare } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
 import * as projectService from '@/features/operations/projects/projectService'
 import { COLUMN_LABELS, isAtRisk, milestoneProgress } from '@/features/operations/projects/projectFormat'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -16,20 +17,14 @@ const MAX_ROWS = 5
  */
 export function ActiveProjectsWidget() {
   const [projects, setProjects] = useState<Project[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     return projectService.subscribeToProjects(
-      (rows) => {
-        setDenied(false)
-        setProjects(rows)
-      },
-      () => {
-        setDenied(true)
-        setProjects([])
-      },
+      setProjects,
+      fail,
     )
-  }, [])
+  }, [attempt, fail])
 
   const active = useMemo(
     () =>
@@ -48,7 +43,8 @@ export function ActiveProjectsWidget() {
       count={projects === null ? undefined : active.length}
       viewAllTo="/operations/projects"
       loading={projects === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No projects on the board.', id: 'Belum ada proyek di papan.' }}
     >
       <div className="flex flex-col gap-2">

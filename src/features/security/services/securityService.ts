@@ -62,11 +62,15 @@ export function getActiveCheckpoints(): Promise<Checkpoint[]> {
   ])
 }
 
-export function subscribeToActiveCheckpoints(onChange: (checkpoints: Checkpoint[]) => void): Unsubscribe {
+export function subscribeToActiveCheckpoints(
+  onChange: (checkpoints: Checkpoint[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<Checkpoint>(
     COLLECTIONS.CHECKPOINTS,
     [where('isArchived', '==', false), orderBy('name', 'asc')],
     onChange,
+    onError,
   )
 }
 

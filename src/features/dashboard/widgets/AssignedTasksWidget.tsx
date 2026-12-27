@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ListChecks } from 'lucide-react'
 import { Badge, StatusPill } from '@/components/ui'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { taskService } from '@/services/shared'
 import { formatDate, isPast } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -24,15 +24,12 @@ export function AssignedTasksWidget() {
   const uid = user?.uid ?? null
 
   const [tasks, setTasks] = useState<Task[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!uid) return
-    return taskService.subscribeToMyTasks(uid, setTasks, () => {
-      setDenied(true)
-      setTasks([])
-    })
-  }, [uid])
+    return taskService.subscribeToMyTasks(uid, setTasks, fail)
+  }, [uid, attempt, fail])
 
   const open = useMemo(() => (tasks ?? []).filter((task) => !isTerminal(task.taskStatus)), [tasks])
 
@@ -43,7 +40,8 @@ export function AssignedTasksWidget() {
       count={tasks === null ? undefined : open.length}
       viewAllTo="/communications/tasks"
       loading={tasks === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No assigned tasks.', id: 'Tidak ada tugas.' }}
     >
       <div className="flex flex-col gap-2">

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, MapPin, Plus, Users } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Select, Spinner, Tabs, TabPanel } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, PERMISSIONS } from '@/constants'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import * as calendarService from '../calendarService'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { CalendarMonthView } from '../components/CalendarMonthView'
@@ -26,6 +26,7 @@ export function CalendarAgendaPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [directory, setDirectory] = useState<DirectoryUser[]>([])
   const [view, setView] = useState<'agenda' | 'month'>('agenda')
@@ -35,8 +36,8 @@ export function CalendarAgendaPage() {
   const [ownerFilter, setOwnerFilter] = useState('')
 
   useEffect(() => {
-    return calendarService.subscribeToUpcomingEvents(setEvents)
-  }, [])
+    return calendarService.subscribeToUpcomingEvents(setEvents, fail)
+  }, [attempt, fail])
 
   useEffect(() => subscribeToDirectory(setDirectory), [])
 
@@ -54,6 +55,13 @@ export function CalendarAgendaPage() {
     [events, typeFilter, departmentFilter, outletFilter, ownerFilter],
   )
 
+  function clearFilters() {
+    setTypeFilter('')
+    setDepartmentFilter('')
+    setOutletFilter('')
+    setOwnerFilter('')
+  }
+
   async function handleCancel(event: CalendarEvent) {
     setCancellingId(event.id)
     try {
@@ -66,18 +74,10 @@ export function CalendarAgendaPage() {
     }
   }
 
-  if (events === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   const days = groupByDay(filteredEvents)
-  const departmentIds = Array.from(new Set(events.map((e) => e.departmentId).filter((id): id is string => Boolean(id))))
-  const outletIds = Array.from(new Set(events.map((e) => e.outletId).filter((id): id is string => Boolean(id))))
-  const ownerIds = Array.from(new Set(events.map((e) => e.createdBy)))
+  const departmentIds = Array.from(new Set((events ?? []).map((e) => e.departmentId).filter((id): id is string => Boolean(id))))
+  const outletIds = Array.from(new Set((events ?? []).map((e) => e.outletId).filter((id): id is string => Boolean(id))))
+  const ownerIds = Array.from(new Set((events ?? []).map((e) => e.createdBy)))
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -143,7 +143,24 @@ export function CalendarAgendaPage() {
           </div>
 
           <TabPanel value="agenda" activeValue="agenda">
-            <CalendarAgendaBody days={days} cancellingId={cancellingId} onCancel={handleCancel} />
+            {failure ? (
+              <LoadError failure={failure} onRetry={retry} />
+            ) : events === null ? (
+              <ListSkeleton />
+            ) : filteredEvents.length === 0 && events.length > 0 ? (
+              <EmptyState
+                icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
+                title="No events match these filters"
+                description="Clear the filters to see everything coming up."
+                action={
+                  <Button variant="secondary" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                }
+              />
+            ) : (
+              <CalendarAgendaBody days={days} cancellingId={cancellingId} onCancel={handleCancel} />
+            )}
           </TabPanel>
         </>
       )}

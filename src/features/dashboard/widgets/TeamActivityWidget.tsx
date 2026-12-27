@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Activity } from 'lucide-react'
 import { Timeline, TimelineItem } from '@/components/ui'
+import { useLoadState } from '@/hooks'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget } from './DashboardWidget'
 import * as activityService from '@/features/communications/activity/activityService'
@@ -17,15 +18,12 @@ const MAX_ROWS = 5
  */
 export function TeamActivityWidget() {
   const [entries, setEntries] = useState<ActivityFeedEntry[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(
     () =>
-      activityService.subscribeToActivityFeed(MAX_ROWS, setEntries, () => {
-        setDenied(true)
-        setEntries([])
-      }),
-    [],
+      activityService.subscribeToActivityFeed(MAX_ROWS, setEntries, fail),
+    [attempt, fail],
   )
 
   return (
@@ -34,7 +32,8 @@ export function TeamActivityWidget() {
       icon={Activity}
       count={entries === null ? undefined : entries.length}
       loading={entries === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No recent activity.', id: 'Belum ada aktivitas.' }}
     >
       <Timeline>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { Button, Card, CardContent, Checkbox, Label, Spinner, Switch } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { Button, Card, CardContent, Checkbox, Label, Switch } from '@/components/ui'
+import { FormSkeleton, LoadError } from '@/components/shared'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import * as communicationSettingsService from '../communicationSettingsService'
 import * as chatService from '@/features/communications/chat/chatService'
 import type { ChatChannel } from '@/types'
@@ -24,6 +25,7 @@ export function CommunicationSettingsPage() {
   const [notifyOnTaskAssigned, setNotifyOnTaskAssigned] = useState(true)
   const [notifyOnAnnouncement, setNotifyOnAnnouncement] = useState(true)
   const [loaded, setLoaded] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -51,8 +53,8 @@ export function CommunicationSettingsPage() {
       setNotifyOnTaskAssigned(settings?.notifyOnTaskAssigned ?? true)
       setNotifyOnAnnouncement(settings?.notifyOnAnnouncement ?? true)
       setLoaded(true)
-    })
-  }, [user])
+    }, fail)
+  }, [user, attempt, fail])
 
   function toggleMuted(channelId: string) {
     setMutedChannelIds((prev) => (prev.includes(channelId) ? prev.filter((id) => id !== channelId) : [...prev, channelId]))
@@ -75,13 +77,8 @@ export function CommunicationSettingsPage() {
     }
   }
 
-  if (!loaded) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
+  if (!loaded) return <FormSkeleton className="max-w-lg" />
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

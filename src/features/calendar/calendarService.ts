@@ -36,7 +36,10 @@ export function cancelCalendarEvent(eventId: string, cancellationReason?: string
  * are deliberately excluded — this is an agenda, and the month view that
  * would need history is deferred (HR_OPERATIONS.md §9.2-F01).
  */
-export function subscribeToUpcomingEvents(onChange: (events: CalendarEvent[]) => void): Unsubscribe {
+export function subscribeToUpcomingEvents(
+  onChange: (events: CalendarEvent[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
 
@@ -47,6 +50,7 @@ export function subscribeToUpcomingEvents(onChange: (events: CalendarEvent[]) =>
     // normalises it back to an ISO string for CalendarEvent.
     [where('startAt', '>=', startOfToday), orderBy('startAt', 'asc')],
     onChange,
+    onError,
   )
 }
 
@@ -59,11 +63,13 @@ export function subscribeToEventsInRange(
   start: Date,
   end: Date,
   onChange: (events: CalendarEvent[]) => void,
+  onError?: (error: Error) => void,
 ): Unsubscribe {
   return subscribeToCollection<CalendarEvent>(
     COLLECTIONS.CALENDAR_EVENTS,
     [where('startAt', '>=', start), where('startAt', '<', end), orderBy('startAt', 'asc')],
     onChange,
+    onError,
   )
 }
 

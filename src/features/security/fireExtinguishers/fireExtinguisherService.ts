@@ -77,11 +77,15 @@ export function getFireExtinguisher(extinguisherId: string): Promise<FireExtingu
  * company this size holds dozens of cylinders, not thousands, and a second
  * composite index buys nothing.
  */
-export function subscribeToRegister(onChange: (units: FireExtinguisher[]) => void): Unsubscribe {
+export function subscribeToRegister(
+  onChange: (units: FireExtinguisher[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
   return subscribeToCollection<FireExtinguisher>(
     COLLECTIONS.FIRE_EXTINGUISHERS,
     [where('isArchived', '==', false), orderBy('assetCode', 'asc')],
     onChange,
+    onError,
   )
 }
 

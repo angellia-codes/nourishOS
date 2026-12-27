@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
+import { Button, Card, CardContent, Input, Label, Select, Textarea } from '@/components/ui'
+import { FormSkeleton, LoadError } from '@/components/shared'
 import {
   DEPARTMENTS,
   EQUIPMENT_CATEGORIES,
@@ -12,7 +13,7 @@ import {
   OUTLET_AREAS,
   OUTLET_DEPARTMENTS,
 } from '@/constants'
-import { useAuth, useToast } from '@/hooks'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import * as equipmentService from '../equipmentService'
 import type { EquipmentCategory, EquipmentCriticality } from '@/types'
 
@@ -34,6 +35,7 @@ export function EquipmentFormPage() {
   const { profile } = useAuth()
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
 
   const [outletId, setOutletId] = useState(profile?.outletId ?? '')
@@ -56,32 +58,38 @@ export function EquipmentFormPage() {
   useEffect(() => {
     if (!equipmentId) return
     let active = true
-    void equipmentService.getEquipment(equipmentId).then((item) => {
-      if (!active) return
-      if (item) {
-        setAssetCode(item.assetCode)
-        setOutletId(item.outletId)
-        setName(item.name)
-        setCategory(item.category)
-        setEquipmentType(item.equipmentType ?? '')
-        setManufacturer(item.manufacturer ?? '')
-        setModel(item.model ?? '')
-        setSerialNumber(item.serialNumber ?? '')
-        setArea(item.area)
-        setLocationDetail(item.locationDetail ?? '')
-        setDepartmentId(item.departmentId ?? '')
-        setCriticalityOverride(item.criticalityOverridden ? item.criticality : '')
-        setInstallDate(item.installDate ?? '')
-        setWarrantyExpiryDate(item.warrantyExpiryDate ?? '')
-        setServiceVendorName(item.serviceVendorName ?? '')
-        setNotes(item.notes ?? '')
-      }
-      setLoading(false)
-    })
+    setLoading(true)
+    void equipmentService
+      .getEquipment(equipmentId)
+      .then((item) => {
+        if (!active) return
+        if (item) {
+          setAssetCode(item.assetCode)
+          setOutletId(item.outletId)
+          setName(item.name)
+          setCategory(item.category)
+          setEquipmentType(item.equipmentType ?? '')
+          setManufacturer(item.manufacturer ?? '')
+          setModel(item.model ?? '')
+          setSerialNumber(item.serialNumber ?? '')
+          setArea(item.area)
+          setLocationDetail(item.locationDetail ?? '')
+          setDepartmentId(item.departmentId ?? '')
+          setCriticalityOverride(item.criticalityOverridden ? item.criticality : '')
+          setInstallDate(item.installDate ?? '')
+          setWarrantyExpiryDate(item.warrantyExpiryDate ?? '')
+          setServiceVendorName(item.serviceVendorName ?? '')
+          setNotes(item.notes ?? '')
+        }
+        setLoading(false)
+      })
+      .catch((error) => {
+        if (active) fail(error)
+      })
     return () => {
       active = false
     }
-  }, [equipmentId])
+  }, [equipmentId, attempt, fail])
 
   const departmentOptions = useMemo(() => {
     const allowed = OUTLET_DEPARTMENTS[outletId] ?? []
@@ -133,13 +141,8 @@ export function EquipmentFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
+  if (loading) return <FormSkeleton className="max-w-lg" />
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

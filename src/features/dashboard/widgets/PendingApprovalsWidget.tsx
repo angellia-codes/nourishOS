@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Stamp, Check, PenLine, X } from 'lucide-react'
 import { Button, StatusPill, Textarea } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -41,16 +41,13 @@ export function PendingApprovalsWidget() {
   const [queue, setQueue] = useState<approvalService.ApprovalQueueRow[] | null>(null)
   const [submitted, setSubmitted] = useState<ApprovalRequest[] | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState(roleId)
   const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     if (!roleId) return
-    return approvalService.subscribeToApprovalQueue(roleId, setQueue, () => {
-      setDenied(true)
-      setQueue([])
-    })
-  }, [roleId])
+    return approvalService.subscribeToApprovalQueue(roleId, setQueue, fail)
+  }, [roleId, attempt, fail])
 
   useEffect(() => {
     if (!uid) return
@@ -85,7 +82,8 @@ export function PendingApprovalsWidget() {
       // /recruitment/requisitions would send an approver to a resource list that shows
       // approved requisitions rather than the ones awaiting them.
       loading={loading}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'Nothing waiting on you, and nothing of yours in flight.', id: 'Tidak ada yang menunggu persetujuan Anda, dan tidak ada pengajuan Anda yang berjalan.' }}
     >
       <div className="flex flex-col gap-3">

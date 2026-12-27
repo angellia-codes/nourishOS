@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight, ClipboardCheck, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Select, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { OUTLETS, PERMISSIONS } from '@/constants'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
 import * as aparService from '../fireExtinguisherService'
 import {
@@ -28,10 +28,11 @@ export function ExtinguisherListPage() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const [units, setUnits] = useState<FireExtinguisher[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [outletFilter, setOutletFilter] = useState(profile?.outletId ?? '')
   const [round, setRound] = useState<Task | null>(null)
 
-  useEffect(() => aparService.subscribeToRegister(setUnits), [])
+  useEffect(() => aparService.subscribeToRegister(setUnits, fail), [attempt, fail])
 
   // This month's round for the viewer's own outlet, if one was generated and
   // they are on it. One equality query; assignment is checked here rather than
@@ -45,6 +46,8 @@ export function ExtinguisherListPage() {
       if (!active) return
       const mine = task && task.assignedTo.includes(uid) && task.taskStatus !== 'completed'
       setRound(mine ? task : null)
+    }).catch(() => {
+      // The banner is a shortcut; the round is still reachable from Tasks.
     })
     return () => {
       active = false
@@ -56,21 +59,15 @@ export function ExtinguisherListPage() {
     [units, outletFilter],
   )
 
-  if (units === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Fire Extinguishers</h1>
           <p className="text-sm text-muted-foreground">
-            {visible.length} registered unit{visible.length === 1 ? '' : 's'} &middot; HR-P&amp;P-03
+            <LoadedCount ready={units !== null} failure={failure}>
+              {visible.length} registered unit{visible.length === 1 ? '' : 's'} &middot; HR-P&amp;P-03
+            </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
@@ -107,10 +104,21 @@ export function ExtinguisherListPage() {
         ))}
       </Select>
 
-      {visible.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : units === null ? (
+        <ListSkeleton />
+      ) : visible.length === 0 ? (
         <EmptyState
-          title="No extinguishers registered"
+          title={units.length === 0 ? 'No extinguishers registered' : 'None registered at this outlet'}
           description="Nothing in this module works until every cylinder is logged — one pass per outlet with type, weight, location and expiry."
+          action={
+            <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
+              <Button variant="secondary" onClick={() => navigate('/security/fire-extinguishers/new')}>
+                Register an extinguisher
+              </Button>
+            </PermissionGuard>
+          }
         />
       ) : (
         visible.map((unit) => {

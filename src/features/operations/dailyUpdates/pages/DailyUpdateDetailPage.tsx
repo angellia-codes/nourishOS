@@ -1,7 +1,8 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Clock, Users } from 'lucide-react'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
-import { useFirestoreDoc } from '@/hooks'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
+import { DetailSkeleton, LoadError } from '@/components/shared'
+import { toLoadFailure, useFirestoreDoc } from '@/hooks'
 import { COLLECTIONS } from '@/constants'
 import { CHALLENGE_CATEGORY_LABELS, CHALLENGE_SEVERITY_VARIANT, formatReportDate } from '../dailyUpdateFormat'
 import type { DailyReport } from '@/types'
@@ -11,15 +12,10 @@ export function DailyUpdateDetailPage() {
   const { reportId } = useParams<{ reportId: string }>()
   const navigate = useNavigate()
 
-  const { data: report, loading } = useFirestoreDoc<DailyReport>(COLLECTIONS.DAILY_REPORTS, reportId)
+  const { data: report, loading, error, retry } = useFirestoreDoc<DailyReport>(COLLECTIONS.DAILY_REPORTS, reportId)
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
   if (!report) {
     return <p className="text-sm text-muted-foreground">Daily update not found.</p>

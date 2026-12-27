@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, CardContent, Input, Label, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useToast } from '@/hooks'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
 import * as documentResourceService from '../documentResourceService'
 import type { DocumentResourceKind } from '../documentResourceService'
 
@@ -29,6 +29,7 @@ export function ResourceFormPage({ kind, title, basePath, paramName }: ResourceF
   const [submitting, setSubmitting] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!resourceId) return
@@ -46,15 +47,13 @@ export function ResourceFormPage({ kind, title, basePath, paramName }: ResourceF
         }
         setLoading(false)
       })
-      .catch(() => {
-        if (cancelled) return
-        setLoadError('Could not load that item.')
-        setLoading(false)
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
     return () => {
       cancelled = true
     }
-  }, [kind, resourceId])
+  }, [kind, resourceId, attempt, fail])
 
   const canSubmit = resourceTitle.trim() !== '' && driveUrl.trim() !== ''
 
@@ -92,13 +91,8 @@ export function ResourceFormPage({ kind, title, basePath, paramName }: ResourceF
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
+  if (loading) return <FormSkeleton className="max-w-lg" />
 
   if (loadError) {
     return (

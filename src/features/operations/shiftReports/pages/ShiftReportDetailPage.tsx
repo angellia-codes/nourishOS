@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Circle } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { checklistItemsFor } from '@/constants'
 import * as shiftReportService from '../shiftReportService'
 import {
@@ -41,25 +42,26 @@ export function ShiftReportDetailPage() {
   const { reportId } = useParams<{ reportId: string }>()
   const navigate = useNavigate()
   const [report, setReport] = useState<ShiftReport | null | undefined>(undefined)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!reportId) return
     let cancelled = false
-    shiftReportService.getShiftReportById(reportId).then((row) => {
-      if (!cancelled) setReport(row)
-    })
+    shiftReportService.getShiftReportById(reportId).then(
+      (row) => {
+        if (!cancelled) setReport(row)
+      },
+      (error) => {
+        if (!cancelled) fail(error)
+      },
+    )
     return () => {
       cancelled = true
     }
-  }, [reportId])
+  }, [reportId, attempt, fail])
 
-  if (report === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (report === undefined) return <DetailSkeleton className="max-w-2xl" cards={4} />
   if (report === null) {
     return <EmptyState title="Report not found" description="It may have been removed, or you may not have access to it." />
   }

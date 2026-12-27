@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES } from '@/constants'
-import { useRole, useToast } from '@/hooks'
+import { useLoadState, useRole, useToast } from '@/hooks'
 import * as sopService from '../sopService'
 
 const LIST_ROUTE = '/documents/sop-library'
@@ -33,6 +33,7 @@ export function SopFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!sopId) return
@@ -52,16 +53,14 @@ export function SopFormPage() {
         }
         setLoading(false)
       })
-      .catch(() => {
-        if (cancelled) return
-        setLoadError('Could not load that SOP.')
-        setLoading(false)
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
 
     return () => {
       cancelled = true
     }
-  }, [sopId])
+  }, [sopId, attempt, fail])
 
   const canSubmit =
     departmentId !== '' && sopNumber.trim() !== '' && topic.trim() !== '' && driveUrl.trim() !== ''
@@ -124,13 +123,8 @@ export function SopFormPage() {
     )
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (loadError) {
     return (

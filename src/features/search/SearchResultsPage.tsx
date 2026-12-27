@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Card, CardContent, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Card, CardContent } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
 import { searchAll, type SearchResults } from '@/services/shared/searchService'
 
 interface ResultRow {
@@ -18,46 +19,44 @@ export function SearchResultsPage() {
   const q = searchParams.get('q') ?? ''
 
   const [results, setResults] = useState<SearchResults | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState(q)
 
   useEffect(() => {
     let cancelled = false
     setResults(null)
-    searchAll(q).then((next) => {
-      if (!cancelled) setResults(next)
-    })
+    searchAll(q).then(
+      (next) => {
+        if (!cancelled) setResults(next)
+      },
+      (error) => {
+        if (!cancelled) fail(error)
+      },
+    )
     return () => {
       cancelled = true
     }
-  }, [q])
-
-  if (results === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  }, [q, attempt, fail])
 
   const groups: { title: string; rows: ResultRow[] }[] = [
     {
       title: 'Employees',
-      rows: results.employees.map((e) => ({ key: e.id, label: e.fullName, to: `/hr/employees/${e.id}` })),
+      rows: (results?.employees ?? []).map((e) => ({ key: e.id, label: e.fullName, to: `/hr/employees/${e.id}` })),
     },
     {
       title: 'SOPs',
-      rows: results.sops.map((s) => ({ key: s.id, label: s.topic, sublabel: s.sopNumber, to: '/documents/sop-library' })),
+      rows: (results?.sops ?? []).map((s) => ({ key: s.id, label: s.topic, sublabel: s.sopNumber, to: '/documents/sop-library' })),
     },
     {
       title: 'Job Descriptions',
-      rows: results.jobDescriptions.map((j) => ({ key: j.id, label: j.title, to: '/documents/job-descriptions' })),
+      rows: (results?.jobDescriptions ?? []).map((j) => ({ key: j.id, label: j.title, to: '/documents/job-descriptions' })),
     },
     {
       title: 'Announcements',
-      rows: results.announcements.map((a) => ({ key: a.id, label: a.title, to: `/communications/announcements/${a.id}` })),
+      rows: (results?.announcements ?? []).map((a) => ({ key: a.id, label: a.title, to: `/communications/announcements/${a.id}` })),
     },
     {
       title: 'Tasks',
-      rows: results.tasks.map((t) => ({ key: t.id, label: t.title, to: `/communications/tasks/${t.id}` })),
+      rows: (results?.tasks ?? []).map((t) => ({ key: t.id, label: t.title, to: `/communications/tasks/${t.id}` })),
     },
   ].filter((group) => group.rows.length > 0)
 
@@ -68,7 +67,11 @@ export function SearchResultsPage() {
         <p className="text-sm text-muted-foreground">{q ? `Results for "${q}"` : 'Enter a search term.'}</p>
       </div>
 
-      {groups.length === 0 ? (
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : results === null ? (
+        <ListSkeleton />
+      ) : groups.length === 0 ? (
         <EmptyState title="No results" description="Try a different search term, or check your spelling." />
       ) : (
         groups.map((group) => (

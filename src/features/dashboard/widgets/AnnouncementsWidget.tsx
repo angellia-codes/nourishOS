@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Megaphone, Pin } from 'lucide-react'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import * as announcementService from '@/features/communications/announcements/announcementService'
@@ -23,15 +23,12 @@ export function AnnouncementsWidget() {
 
   const [rows, setRows] = useState<Announcement[] | null>(null)
   const [readIds, setReadIds] = useState<Set<string>>(new Set())
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!uid) return
-    return announcementService.subscribeToMyFeed(uid, setRows, () => {
-      setDenied(true)
-      setRows([])
-    })
-  }, [uid])
+    return announcementService.subscribeToMyFeed(uid, setRows, fail)
+  }, [uid, attempt, fail])
 
   useEffect(() => {
     if (!uid) return
@@ -60,7 +57,8 @@ export function AnnouncementsWidget() {
       count={rows === null ? undefined : rows.length}
       viewAllTo="/communications/announcements"
       loading={rows === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No announcements available.', id: 'Belum ada pengumuman.' }}
       className="lg:col-span-2"
     >

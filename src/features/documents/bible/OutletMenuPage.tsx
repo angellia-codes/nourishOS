@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, CardContent, Checkbox, Spinner } from '@/components/ui'
+import { Button, Card, CardContent, Checkbox } from '@/components/ui'
+import { DetailSkeleton, LoadError } from '@/components/shared'
+import { useLoadState } from '@/hooks/useLoadState'
 import { useOutlet } from '@/hooks/useOutlet'
 import { useToast } from '@/hooks/useToast'
 import { getCurrentEdition, setBibleOutletMenu, subscribeToOutletMenu } from './bibleService'
@@ -20,15 +22,16 @@ export function OutletMenuPage() {
   const [edition, setEdition] = useState<BibleEdition | null | undefined>(undefined)
   const [menu, setMenu] = useState<BibleOutletMenu | null | undefined>(undefined)
   const [sold, setSold] = useState<Set<string> | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    getCurrentEdition().then(setEdition, () => setEdition(null))
-  }, [])
+    getCurrentEdition().then(setEdition, fail)
+  }, [attempt, fail])
   useEffect(() => {
     if (!outlet) return
-    return subscribeToOutletMenu(outlet, setMenu, () => setMenu(null))
-  }, [outlet])
+    return subscribeToOutletMenu(outlet, setMenu, fail)
+  }, [outlet, attempt, fail])
   // Seed the checkboxes once, from the saved ticks — later snapshots must not clobber edits in progress.
   useEffect(() => {
     if (sold === null && menu !== undefined) setSold(new Set(menu?.soldItemIds ?? []))
@@ -42,13 +45,9 @@ export function OutletMenuPage() {
   if (!outlet) {
     return <p className="p-6 text-sm text-muted-foreground">Outlet ticks are set per restaurant outlet — Uluwatu, Ungasan or Berawa.</p>
   }
-  if (edition === undefined || sold === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  // A failed read must not look like "nothing ticked": saving that would empty the outlet's menu.
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
+  if (edition === undefined || sold === null) return <DetailSkeleton className="max-w-3xl" />
   if (edition === null) return <p className="p-6 text-sm text-muted-foreground">The menu has not been published yet.</p>
 
   const toggle = (id: string) =>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 /** `denied`: retrying won't help, the role can't read this. `failed`: anything else — offline, a missing index. */
 export type LoadFailure = 'denied' | 'failed'
@@ -15,10 +15,13 @@ export function toLoadFailure(error: unknown): LoadFailure {
  * an errored `onSnapshot` listener is dead, so `retry` has to re-run the effect
  * to open a new one.
  *
+ * Pass `source` when the same mounted page can switch to other data (the picked
+ * role, month or search term), so an old failure doesn't cover the new read.
+ *
  * `fail` and `retry` are stable; the returned object changes with `failure`, so
  * destructure it rather than putting it in a dependency array.
  */
-export function useLoadState() {
+export function useLoadState(source?: string | number | null) {
   const [failure, setFailure] = useState<LoadFailure | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -27,6 +30,8 @@ export function useLoadState() {
     setFailure(null)
     setAttempt((current) => current + 1)
   }, [])
+
+  useEffect(() => setFailure(null), [source])
 
   return useMemo(() => ({ failure, attempt, fail, retry }), [failure, attempt, fail, retry])
 }

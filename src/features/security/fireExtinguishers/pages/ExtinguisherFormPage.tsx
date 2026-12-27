@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent, Input, Label, Select, Textarea } from '@/components/ui'
+import { FormSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
-import { useAuth, useToast } from '@/hooks'
+import { useAuth, useLoadState, useToast } from '@/hooks'
 import * as aparService from '../fireExtinguisherService'
 import { EXTINGUISHER_TYPE_LABELS } from '../fireExtinguisherFormat'
 import type { ExtinguisherType } from '@/types'
@@ -27,6 +27,7 @@ export function ExtinguisherFormPage() {
   const { profile } = useAuth()
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
   const [retiring, setRetiring] = useState(false)
   const [retireReason, setRetireReason] = useState('')
@@ -47,28 +48,34 @@ export function ExtinguisherFormPage() {
   useEffect(() => {
     if (!extinguisherId) return
     let active = true
-    void aparService.getFireExtinguisher(extinguisherId).then((unit) => {
-      if (!active) return
-      if (unit) {
-        setAssetCode(unit.assetCode)
-        setOutletId(unit.outletId)
-        setDepartmentId(unit.departmentId)
-        setLocationLabel(unit.locationLabel)
-        setExtinguisherType(unit.extinguisherType)
-        setWeightKg(String(unit.weightKg))
-        setSerialNumber(unit.serialNumber ?? '')
-        setManufactureDate(unit.manufactureDate ?? '')
-        setInstalledAt(unit.installedAt)
-        setExpiryDate(unit.expiryDate)
-        setLastRefillDate(unit.lastRefillDate ?? '')
-        setNextHydrostaticTestDate(unit.nextHydrostaticTestDate ?? '')
-      }
-      setLoading(false)
-    })
+    setLoading(true)
+    void aparService
+      .getFireExtinguisher(extinguisherId)
+      .then((unit) => {
+        if (!active) return
+        if (unit) {
+          setAssetCode(unit.assetCode)
+          setOutletId(unit.outletId)
+          setDepartmentId(unit.departmentId)
+          setLocationLabel(unit.locationLabel)
+          setExtinguisherType(unit.extinguisherType)
+          setWeightKg(String(unit.weightKg))
+          setSerialNumber(unit.serialNumber ?? '')
+          setManufactureDate(unit.manufactureDate ?? '')
+          setInstalledAt(unit.installedAt)
+          setExpiryDate(unit.expiryDate)
+          setLastRefillDate(unit.lastRefillDate ?? '')
+          setNextHydrostaticTestDate(unit.nextHydrostaticTestDate ?? '')
+        }
+        setLoading(false)
+      })
+      .catch((error) => {
+        if (active) fail(error)
+      })
     return () => {
       active = false
     }
-  }, [extinguisherId])
+  }, [extinguisherId, attempt, fail])
 
   const departmentOptions = useMemo(() => {
     const allowed = OUTLET_DEPARTMENTS[outletId] ?? []
@@ -135,13 +142,8 @@ export function ExtinguisherFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
+  if (loading) return <FormSkeleton className="max-w-lg" />
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

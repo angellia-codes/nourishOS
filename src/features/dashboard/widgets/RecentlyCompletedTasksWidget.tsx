@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { taskService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -14,15 +14,12 @@ export function RecentlyCompletedTasksWidget() {
   const uid = user?.uid ?? null
 
   const [tasks, setTasks] = useState<Task[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     if (!uid) return
-    return taskService.subscribeToMyCompletedTasks(uid, setTasks, () => {
-      setDenied(true)
-      setTasks([])
-    })
-  }, [uid])
+    return taskService.subscribeToMyCompletedTasks(uid, setTasks, fail)
+  }, [uid, attempt, fail])
 
   const recent = useMemo(
     () =>
@@ -39,7 +36,8 @@ export function RecentlyCompletedTasksWidget() {
       count={tasks === null ? undefined : tasks.length}
       viewAllTo="/communications/tasks"
       loading={tasks === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'Nothing completed yet.', id: 'Belum ada yang selesai.' }}
     >
       <div className="flex flex-col gap-2">

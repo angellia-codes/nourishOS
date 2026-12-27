@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Spinner } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label } from '@/components/ui'
+import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { ROLES, ROLE_LABELS } from '@/constants'
-import { useRole, useToast } from '@/hooks'
+import { useLoadState, useRole, useToast } from '@/hooks'
 import * as sopService from '../sopService'
 import type { Role } from '@/constants/roles'
 
@@ -33,6 +33,7 @@ export function SopAccessPage() {
 
   const [selected, setSelected] = useState<Role[]>([])
   const [loading, setLoading] = useState(true)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -45,17 +46,17 @@ export function SopAccessPage() {
         setSelected(access?.roleIds ?? [])
         setLoading(false)
       })
-      .catch(() => {
+      .catch((error) => {
         // No doc yet is the normal first-run state, and getDocument resolves
-        // null for that — a rejection here means the read itself failed.
-        if (cancelled) return
-        setLoading(false)
+        // null for that — a rejection means the read itself failed. Never fall
+        // through to an unticked list: saving it would clear the real one.
+        if (!cancelled) fail(error)
       })
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt, fail])
 
   function toggle(role: Role) {
     setSelected((current) =>
@@ -92,13 +93,8 @@ export function SopAccessPage() {
     )
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <Card className="mx-auto w-full max-w-2xl">

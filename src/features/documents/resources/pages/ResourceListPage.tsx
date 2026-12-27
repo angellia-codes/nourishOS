@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ExternalLink, Plus } from 'lucide-react'
-import { Button, Card, CardContent, Spinner } from '@/components/ui'
-import { EmptyState, PermissionGuard } from '@/components/shared'
+import { Button, Card, CardContent } from '@/components/ui'
+import { useLoadState } from '@/hooks'
+import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import * as documentResourceService from '../documentResourceService'
 import type { DocumentResourceKind } from '../documentResourceService'
@@ -19,18 +20,11 @@ interface ResourceListPageProps {
 export function ResourceListPage({ kind, title, description, basePath }: ResourceListPageProps) {
   const navigate = useNavigate()
   const [rows, setRows] = useState<DocumentResource[] | null>(null)
+  const { failure, attempt, fail, retry } = useLoadState(kind)
 
   useEffect(() => {
-    return documentResourceService.subscribeToDocumentResources(kind, setRows, () => setRows([]))
-  }, [kind])
-
-  if (rows === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+    return documentResourceService.subscribeToDocumentResources(kind, setRows, fail)
+  }, [kind, attempt, fail])
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -47,8 +41,22 @@ export function ResourceListPage({ kind, title, description, basePath }: Resourc
         </PermissionGuard>
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyState title="Nothing here yet" description="A super admin or HR manager hasn't added anything yet." />
+      {failure ? (
+        <LoadError failure={failure} onRetry={retry} />
+      ) : rows === null ? (
+        <ListSkeleton />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="Nothing here yet"
+          description="A super admin or HR manager hasn't added anything yet."
+          action={
+            <PermissionGuard permission={PERMISSIONS.DOCUMENTS_PUBLISH}>
+              <Button variant="secondary" onClick={() => navigate(`${basePath}/new`)}>
+                Add the first one
+              </Button>
+            </PermissionGuard>
+          }
+        />
       ) : (
         rows.map((row) => (
           <Card key={row.id}>

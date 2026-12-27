@@ -12,12 +12,12 @@ import {
   Label,
   MultiSelect,
   Select,
-  Spinner,
   Textarea,
 } from '@/components/ui'
+import { FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { NOTIFICATION_PRIORITY, type NotificationPriority } from '@/constants/statuses'
-import { useToast, usePermissions } from '@/hooks'
+import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as announcementService from '../announcementService'
 import { ANNOUNCEMENT_CATEGORY_LABELS } from '../announcementFormat'
 import type { AnnouncementCategory } from '@/types'
@@ -57,6 +57,7 @@ export function AnnouncementFormPage() {
   const canBroadcast = can(PERMISSIONS.ANNOUNCEMENTS_BROADCAST)
 
   const [loading, setLoading] = useState(isEdit)
+  const { failure, attempt, fail, retry } = useLoadState()
   const [submitting, setSubmitting] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
@@ -71,6 +72,7 @@ export function AnnouncementFormPage() {
   useEffect(() => {
     if (!announcementId) return
     let cancelled = false
+    setLoading(true)
 
     void announcementService
       .getAnnouncement(announcementId)
@@ -91,8 +93,8 @@ export function AnnouncementFormPage() {
         setRoleIds(row.roleIds)
         setIsPublished(row.announcementStatus === 'published')
       })
-      .catch(() => {
-        if (!cancelled) toast.error('Could not load that announcement.')
+      .catch((error) => {
+        if (!cancelled) fail(error)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -101,7 +103,7 @@ export function AnnouncementFormPage() {
     return () => {
       cancelled = true
     }
-  }, [announcementId, navigate, toast])
+  }, [announcementId, navigate, toast, attempt, fail])
 
   const canSubmit = title.trim() !== '' && body.trim() !== '' && !submitting
 
@@ -128,13 +130,8 @@ export function AnnouncementFormPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <FormSkeleton className="max-w-2xl" />
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

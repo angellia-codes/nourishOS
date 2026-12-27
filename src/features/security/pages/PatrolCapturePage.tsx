@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Camera, MapPin, RotateCcw } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription, Textarea, Spinner } from '@/components/ui'
-import { ErrorMessage } from '@/components/shared'
+import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription, Textarea } from '@/components/ui'
+import { DetailSkeleton, ErrorMessage, LoadError } from '@/components/shared'
 import * as securityService from '@/features/security/services/securityService'
 import { fileService } from '@/services/shared'
-import { useToast } from '@/hooks'
+import { useLoadState, useToast } from '@/hooks'
 import { getCurrentPosition, calculateDistanceMeters, stampImage, formatDateTime } from '@/utils'
 import type { Checkpoint } from '@/types'
 import type { GeoCoordinates } from '@/utils/geolocation'
@@ -18,6 +18,7 @@ export function PatrolCapturePage() {
 
   const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null)
   const [loadingCheckpoint, setLoadingCheckpoint] = useState(true)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   const [location, setLocation] = useState<GeoCoordinates | null>(null)
   const [locationError, setLocationError] = useState<string | null>(null)
@@ -33,8 +34,8 @@ export function PatrolCapturePage() {
     securityService.getCheckpoint(checkpointId).then((result) => {
       setCheckpoint(result)
       setLoadingCheckpoint(false)
-    })
-  }, [checkpointId])
+    }, fail)
+  }, [checkpointId, attempt, fail])
 
   // Fetched proactively on mount so it's (hopefully) ready by the time the
   // guard finishes taking the photo — not requested for the first time at
@@ -107,13 +108,8 @@ export function PatrolCapturePage() {
     }
   }
 
-  if (loadingCheckpoint) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-md" />
+  if (loadingCheckpoint) return <DetailSkeleton className="max-w-md" cards={2} />
 
   if (!checkpoint) {
     return <ErrorMessage message="Checkpoint not found." />

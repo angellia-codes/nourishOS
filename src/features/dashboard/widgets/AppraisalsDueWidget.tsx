@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { StatusPill, type StatusTone } from '@/components/ui'
-import { useAuth } from '@/hooks'
+import { useAuth, useLoadState } from '@/hooks'
 import { ROLES } from '@/constants'
 import * as appraisalService from '@/features/hr/services/appraisalService'
 import type { Appraisal } from '@/types'
@@ -36,19 +36,18 @@ function dueTone(days: number): { tone: StatusTone; label: string } {
 export function AppraisalsDueWidget() {
   const { user, profile } = useAuth()
   const [appraisals, setAppraisals] = useState<Appraisal[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState(profile?.roleId)
   const roleId = profile?.roleId
   const seesAll = roleId ? ALL_APPRAISALS_ROLES.includes(roleId) : false
 
   useEffect(() => {
     if (!roleId) return
-    setDenied(false)
     return appraisalService.subscribeToDueAppraisals(
       seesAll ? { kind: 'all' } : { kind: 'scorerRole', roleId },
       setAppraisals,
-      () => setDenied(true),
+      fail,
     )
-  }, [roleId, seesAll])
+  }, [roleId, seesAll, attempt, fail])
 
   const rows = useMemo(() => {
     const outletId = profile?.outletId ?? null
@@ -69,8 +68,9 @@ export function AppraisalsDueWidget() {
       title={{ en: 'Appraisals Due', id: 'Penilaian Jatuh Tempo' }}
       icon={ClipboardCheck}
       count={appraisals === null ? undefined : rows.length}
-      loading={appraisals === null && !denied}
-      denied={denied}
+      loading={appraisals === null}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'No appraisals waiting for a Department Head score.', id: 'Tidak ada penilaian yang menunggu skor Kepala Departemen.' }}
     >
       <div className="flex flex-col gap-2">

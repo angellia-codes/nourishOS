@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
+import { useLoadState } from '@/hooks'
 import * as taskService from '@/services/shared/taskService'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Task } from '@/types'
@@ -20,20 +21,14 @@ const CLOSED_STATUSES = ['completed', 'verified', 'closed', 'cancelled', 'archiv
  */
 export function EscalationCenterWidget() {
   const [tasks, setTasks] = useState<Task[] | null>(null)
-  const [denied, setDenied] = useState(false)
+  const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
     return taskService.subscribeToDailyUpdateTasks(
-      (rows) => {
-        setDenied(false)
-        setTasks(rows)
-      },
-      () => {
-        setDenied(true)
-        setTasks([])
-      },
+      setTasks,
+      fail,
     )
-  }, [])
+  }, [attempt, fail])
 
   const escalated = useMemo(
     () =>
@@ -50,7 +45,8 @@ export function EscalationCenterWidget() {
       count={tasks === null ? undefined : escalated.length}
       viewAllTo="/operations/daily-updates"
       loading={tasks === null}
-      denied={denied}
+      failure={failure}
+      onRetry={retry}
       emptyText={{ en: 'Nothing escalated right now.', id: 'Tidak ada eskalasi saat ini.' }}
     >
       <div className="flex flex-col gap-2">

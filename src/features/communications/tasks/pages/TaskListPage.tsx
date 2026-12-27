@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ListChecks, Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Select, Spinner, StatusPill, Tabs, TabPanel } from '@/components/ui'
-import { EmptyState } from '@/components/shared'
-import { useAuth } from '@/hooks'
+import { Badge, Button, Card, CardContent, Select, StatusPill, Tabs, TabPanel } from '@/components/ui'
+import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
+import { useAuth, useLoadState } from '@/hooks'
 import { taskService } from '@/services/shared'
 import { formatDate, isPast } from '@/utils'
 import {
@@ -36,18 +36,26 @@ export function TaskListPage() {
   const [mine, setMine] = useState<Task[] | null>(null)
   const [assigned, setAssigned] = useState<Task[] | null>(null)
   const [showDone, setShowDone] = useState('open')
+  const { failure: mineFailure, attempt: mineAttempt, fail: failMine, retry: retryMine } = useLoadState()
+  const {
+    failure: assignedFailure,
+    attempt: assignedAttempt,
+    fail: failAssigned,
+    retry: retryAssigned,
+  } = useLoadState()
 
   useEffect(() => {
     if (!uid) return
-    return taskService.subscribeToMyTasks(uid, setMine, () => setMine([]))
-  }, [uid])
+    return taskService.subscribeToMyTasks(uid, setMine, failMine)
+  }, [uid, mineAttempt, failMine])
 
   useEffect(() => {
     if (!uid) return
-    return taskService.subscribeToTasksAssignedByMe(uid, setAssigned, () => setAssigned([]))
-  }, [uid])
+    return taskService.subscribeToTasksAssignedByMe(uid, setAssigned, failAssigned)
+  }, [uid, assignedAttempt, failAssigned])
 
   const rows = tab === 'mine' ? mine : assigned
+  const failure = tab === 'mine' ? mineFailure : assignedFailure
   const visible = useMemo(
     () => (rows ?? []).filter((task) => (showDone === 'all' ? true : !isTerminal(task.taskStatus))),
     [rows, showDone],
@@ -55,21 +63,15 @@ export function TaskListPage() {
 
   const openCount = (mine ?? []).filter((task) => !isTerminal(task.taskStatus)).length
 
-  if (mine === null) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
-
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Tasks</h1>
           <p className="text-sm text-muted-foreground">
-            {openCount} open task{openCount === 1 ? '' : 's'} assigned to you
+            <LoadedCount ready={mine !== null} failure={mineFailure}>
+              {openCount} open task{openCount === 1 ? '' : 's'} assigned to you
+            </LoadedCount>
           </p>
         </div>
         <Button onClick={() => navigate('/communications/tasks/new')}>
@@ -95,7 +97,22 @@ export function TaskListPage() {
       </div>
 
       <TabPanel value={tab} activeValue={tab}>
-        {visible.length === 0 ? (
+        {failure ? (
+          <LoadError failure={failure} onRetry={tab === 'mine' ? retryMine : retryAssigned} />
+        ) : rows === null ? (
+          <ListSkeleton />
+        ) : visible.length === 0 && rows.length > 0 ? (
+          <EmptyState
+            icon={<ListChecks className="h-8 w-8" aria-hidden="true" />}
+            title="No open tasks"
+            description="Everything here is finished."
+            action={
+              <Button variant="secondary" onClick={() => setShowDone('all')}>
+                Show finished tasks
+              </Button>
+            }
+          />
+        ) : visible.length === 0 ? (
           <EmptyState
             icon={<ListChecks className="h-8 w-8" aria-hidden="true" />}
             title={tab === 'mine' ? 'Nothing assigned to you' : 'You have not assigned anything'}

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useLang } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
-import { Button, Card, CardContent, Spinner, StatusPill } from '@/components/ui'
-import { EmptyState, FileUpload, FileList, PermissionGuard } from '@/components/shared'
-import { useFirestoreQuery } from '@/hooks'
+import { Button, Card, CardContent, StatusPill } from '@/components/ui'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
+import { useFirestoreQuery, useLoadState } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { where, orderBy } from '@/services/firestore'
 import { outletName } from '@/features/security/securityFormat'
@@ -37,6 +37,7 @@ export function ExtinguisherDetailPage() {
   const navigate = useNavigate()
   const [unit, setUnit] = useState<FireExtinguisher | null | undefined>(undefined)
   const [inspections, setInspections] = useState<FireExtinguisherInspection[]>([])
+  const { failure, attempt, fail, retry } = useLoadState()
 
   // Same generic `files` convention every other module uses — no attachments
   // array on the unit document.
@@ -59,23 +60,22 @@ export function ExtinguisherDetailPage() {
     void Promise.all([
       aparService.getFireExtinguisher(extinguisherId),
       aparService.getInspectionsForUnit(extinguisherId),
-    ]).then(([loadedUnit, history]) => {
-      if (!active) return
-      setUnit(loadedUnit)
-      setInspections(history)
-    })
+    ])
+      .then(([loadedUnit, history]) => {
+        if (!active) return
+        setUnit(loadedUnit)
+        setInspections(history)
+      })
+      .catch((error) => {
+        if (active) fail(error)
+      })
     return () => {
       active = false
     }
-  }, [extinguisherId])
+  }, [extinguisherId, attempt, fail])
 
-  if (unit === undefined) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
+  if (unit === undefined) return <DetailSkeleton className="max-w-2xl" />
   if (!unit) {
     return <EmptyState title="Extinguisher not found" description="It may have been removed from the register." />
   }

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ShieldAlert, Wrench } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { EmptyState, FileList, FileUpload, PermissionGuard } from '@/components/shared'
-import { useFirestoreDoc, useFirestoreQuery, usePermissions, useRole, useToast } from '@/hooks'
+import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
+import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, usePermissions, useRole, useToast } from '@/hooks'
 import { where, orderBy } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import * as incidentService from '../incidentService'
@@ -24,7 +24,7 @@ export function IncidentDetailPage() {
   const navigate = useNavigate()
   const toast = useToast()
 
-  const { data: incident, loading } = useFirestoreDoc<IncidentReport>(COLLECTIONS.INCIDENT_REPORTS, incidentId)
+  const { data: incident, loading, error, retry } = useFirestoreDoc<IncidentReport>(COLLECTIONS.INCIDENT_REPORTS, incidentId)
   const { data: attachments } = useFirestoreQuery<FileMetadata>(
     COLLECTIONS.FILES,
     incidentId
@@ -45,13 +45,8 @@ export function IncidentDetailPage() {
   const [showReopen, setShowReopen] = useState(false)
   const [advancing, setAdvancing] = useState(false)
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Spinner />
-      </div>
-    )
-  }
+  if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} className="max-w-2xl" />
+  if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
   if (!incident) {
     return (
