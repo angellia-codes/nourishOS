@@ -145,7 +145,7 @@ export function InterviewFormPage() {
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="interviewStage">Stage *</Label>
             <Select id="interviewStage" value={stage} onChange={(e) => setStage(e.target.value as CandidateStage)}>

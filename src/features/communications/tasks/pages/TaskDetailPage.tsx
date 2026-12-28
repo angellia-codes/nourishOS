@@ -127,7 +127,7 @@ export function TaskDetailPage() {
         <CardContent className="flex flex-col gap-3">
           {task.description && <p className="whitespace-pre-wrap text-sm text-foreground">{task.description}</p>}
 
-          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-muted-foreground">Assigned to</dt>
               <dd className="text-foreground">{task.assignedTo.map(nameOf).join(', ')}</dd>

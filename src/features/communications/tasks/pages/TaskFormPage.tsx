@@ -107,7 +107,7 @@ export function TaskFormPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="taskType">Type</Label>
               <Select id="taskType" value={taskType} onChange={(e) => setTaskType(e.target.value as TaskType)}>

@@ -187,7 +187,7 @@ export function StockMovementFormPage() {
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label>{mode === 'transfer' ? 'From' : 'Location'}</Label>
               <p className="flex h-10 items-center rounded-md border border-input bg-muted px-3 text-sm text-foreground">

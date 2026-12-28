@@ -426,7 +426,7 @@ export function ContractSigningPage() {
       )}
 
       <Card>
-        <CardContent className="grid gap-4 p-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Period</p>
             <p className="text-sm text-foreground">

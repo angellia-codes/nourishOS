@@ -229,7 +229,7 @@ export function HrOverviewDashboardPage() {
         <MetricTile label="Departments" value={summary.departments} icon={Building2} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Employee Distribution by Department</CardTitle>
@@ -252,7 +252,7 @@ export function HrOverviewDashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Employment Type</CardTitle>
@@ -286,7 +286,7 @@ export function HrOverviewDashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Headcount by Outlet</CardTitle>

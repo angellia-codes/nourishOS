@@ -85,7 +85,7 @@ export function EmployeeListPage() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Employees</h1>
           <p className="text-sm text-muted-foreground">
@@ -94,7 +94,7 @@ export function EmployeeListPage() {
             </LoadedCount>
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_EXPORT}>
             <Button
               variant="secondary"
@@ -224,7 +224,7 @@ export function EmployeeListPage() {
           {filtered.map((employee) => (
             <Link key={employee.id} to={`/hr/employees/${employee.id}`}>
               <Card className="cursor-pointer transition-colors duration-150 hover:border-primary/40">
-                <CardContent className="flex items-center gap-4 p-4">
+                <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:flex-nowrap">
                   <Avatar name={employee.fullName} />
 
                   <div className="min-w-0 flex-1">
@@ -238,7 +238,7 @@ export function EmployeeListPage() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  <div className="flex w-full flex-wrap items-center gap-1.5 empty:hidden sm:w-auto sm:shrink-0 sm:justify-end">
                     {employee.status === 'inactive' && <Badge variant="neutral">Inactive</Badge>}
                     {isProbationEndingSoon(employee) && <Badge variant="warning">Probation ending</Badge>}
                     {isContractExpiringSoon(employee) && <Badge variant="error">Contract expiring</Badge>}

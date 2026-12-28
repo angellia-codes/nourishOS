@@ -29,7 +29,7 @@ export function ApplicationFormPanel({
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 p-4 pt-0 text-sm">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Experience" value={experienceYears === null ? '—' : `${experienceYears} years`} />
           <Field label="Most recent role" value={form.workExperience[0]?.position || '—'} />
           <Field label="Highest education" value={form.formalEducation.at(-1)?.institutionName || '—'} />
@@ -112,7 +112,7 @@ export function ApplicationFormPanel({
                 <p className="text-xs font-semibold uppercase tracking-wide text-warning">
                   Restricted — HR Manager only
                 </p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field
                     label="Serious illness history"
                     value={
@@ -161,7 +161,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div>
       <p className="mb-2 text-sm font-semibold text-foreground">{title}</p>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
     </div>
   )
 }

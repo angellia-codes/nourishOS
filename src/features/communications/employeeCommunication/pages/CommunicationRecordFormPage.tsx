@@ -270,7 +270,7 @@ export function CommunicationRecordFormPage() {
           </div>
 
           {selected && (
-            <dl className="grid gap-3 rounded-md border border-border p-3 text-sm sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-muted-foreground">Department</dt>
                 <dd className="text-foreground">{labelIn(DEPARTMENTS, selected.departmentId)}</dd>
@@ -314,7 +314,7 @@ export function CommunicationRecordFormPage() {
           <SectionTitle section="communicationDetails" />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="type">Type of action / notification *</Label>
               <Select id="type" value={type} onChange={(e) => setType(e.target.value as DisciplinaryType)}>
@@ -355,7 +355,7 @@ export function CommunicationRecordFormPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="incidentDate">Incident date *</Label>
               <Input
@@ -398,7 +398,7 @@ export function CommunicationRecordFormPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="codeOfConductReference">Code of Conduct reference</Label>
               <Input
@@ -426,7 +426,7 @@ export function CommunicationRecordFormPage() {
           <SectionTitle section="proposedAction" />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="actionCategory">Category</Label>
               <Select
@@ -460,7 +460,7 @@ export function CommunicationRecordFormPage() {
           <SectionTitle section="repeatIncident" />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="nextExpectedAction">Next expected action</Label>
               <Select

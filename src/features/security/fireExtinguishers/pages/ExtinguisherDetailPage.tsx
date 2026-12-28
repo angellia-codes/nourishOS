@@ -100,7 +100,7 @@ export function ExtinguisherDetailPage() {
       </div>
 
       <Card>
-        <CardContent className="grid gap-3 p-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
           <Field label="Status">
             <StatusPill
               tone={EXTINGUISHER_STATUS_TONE[unit.status]}

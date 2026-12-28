@@ -53,7 +53,7 @@ export function HomePage({
 
       <div>
         <h2 className="mb-3 px-1 text-lg font-semibold">{t(STRINGS.readSections, lang)}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {sections.map((section, index) => (
             <button
               key={section.key}

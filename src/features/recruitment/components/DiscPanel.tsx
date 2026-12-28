@@ -44,7 +44,7 @@ export function DiscPanel({ result }: { result: DiscResult }) {
           ))}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Strengths to explore</p>
             <ul className="mt-1 list-disc pl-4 text-sm">
