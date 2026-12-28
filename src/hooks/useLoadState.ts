@@ -33,5 +33,12 @@ export function useLoadState(source?: string | number | null) {
 
   useEffect(() => setFailure(null), [source])
 
+  // A read that failed offline recovers by itself once the connection is back.
+  useEffect(() => {
+    if (failure !== 'failed') return
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [failure, retry])
+
   return useMemo(() => ({ failure, attempt, fail, retry }), [failure, attempt, fail, retry])
 }

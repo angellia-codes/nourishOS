@@ -9,6 +9,8 @@ interface AuthState {
   profile: UserProfile | null
   /** True until the first Firestore profile snapshot arrives — separate from `status`, which only reflects the Firebase Auth check. */
   profileLoading: boolean
+  /** The profile read failed (usually offline), so a null `profile` says nothing about whether the account has one. */
+  profileFailed: boolean
   permissions: string[]
   status: AuthStatus
   /** Set when profile exists but status !== 'active' (AUTHENTICATION.md §7/§22), or on a load failure. */
@@ -17,6 +19,7 @@ interface AuthState {
   setFirebaseUser: (user: FirebaseUser | null) => void
   setProfile: (profile: UserProfile | null) => void
   setProfileLoading: (loading: boolean) => void
+  setProfileFailed: (failed: boolean) => void
   setPermissions: (permissions: string[]) => void
   setStatus: (status: AuthStatus) => void
   setError: (error: string | null) => void
@@ -27,6 +30,7 @@ const initialState = {
   firebaseUser: null,
   profile: null,
   profileLoading: true,
+  profileFailed: false,
   permissions: [] as string[],
   status: 'loading' as AuthStatus,
   error: null as string | null,
@@ -56,6 +60,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     })),
   setProfile: (profile) => set({ profile }),
   setProfileLoading: (profileLoading) => set({ profileLoading }),
+  setProfileFailed: (profileFailed) => set({ profileFailed }),
   setPermissions: (permissions) => set({ permissions }),
   setStatus: (status) => set({ status }),
   setError: (error) => set({ error }),

@@ -27,7 +27,7 @@ It replaces the "Company Documents" card on the Documents hub.
 
 ### 1.2 Out of scope
 
-- Offline reading. NourishOS has no service worker.
+- Offline reading. The service worker caches the app shell, not Bible content.
 - Wholefood content at launch.
 - Recipe costing, stock deduction and POS sync. Inventory and Purchasing were cut on 2026-08-15, so recipes link to nothing.
 - Staff quizzes, reading acknowledgement and training tracking.

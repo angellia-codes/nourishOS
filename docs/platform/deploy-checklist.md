@@ -152,7 +152,8 @@ Run on a real mid-range Android over outlet wifi/4G, not on a desktop. That is t
 
 ## 9. Known limitations to state plainly, not paper over
 
-- **No PWA.** No service worker, no `vite-plugin-pwa`, no offline capability. Do not tell floor staff the app works offline. It does not.
+- **Installable, but not offline-capable for work.** The PWA opens without a connection, but nothing loads or saves until it is back. Do not tell floor staff they can work offline. They cannot.
+- **Users update when they tap Update.** After a frontend deploy, open copies keep the old version until then, so a callable must keep accepting the old payload for a while.
 - **No CI.** Nothing prevents a broken commit reaching production except this checklist being run by a human.
 - **No staging.** Production is the first environment any change meets outside emulators.
 - **No test suite.** "Verified" means the build typechecks and the flow was exercised by hand.

@@ -1,25 +1,21 @@
 import { Link } from 'react-router-dom'
-import { Moon, Sun, LogOut, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { AccountActions } from './AccountActions'
 import { SearchBar } from './SearchBar'
 import { NotificationBell } from './NotificationBell'
 import { ChatBell } from './ChatBell'
 import { useAuth } from '@/hooks'
-import { useLanguageStore, useThemeStore, useUIStore } from '@/store'
+import { useLanguageStore, useUIStore } from '@/store'
 import { ROUTES } from '@/constants'
 import { S } from '@/constants/strings'
 import { t } from '@/lib/i18n'
 
 export function Header() {
-  const { profile, signOut } = useAuth()
+  const { profile } = useAuth()
   const toggleMobileNav = useUIStore((s) => s.toggleMobileNav)
-  const theme = useThemeStore((s) => s.theme)
-  const setTheme = useThemeStore((s) => s.setTheme)
   const lang = useLanguageStore((s) => s.lang)
   const setLang = useLanguageStore((s) => s.setLang)
-
-  const isDark =
-    theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   return (
     <header className="flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-4 md:px-6">
@@ -59,16 +55,6 @@ export function Header() {
           {lang.toUpperCase()}
         </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          aria-label={t(isDark ? S.toLight : S.toDark, lang)}
-        >
-          {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-        </Button>
-
         <ChatBell />
         <NotificationBell />
 
@@ -77,9 +63,9 @@ export function Header() {
           <p className="text-xs leading-tight text-muted-foreground">{profile?.roleId}</p>
         </div>
 
-        <Button type="button" variant="ghost" size="icon" onClick={() => void signOut()} aria-label={t(S.signOut, lang)}>
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        <div className="hidden items-center gap-2 sm:flex">
+          <AccountActions />
+        </div>
       </div>
     </header>
   )

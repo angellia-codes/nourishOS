@@ -7,7 +7,7 @@ Product: Nourish Operational System (NourishOS)
 
 # 1. Architecture Overview
 
-NourishOS is a cloud-native, serverless single-page web application (SPA) designed to centralize operational workflows across Headquarters and all Nourish outlets. PWA packaging (installable app, service worker) is planned but not yet built — today it ships as a plain Vite SPA.
+NourishOS is a cloud-native, serverless single-page web application (SPA) designed to centralize operational workflows across Headquarters and all Nourish outlets. It ships as an installable PWA whose service worker caches the app shell only (§13).
 
 The architecture prioritizes:
 
@@ -16,7 +16,7 @@ The architecture prioritizes:
 - Security
 - High availability
 - Real-time collaboration
-- Offline capability (planned — depends on the PWA work)
+- Offline capability (the app opens offline; offline data and writes are planned, §13)
 - Low operational maintenance
 
 ---
@@ -402,18 +402,24 @@ Delivery channels:
 
 ---
 
-# 13. Offline Strategy (Planned)
+# 13. Offline Strategy
 
-This section is a target, not shipped behavior — there is no service worker or PWA packaging yet.
+Shipped (2026-12-28):
 
-Planned features:
+- Installable app (manifest, icons, "Install app" in the nav drawer)
+- Cached navigation: the service worker precaches the app shell, so NourishOS opens with no connection
+- An offline notice, and reads that say they failed instead of showing an empty list
+- Updates that wait for the user to tap Update
 
-- Cached navigation
+The service worker never caches Firestore, Cloud Functions or Storage responses. Outlet devices are shared, and cached records would stay on the device after sign-out.
+
+Planned, not shipped:
+
 - Recently viewed documents
 - Read-only SOPs
 - Queued form submissions (where feasible)
 
-Service Worker manages local caching and synchronization when connectivity returns.
+Queued submissions follow the full queue with retry/discard signed off in STYLE_GUIDE.md § Offline.
 
 ---
 
