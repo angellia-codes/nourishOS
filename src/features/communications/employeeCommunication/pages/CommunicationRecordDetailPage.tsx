@@ -286,7 +286,7 @@ export function CommunicationRecordDetailPage() {
           <SectionTitle section="employeeInfo" />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-muted-foreground">Name</dt>
               <dd className="text-foreground">{record.employeeName ?? record.employeeId}</dd>

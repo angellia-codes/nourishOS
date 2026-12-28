@@ -28,7 +28,7 @@ export function AppraisalTemplateReviewPanel({ criteria, responsibilities }: App
         .sort((a, b) => a.order - b.order)
         .map((c, i) => (
           <Card key={c.criterionId}>
-            <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+            <CardContent className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center gap-2">
                   <span className="text-xs font-semibold text-muted-foreground">{i + 1}</span>

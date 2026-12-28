@@ -138,7 +138,7 @@ export function EngagementFormPage() {
         <CardTitle>{isEdit ? 'Edit event' : 'New event'}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="engName">Event / activity name *</Label>
             <Input id="engName" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />

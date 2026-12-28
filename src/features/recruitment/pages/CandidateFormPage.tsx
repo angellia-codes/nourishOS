@@ -200,7 +200,7 @@ export function CandidateFormPage() {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="candidateName">Full name *</Label>
             <Input id="candidateName" value={fullName} maxLength={120} onChange={(e) => setFullName(e.target.value)} />

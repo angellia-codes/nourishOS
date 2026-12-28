@@ -254,7 +254,7 @@ export function CandidateDetailPage() {
       </div>
 
       <Card>
-        <CardContent className="grid gap-3 p-4 text-sm sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-3 p-4 text-sm sm:grid-cols-2">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Applied for</p>
             <p>{candidate.positionApplied}</p>
@@ -313,7 +313,7 @@ export function CandidateDetailPage() {
             <CardTitle>Move stage</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-4 pt-0">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="stageTarget">Next stage</Label>
                 <Select id="stageTarget" value={targetStage} onChange={(e) => setTargetStage(e.target.value)}>
@@ -422,7 +422,7 @@ export function CandidateDetailPage() {
               {canManage && interview.outcome === 'pending' && interview.status !== 'cancelled' && (
                 scoringId === interview.id ? (
                   <div className="flex flex-col gap-2 rounded-md bg-sunken p-3">
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor={`outcome-${interview.id}`}>Outcome</Label>
                         <Select
@@ -454,7 +454,7 @@ export function CandidateDetailPage() {
                     </div>
 
                     {outcome !== 'noShow' && (
-                      <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {SCORECARD_CRITERIA.map((criterion) => (
                           <div key={criterion} className="flex flex-col gap-1.5">
                             <Label htmlFor={`${criterion}-${interview.id}`}>
@@ -479,7 +479,7 @@ export function CandidateDetailPage() {
                     )}
 
                     {outcome !== 'noShow' && (
-                      <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Textarea
                           aria-label="Strengths"
                           rows={2}

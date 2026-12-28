@@ -181,7 +181,7 @@ export function ExpenseFormPage() {
           <CardTitle>Request details</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="outletId">Outlet</Label>
               <Select
@@ -217,7 +217,7 @@ export function ExpenseFormPage() {
             <Textarea id="purpose" rows={4} value={purpose} maxLength={2000} onChange={(e) => setPurpose(e.target.value)} />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="category">Category</Label>
               <Select id="category" value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>

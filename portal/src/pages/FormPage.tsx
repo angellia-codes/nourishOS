@@ -206,7 +206,7 @@ export function FormPage() {
         <Field label="Full name" required>
           <Input value={personal.fullName} onChange={(e) => setPersonal({ ...personal, fullName: e.target.value })} />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Gender" required>
             <Select value={personal.gender} onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}>
               <option value="">Select…</option>
@@ -291,7 +291,7 @@ export function FormPage() {
           onRemove={(index) => setFormalEducation(formalEducation.filter((_, i) => i !== index))}
         >
           {(index) => (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Level">
                 <Input
                   value={formalEducation[index].schoolType}
@@ -339,7 +339,7 @@ export function FormPage() {
           onRemove={(index) => setTraining(training.filter((_, i) => i !== index))}
         >
           {(index) => (
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Name">
                 <Input
                   value={training[index].name}
@@ -371,7 +371,7 @@ export function FormPage() {
           onRemove={(index) => setWorkExperience(workExperience.filter((_, i) => i !== index))}
         >
           {(index) => (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Company">
                 <Input
                   value={workExperience[index].companyName}
@@ -439,7 +439,7 @@ export function FormPage() {
           onRemove={(index) => setLanguages(languages.filter((_, i) => i !== index))}
         >
           {(index) => (
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <Field label="Language">
                 <Input
                   value={languages[index].language}
@@ -473,7 +473,7 @@ export function FormPage() {
           onRemove={(index) => setReferences(references.filter((_, i) => i !== index))}
         >
           {(index) => (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Name">
                 <Input
                   value={references[index].name}
@@ -519,7 +519,7 @@ export function FormPage() {
           />
         </Field>
         
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Preferred Work Environment">
             <Select
               value={additional.preferredEnvironment}

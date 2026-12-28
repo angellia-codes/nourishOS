@@ -133,7 +133,7 @@ export function WorkOrderDetailPage() {
           <h1 className="text-xl font-semibold text-foreground">{workOrder.title}</h1>
           <p className="text-sm text-muted-foreground">{workOrder.location}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Badge variant={WORK_ORDER_PRIORITY_VARIANT[workOrder.priority]}>
             {WORK_ORDER_PRIORITY_LABELS[workOrder.priority]}
           </Badge>

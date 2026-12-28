@@ -101,7 +101,7 @@ export function CommunicationRecordListPage() {
         )}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="all">All statuses</option>
           {Object.entries(COMMUNICATION_STATUS_LABELS).map(([value, label]) => (

@@ -404,7 +404,7 @@ export function RequisitionDetailPage() {
       )}
 
       <Card>
-        <CardContent className="grid gap-4 p-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
           <Field label="Outlet" value={OUTLET_NAMES[requisition.outletId] ?? requisition.outletId} />
           <Field label="Department" value={DEPARTMENT_NAMES[requisition.departmentId] ?? requisition.departmentId} />
           <Field label="Employment type" value={EMPLOYMENT_TYPE_LABELS[requisition.employmentType] ?? requisition.employmentType} />

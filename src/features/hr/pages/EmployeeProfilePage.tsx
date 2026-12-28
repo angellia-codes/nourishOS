@@ -181,7 +181,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm text-foreground">{value || '—'}</p>
+      <p className="break-words text-sm text-foreground">{value || '—'}</p>
     </div>
   )
 }
@@ -543,7 +543,7 @@ export function EmployeeProfilePage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       {/* Header */}
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
         <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/employees')} aria-label="Back to employees">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -563,7 +563,7 @@ export function EmployeeProfilePage() {
             {employee.employeeNumber} &middot; {POSITION_LABELS[employee.position as keyof typeof POSITION_LABELS] ?? employee.position} &middot; Tenure {formatTenure(employee.joinDate)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 empty:hidden sm:w-auto">
           {/* createAppraisal is gated server-side on appraisals.scoreSecondary — the HR Manager's permission. */}
           <PermissionGuard permission={PERMISSIONS.APPRAISALS_SCORE_SECONDARY}>
             <Button size="sm" variant="secondary" onClick={() => navigate(`/hr/employees/${employee.id}/appraisals/new`)}>
