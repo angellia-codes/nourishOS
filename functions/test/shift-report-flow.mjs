@@ -17,6 +17,7 @@
  *   - an unknown checklist item id is rejected rather than silently dropped
  *   - closing-only fields are blanked on an opening report
  *   - a caller without shiftReports.submit is rejected
+ *   - checklist photos must be the caller's own shift-report uploads
  *   - a manager from another outlet cannot read the report
  */
 import assert from 'node:assert/strict'
@@ -251,6 +252,33 @@ async function main() {
   const denied = await call('submitShiftReport', noPermission.token, { reportType: 'closing', shift: 'Night' })
   check('caller without shiftReports.submit rejected', !denied.ok, denied.message)
 
+  // ---- Checklist notes and photos ----
+  const register = (token, resourceType) =>
+    call('createFileMetadata', token, {
+      storagePath: `operations/${resourceType}/${closingId}/1_chiller.jpg`,
+      fileName: 'chiller.jpg',
+      mimeType: 'image/jpeg',
+      fileSizeBytes: 1000,
+      module: 'operations',
+      resourceType,
+      resourceId: closingId,
+    })
+  const ownPhoto = (await register(manager.token, 'shiftReport')).data?.fileId
+  const othersPhoto = (await register(otherOutlet.token, 'shiftReport')).data?.fileId
+  const otherRecordFile = (await register(manager.token, 'lostFound')).data?.fileId
+  for (const [label, fileId] of [
+    ["another user's photo", othersPhoto],
+    ["another record's file", otherRecordFile],
+    ['a missing file', 'doesNotExist'],
+  ]) {
+    const rejected = await call('submitShiftReport', manager.token, {
+      reportType: 'closing',
+      shift: 'Night',
+      checklistDetails: { chiller_checked: { notes: '', photoFileIds: [fileId] } },
+    })
+    check(`${label} rejected`, !rejected.ok && /photo was not found/.test(rejected.message), rejected.message)
+  }
+
   // ---- Closing report + carry-forward link ----
   const closing = await call('submitShiftReport', manager.token, {
     reportType: 'closing',
@@ -260,6 +288,7 @@ async function main() {
     followUpRequired: 'Engineering to attend tomorrow',
     picAcknowledgement: 'Made',
     checklistStatuses: { outlet_secured: true, chiller_checked: true },
+    checklistDetails: { chiller_checked: { notes: ' 3 degrees ', photoFileIds: [ownPhoto] } },
     reviewRating: 4.6,
     reviewCount: 128,
   })
@@ -269,6 +298,13 @@ async function main() {
   const closingDoc = (await read(`shiftHandovers/${closingId}`, manager.token)).doc
   check('closing report links back to the opening report', closingDoc?.openingReportId === openingId, `got ${closingDoc?.openingReportId}`)
   check('closing-only hygiene kept', closingDoc?.hygiene?.details === 'Floor drain blocked')
+  const chiller = closingDoc?.checklistDetails?.chiller_checked
+  check('checklist note kept', chiller?.notes === '3 degrees', JSON.stringify(chiller))
+  check(
+    'checklist photo stored with its path',
+    chiller?.photos?.[0]?.fileId === ownPhoto && chiller?.photos?.[0]?.storagePath?.endsWith('1_chiller.jpg'),
+    JSON.stringify(chiller),
+  )
   check('closing-only managerIc kept', closingDoc?.managerIc === 'Komang')
   check('review rating stored as a number', closingDoc?.reviewRating === 4.6, `got ${closingDoc?.reviewRating}`)
 

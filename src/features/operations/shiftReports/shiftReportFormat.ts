@@ -21,6 +21,27 @@ export function outletName(outletId: string): string {
   return OUTLETS.find((outlet) => outlet.id === outletId)?.name ?? outletId
 }
 
+/** Photos allowed per checklist item. Mirrored in functions/src/operations/shiftReports/helpers.ts. */
+export const MAX_CHECKLIST_PHOTOS = 3
+
+/** Today's business date (WITA), matching the server's todayIso(), which keys the report id. */
+export function todayWita(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' })
+}
+
+/** e.g. "28 Dec 2026, 22:09 WITA". Always WITA, whatever the phone's own time zone is set to. */
+export function formatStampTime(date: Date): string {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Makassar',
+  }).format(date)
+  return `${formatted} WITA`
+}
+
 /** The §6 issue fields, in template order, so the feed and the carry-forward banner agree on what "flagged" means. */
 export const ISSUE_FIELDS = [
   { key: 'complaints', label: 'Complaints' },

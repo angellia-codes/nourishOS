@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, Check, Circle, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
 import { EmptyState } from '@/components/shared'
 import { useAuth, useToast } from '@/hooks'
-import { OUTLETS, checklistItemsFor } from '@/constants'
+import { OUTLETS, ROLE_LABELS, checklistItemsFor } from '@/constants'
+import { stampImage } from '@/utils'
 import * as shiftReportService from '../shiftReportService'
+import { BLANK_ITEM_DRAFT, ChecklistItemField, type ChecklistItemDraft } from '../components/ChecklistItemField'
 import {
   REPORT_TYPE_LABELS,
   UNAVAILABLE_CATEGORY_LABELS,
   flaggedIssues,
   formatReportDate,
+  formatStampTime,
   outletName,
+  todayWita,
 } from '../shiftReportFormat'
 import type {
   DeptStaffing,
@@ -21,11 +25,6 @@ import type {
   ShiftReportType,
   UnavailableCategory,
 } from '@/types'
-
-/** Same client-side "today" convention the rest of Operations uses — a lookup key, not a server-truth boundary. */
-function todayIsoClient(): string {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function newId(prefix: string): string {
   return `${prefix}-${crypto.randomUUID().slice(0, 8)}`
@@ -80,12 +79,15 @@ function StaffingBlock({
   value,
   showMidShift,
   onChange,
+  children,
 }: {
   title: string
   idPrefix: string
   value: DeptStaffing
   showMidShift: boolean
   onChange: (next: DeptStaffing) => void
+  /** The position counted inside this department: Cashier on Floor, Steward on Kitchen. */
+  children?: ReactNode
 }) {
   const numberField = (key: 'regularStaff' | 'dailyWorker' | 'midShift', label: string) => (
     <div className="flex flex-col gap-1.5">
@@ -111,6 +113,7 @@ function StaffingBlock({
         {numberField('regularStaff', 'Regular staff')}
         {numberField('dailyWorker', 'Daily worker')}
         {showMidShift && numberField('midShift', 'Mid shift')}
+        {children}
       </div>
     </div>
   )
@@ -129,7 +132,7 @@ export function ShiftReportFormPage() {
   const toast = useToast()
 
   const isClosing = type === 'closing'
-  const date = todayIsoClient()
+  const date = todayWita()
 
   const [outletId, setOutletId] = useState('')
   const [shift, setShift] = useState('')
@@ -164,6 +167,11 @@ export function ShiftReportFormPage() {
 
   const [otherNotes, setOtherNotes] = useState('')
   const [checklist, setChecklist] = useState<Record<string, boolean>>({})
+  const [itemDrafts, setItemDrafts] = useState<Record<string, ChecklistItemDraft>>({})
+  const [stampingItemId, setStampingItemId] = useState<string | null>(null)
+  // Photo id -> uploaded file id, so retrying a failed submit doesn't upload the same photo twice.
+  const uploadedPhotos = useRef(new Map<string, string>())
+  const previewUrls = useRef(new Set<string>())
   const [priorities, setPriorities] = useState<string[]>(['', '', ''])
   const [followUpRequired, setFollowUpRequired] = useState('')
   const [picAcknowledgement, setPicAcknowledgement] = useState('')
@@ -176,6 +184,11 @@ export function ShiftReportFormPage() {
   useEffect(() => {
     if (profile?.outletId) setOutletId((prev) => prev || profile.outletId!)
   }, [profile?.outletId])
+
+  useEffect(() => {
+    const urls = previewUrls.current
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
 
   // §8 carry-forward: the closing report shows what the morning's opening
   // report left open, read-only, so nothing gets dropped between shifts.
@@ -197,11 +210,86 @@ export function ShiftReportFormPage() {
     return <EmptyState title="Unknown report type" description="Open a shift report from the Shift Reports page." />
   }
 
-  const canSubmit = outletId !== '' && shift.trim() !== '' && !submitting
+  const canSubmit = outletId !== '' && shift.trim() !== '' && !submitting && stampingItemId === null
+  // The outlet's name is burned into each photo, so it can't change under them.
+  const hasPhotos = Object.values(itemDrafts).some((draft) => draft.photos.length > 0)
+
+  function updateItemDraft(itemId: string, update: (draft: ChecklistItemDraft) => ChecklistItemDraft) {
+    setItemDrafts((prev) => ({ ...prev, [itemId]: update(prev[itemId] ?? BLANK_ITEM_DRAFT) }))
+  }
+
+  async function handlePhotoTaken(itemId: string, photo: File) {
+    if (!profile || !outletId) return
+    const takenAt = new Date()
+    setStampingItemId(itemId)
+    try {
+      const stamped = await stampImage(photo, {
+        lines: [
+          outletName(outletId),
+          formatStampTime(takenAt),
+          `${profile.displayName} · ${ROLE_LABELS[profile.roleId] ?? profile.roleId}`,
+        ],
+        maxDimension: 1600,
+      })
+      const file = new File([stamped], `${itemId}-${takenAt.getTime()}.jpg`, { type: 'image/jpeg' })
+      const previewUrl = URL.createObjectURL(file)
+      previewUrls.current.add(previewUrl)
+      updateItemDraft(itemId, (draft) => ({
+        ...draft,
+        photos: [...draft.photos, { id: newId('photo'), file, previewUrl }],
+      }))
+    } catch {
+      toast.error('That photo could not be used. Please take it again.')
+    } finally {
+      setStampingItemId(null)
+    }
+  }
+
+  function handlePhotoRemoved(itemId: string, photoId: string) {
+    const photo = itemDrafts[itemId]?.photos.find((p) => p.id === photoId)
+    if (photo) {
+      URL.revokeObjectURL(photo.previewUrl)
+      previewUrls.current.delete(photo.previewUrl)
+    }
+    updateItemDraft(itemId, (draft) => ({ ...draft, photos: draft.photos.filter((p) => p.id !== photoId) }))
+  }
+
+  /** Uploads whatever hasn't been uploaded yet: items in parallel, one item's photos in order. */
+  async function uploadChecklistDetails(reportId: string) {
+    // allSettled, not all: a retry must not start while other photos are still uploading.
+    const results = await Promise.allSettled(
+      Object.entries(itemDrafts).map(async ([itemId, draft]) => {
+        const photoFileIds: string[] = []
+        for (const photo of draft.photos) {
+          let fileId = uploadedPhotos.current.get(photo.id)
+          if (!fileId) {
+            fileId = await shiftReportService.uploadChecklistPhoto(photo.file, reportId)
+            uploadedPhotos.current.set(photo.id, fileId)
+          }
+          photoFileIds.push(fileId)
+        }
+        return [itemId, { notes: draft.notes.trim(), photoFileIds }] as const
+      }),
+    )
+    return Object.fromEntries(
+      results.map((result) => {
+        if (result.status === 'rejected') throw result.reason
+        return result.value
+      }),
+    )
+  }
 
   async function handleSubmit() {
     if (!canSubmit || (type !== 'opening' && type !== 'closing')) return
     setSubmitting(true)
+    let checklistDetails: Awaited<ReturnType<typeof uploadChecklistDetails>>
+    try {
+      checklistDetails = await uploadChecklistDetails(`${outletId}__${date}__${type}`)
+    } catch {
+      toast.error('A photo failed to upload, so the report was not submitted. Check the connection and submit again.')
+      setSubmitting(false)
+      return
+    }
     try {
       const { reportId } = await shiftReportService.submitShiftReport({
         reportType: type,
@@ -234,6 +322,7 @@ export function ShiftReportFormPage() {
         stock: issueOf('stock'),
         otherNotes,
         checklistStatuses: checklist,
+        checklistDetails,
         priorities: priorities.map((p) => p.trim()).filter((p) => p !== ''),
         followUpRequired,
         picAcknowledgement,
@@ -329,7 +418,12 @@ export function ShiftReportFormPage() {
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="srOutlet">Outlet *</Label>
-            <Select id="srOutlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
+            <Select
+              id="srOutlet"
+              value={outletId}
+              disabled={hasPhotos || stampingItemId !== null}
+              onChange={(e) => setOutletId(e.target.value)}
+            >
               <option value="">Select an outlet…</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
@@ -337,6 +431,11 @@ export function ShiftReportFormPage() {
                 </option>
               ))}
             </Select>
+            {hasPhotos && (
+              <p className="text-xs text-muted-foreground">
+                The checklist photos are stamped with this outlet. Remove them to change it.
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="srShift">Shift *</Label>
@@ -569,19 +668,22 @@ export function ShiftReportFormPage() {
               value={staffing[dept]}
               showMidShift={isClosing}
               onChange={(next) => setStaffing((prev) => ({ ...prev, [dept]: next }))}
-            />
+            >
+              {dept === 'floor' && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="srCashier">Cashier</Label>
+                  <Input id="srCashier" value={cashier} onChange={(e) => setCashier(e.target.value)} />
+                </div>
+              )}
+              {dept === 'kitchen' && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="srSteward">Steward</Label>
+                  <Input id="srSteward" type="number" min={0} value={steward} onChange={(e) => setSteward(e.target.value)} />
+                </div>
+              )}
+            </StaffingBlock>
           ))}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="srSteward">Steward</Label>
-              <Input id="srSteward" type="number" min={0} value={steward} onChange={(e) => setSteward(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="srCashier">Cashier</Label>
-              <Input id="srCashier" value={cashier} onChange={(e) => setCashier(e.target.value)} />
-            </div>
-          </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="srOtherPositions">Other positions</Label>
             <Input id="srOtherPositions" value={otherPositions} onChange={(e) => setOtherPositions(e.target.value)} />
@@ -619,25 +721,23 @@ export function ShiftReportFormPage() {
         <CardHeader>
           <CardTitle>{isClosing ? 'Closing' : 'Opening'} Checklist</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-1 p-2">
-          {checklistItems.map((item) => {
-            const done = checklist[item.id] === true
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setChecklist((prev) => ({ ...prev, [item.id]: !done }))}
-                className="flex items-center gap-3 rounded-md p-3 text-left transition-colors duration-150 hover:bg-border/30"
-              >
-                {done ? (
-                  <Check className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
-                ) : (
-                  <Circle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                )}
-                <span className={done ? 'text-foreground line-through' : 'text-foreground'}>{item.label}</span>
-              </button>
-            )
-          })}
+        <CardContent className="flex flex-col gap-3">
+          {!outletId && <p className="text-sm text-muted-foreground">Select an outlet above before taking photos.</p>}
+          {checklistItems.map((item) => (
+            <ChecklistItemField
+              key={item.id}
+              id={item.id}
+              label={item.label}
+              done={checklist[item.id] === true}
+              draft={itemDrafts[item.id] ?? BLANK_ITEM_DRAFT}
+              stamping={stampingItemId === item.id}
+              cameraDisabled={!outletId || stampingItemId !== null || submitting}
+              onToggle={() => setChecklist((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+              onNotesChange={(notes) => updateItemDraft(item.id, (draft) => ({ ...draft, notes }))}
+              onPhotoTaken={(file) => void handlePhotoTaken(item.id, file)}
+              onPhotoRemoved={(photoId) => handlePhotoRemoved(item.id, photoId)}
+            />
+          ))}
         </CardContent>
       </Card>
 

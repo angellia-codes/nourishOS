@@ -17,6 +17,7 @@ import {
 import { OUTLET_DEPARTMENTS } from '../../lib/organization'
 import { notifyUsersByRole } from '../../shared/notifications'
 import {
+  checklistDetails,
   checklistStatuses,
   count,
   issue,
@@ -26,6 +27,7 @@ import {
   staffing,
   text,
   unavailableItems,
+  type ChecklistDetailInput,
   type ShiftReportType,
 } from './helpers'
 
@@ -35,6 +37,32 @@ interface SubmitShiftReportInput {
   /** Defaults to the caller's own outlet if omitted — validated against the org chart when sent. */
   outletId?: string
   [field: string]: unknown
+}
+
+/**
+ * §7 photos: swaps each file id for the stored {fileId, storagePath}. The path
+ * comes from the file's own record, and only the caller's own shift-report
+ * uploads are accepted, so a report can't be made to show another module's file.
+ */
+async function attachPhotos(details: Record<string, ChecklistDetailInput>, uid: string) {
+  const fileIds = [...new Set(Object.values(details).flatMap((detail) => detail.photoFileIds))]
+  const paths = new Map<string, string>()
+  if (fileIds.length > 0) {
+    const files = await db.getAll(...fileIds.map((fileId) => db.collection(COLLECTIONS.FILES).doc(fileId)))
+    for (const file of files) {
+      const data = file.data()
+      if (!data || data.createdBy !== uid || data.module !== 'operations' || data.resourceType !== 'shiftReport') {
+        throw new AppError('invalid-argument', 'A checklist photo was not found. Please take it again.')
+      }
+      paths.set(file.id, data.storagePath as string)
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(details).map(([itemId, { notes, photoFileIds }]) => [
+      itemId,
+      { notes, photos: photoFileIds.map((fileId) => ({ fileId, storagePath: paths.get(fileId)! })) },
+    ]),
+  )
 }
 
 /**
@@ -80,6 +108,7 @@ export const submitShiftReport = onCall({ region: REGION }, async (request) => {
 
     const knownItemIds = new Set(checklistItemsFor(reportType).map((item) => item.id))
     const checklist = checklistStatuses(input.checklistStatuses, knownItemIds)
+    const details = checklistDetails(input.checklistDetails, knownItemIds)
 
     const date = todayIso()
     const docId = `${outletId}__${date}__${reportType}`
@@ -90,6 +119,8 @@ export const submitShiftReport = onCall({ region: REGION }, async (request) => {
         `A ${reportType} shift report has already been filed for this outlet today.`,
       )
     }
+
+    const detailsWithPhotos = await attachPhotos(details, user.uid)
 
     // §8 — the closing report points back at the morning's opening report so
     // the two halves of the day can be read together. Null when none was filed.
@@ -149,6 +180,7 @@ export const submitShiftReport = onCall({ region: REGION }, async (request) => {
 
       // §7 Closing Checklist (absorbed feature)
       checklistStatuses: checklist,
+      checklistDetails: detailsWithPhotos,
 
       // §7/§8 Handover
       priorities: priorities(input.priorities),

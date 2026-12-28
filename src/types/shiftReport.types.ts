@@ -45,6 +45,12 @@ export interface DeptStaffing {
   midShift: number
 }
 
+/** §7: optional notes and stamped camera photos for one checklist item. */
+export interface ChecklistItemDetail {
+  notes: string
+  photos: { fileId: string; storagePath: string }[]
+}
+
 export interface ShiftReport extends BaseDocument {
   reportType: ShiftReportType
   /** Required here, unlike BaseDocument's optional pair — a report always belongs to one outlet. */
@@ -100,6 +106,8 @@ export interface ShiftReport extends BaseDocument {
    * opening report carries the opening list, which the template itself omits.
    */
   checklistStatuses: Record<string, boolean>
+  /** Same keys, only for items with a note or photo. Absent on reports filed before 2026-12-28. */
+  checklistDetails?: Record<string, ChecklistItemDetail>
 
   // §7/§8 Handover
   priorities: string[]
