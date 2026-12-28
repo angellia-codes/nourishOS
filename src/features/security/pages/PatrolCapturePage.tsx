@@ -1,20 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Camera, MapPin, RotateCcw } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription, Textarea } from '@/components/ui'
 import { DetailSkeleton, ErrorMessage, LoadError } from '@/components/shared'
 import * as securityService from '@/features/security/services/securityService'
-import { fileService } from '@/services/shared'
-import { useLoadState, useToast } from '@/hooks'
-import { getCurrentPosition, calculateDistanceMeters, stampImage, formatDateTime } from '@/utils'
+import type { CreatePatrolLogResult } from '@/features/security/services/securityService'
+import { outletName } from '@/features/security/securityFormat'
+import { useStampedPhotos } from '@/features/security/useStampedPhotos'
+import { RecentPatrols } from '@/features/security/components/RecentPatrols'
+import { RecordPhotos } from '@/features/security/components/RecordPhotos'
+import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
+import { ROLES, type Role } from '@/constants'
+import { useLoadState, useRole, useToast } from '@/hooks'
+import { getCurrentPosition, calculateDistanceMeters } from '@/utils'
 import type { Checkpoint } from '@/types'
 import type { GeoCoordinates } from '@/utils/geolocation'
+
+/** Who can read every guard's patrols. Mirrors the role branch of firestore.rules `patrolLogs`. */
+const PATROL_REVIEW_ROLES: Role[] = [ROLES.SECURITY, ROLES.GENERAL_MANAGER, ROLES.DIRECTOR, ROLES.SUPER_ADMIN]
 
 export function PatrolCapturePage() {
   const { checkpointId } = useParams<{ checkpointId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const { isAnyRole } = useRole()
+  const photos = useStampedPhotos()
+  const loggedPatrol = useRef<CreatePatrolLogResult | null>(null)
 
   const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null)
   const [loadingCheckpoint, setLoadingCheckpoint] = useState(true)
@@ -24,8 +35,6 @@ export function PatrolCapturePage() {
   const [locationError, setLocationError] = useState<string | null>(null)
   const [locationLoading, setLocationLoading] = useState(true)
 
-  const [capturedFile, setCapturedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -53,59 +62,40 @@ export function PatrolCapturePage() {
       .finally(() => setLocationLoading(false))
   }
 
-  async function handleFileSelected(fileList: FileList | null) {
-    const file = fileList?.[0]
-    if (!file) return
-    setCapturedFile(file)
-    setPreviewUrl(URL.createObjectURL(file))
-  }
-
-  function handleRetake() {
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setCapturedFile(null)
-    setPreviewUrl(null)
-  }
-
   async function handleSubmit() {
-    if (!checkpointId || !checkpoint || !capturedFile || !location) return
+    if (!checkpointId || photos.photos.length === 0 || !location) return
 
     setIsSubmitting(true)
     try {
-      const { patrolLogId, withinGeofence, distanceMeters } = await securityService.createPatrolLog({
+      // Kept across retries: if only the photo upload fails, submitting again must not log a second patrol.
+      loggedPatrol.current ??= await securityService.createPatrolLog({
         checkpointId,
         latitude: location.latitude,
         longitude: location.longitude,
         accuracy: location.accuracy,
         notes: notes.trim() || undefined,
       })
-
-      const stampedBlob = await stampImage(capturedFile, {
-        lines: [
-          checkpoint.name,
-          formatDateTime(new Date()),
-          `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)} (\u00b1${Math.round(location.accuracy)}m)`,
-        ],
-      })
-      const stampedFile = new File([stampedBlob], `patrol-${Date.now()}.jpg`, { type: 'image/jpeg' })
-
-      await fileService.uploadFile({
-        file: stampedFile,
-        module: 'security',
-        resourceType: 'patrolLog',
-        resourceId: patrolLogId,
-      })
-
-      if (withinGeofence) {
-        toast.success('Patrol logged.')
-      } else {
-        toast.warning(`Patrol logged, but you're ~${distanceMeters}m from the checkpoint — flagged for review.`)
-      }
-      navigate('/security')
     } catch {
       toast.error('Failed to submit patrol. Please try again.')
-    } finally {
       setIsSubmitting(false)
+      return
     }
+
+    const { patrolLogId, withinGeofence, distanceMeters } = loggedPatrol.current
+    try {
+      await photos.uploadAll('patrolLog', patrolLogId)
+    } catch {
+      toast.error('The patrol is logged, but the photo did not upload. Check the connection and submit again.')
+      setIsSubmitting(false)
+      return
+    }
+
+    if (withinGeofence) {
+      toast.success('Patrol logged.')
+    } else {
+      toast.warning(`Patrol logged, but you're ~${distanceMeters}m from the checkpoint — flagged for review.`)
+    }
+    navigate('/security')
   }
 
   if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-md" />
@@ -129,6 +119,8 @@ export function PatrolCapturePage() {
         {checkpoint.description && <p className="text-sm text-muted-foreground">{checkpoint.description}</p>}
       </div>
 
+      <RecordPhotos resourceType="checkpoint" resourceId={checkpoint.id} label={`Where to stand: ${checkpoint.name}`} />
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -148,7 +140,7 @@ export function PatrolCapturePage() {
           )}
           {location && !locationError && (
             <p className="text-sm text-muted-foreground">
-              Accuracy \u00b1{Math.round(location.accuracy)}m
+              Accuracy ±{Math.round(location.accuracy)}m
               {distancePreview !== null && (
                 <>
                   {' \u00b7 '}
@@ -166,35 +158,26 @@ export function PatrolCapturePage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Photo</CardTitle>
-          <CardDescription>Timestamp and location are stamped onto the photo automatically.</CardDescription>
+          <CardDescription>Outlet, checkpoint, location, date and time, your name and position are stamped on it automatically.</CardDescription>
         </CardHeader>
         <CardContent>
-          {!previewUrl ? (
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed border-border p-8 text-center transition-colors duration-150 hover:border-primary/50"
-            >
-              <Camera className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-              <span className="text-sm font-medium text-primary">Take Photo</span>
-            </button>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <img src={previewUrl} alt="Captured patrol evidence" className="w-full rounded-lg" />
-              <Button type="button" variant="secondary" size="sm" onClick={handleRetake}>
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retake
-              </Button>
-            </div>
-          )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => void handleFileSelected(e.target.files)}
+          <StampedPhotoField
+            photos={photos}
+            slot="patrol"
+            label={checkpoint.name}
+            stampLines={[
+              ...(checkpoint.outletId ? [outletName(checkpoint.outletId)] : []),
+              checkpoint.name,
+              ...(location
+                ? [
+                    `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)} (±${Math.round(location.accuracy)}m)`,
+                  ]
+                : []),
+            ]}
+            max={1}
+            disabled={!location || isSubmitting}
           />
+          {!location && <p className="mt-2 text-xs text-muted-foreground">Waiting for your location first.</p>}
         </CardContent>
       </Card>
 
@@ -212,9 +195,11 @@ export function PatrolCapturePage() {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSubmit} disabled={!capturedFile || !location || isSubmitting} loading={isSubmitting}>
+      <Button onClick={handleSubmit} disabled={photos.photos.length === 0 || !location || isSubmitting} loading={isSubmitting}>
         Submit Patrol
       </Button>
+
+      {isAnyRole(PATROL_REVIEW_ROLES) && <RecentPatrols checkpointId={checkpoint.id} />}
     </div>
   )
 }

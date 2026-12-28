@@ -4,6 +4,10 @@ import { Button, Card, CardContent, Input, Label, Select, Textarea } from '@/com
 import { FormSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
 import { useAuth, useLoadState, useToast } from '@/hooks'
+import { outletName } from '@/features/security/securityFormat'
+import { useStampedPhotos } from '@/features/security/useStampedPhotos'
+import { RecordPhotos } from '@/features/security/components/RecordPhotos'
+import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as aparService from '../fireExtinguisherService'
 import { EXTINGUISHER_TYPE_LABELS } from '../fireExtinguisherFormat'
 import type { ExtinguisherType } from '@/types'
@@ -25,6 +29,10 @@ export function ExtinguisherFormPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
+
+  const photos = useStampedPhotos()
+  // The outlet's name is burned into each photo, so it can't change under them.
+  const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
 
   const [loading, setLoading] = useState(isEdit)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -88,7 +96,8 @@ export function ExtinguisherFormPage() {
     locationLabel.trim() !== '' &&
     Number(weightKg) > 0 &&
     installedAt !== '' &&
-    expiryDate !== ''
+    expiryDate !== '' &&
+    photos.stampingSlot === null
 
   function handleOutletChange(nextOutletId: string) {
     setOutletId(nextOutletId)
@@ -111,21 +120,28 @@ export function ExtinguisherFormPage() {
       lastRefillDate: lastRefillDate || undefined,
       nextHydrostaticTestDate: nextHydrostaticTestDate || undefined,
     }
+    let saved: { extinguisherId: string; assetCode: string }
     try {
       if (extinguisherId) {
         await aparService.updateFireExtinguisher({ ...payload, extinguisherId })
-        toast.success(`${assetCode} updated.`)
-        navigate(`${LIST_ROUTE}/${extinguisherId}`)
+        saved = { extinguisherId, assetCode }
       } else {
-        const result = await aparService.registerFireExtinguisher(payload)
-        toast.success(`Registered ${result.assetCode}.`)
-        navigate(`${LIST_ROUTE}/${result.extinguisherId}`)
+        saved = await aparService.registerFireExtinguisher(payload)
       }
     } catch {
       toast.error('Failed to save this unit. Please try again.')
-    } finally {
       setSubmitting(false)
+      return
     }
+    // Photos go up after the save, because a new unit has no id until then. The
+    // detail page takes photos too, so a failed upload is redone there.
+    try {
+      await photos.uploadAll('fireExtinguisher', saved.extinguisherId)
+      toast.success(extinguisherId ? `${saved.assetCode} updated.` : `Registered ${saved.assetCode}.`)
+    } catch {
+      toast.warning(`${saved.assetCode} is saved, but a photo did not upload. Please take it again here.`)
+    }
+    navigate(`${LIST_ROUTE}/${saved.extinguisherId}`)
   }
 
   async function handleRetire() {
@@ -159,7 +175,7 @@ export function ExtinguisherFormPage() {
               id="apar-outlet"
               value={outletId}
               // Immutable after registration — the asset code encodes the outlet.
-              disabled={isEdit}
+              disabled={isEdit || outletLocked}
               onChange={(event) => handleOutletChange(event.target.value)}
             >
               <option value="">Select an outlet…</option>
@@ -169,6 +185,11 @@ export function ExtinguisherFormPage() {
                 </option>
               ))}
             </Select>
+            {!isEdit && outletLocked && (
+              <p className="text-xs text-muted-foreground">
+                The photos are stamped with this outlet. Remove them to change it.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -281,6 +302,25 @@ export function ExtinguisherFormPage() {
               type="date"
               value={nextHydrostaticTestDate}
               onChange={(event) => setNextHydrostaticTestDate(event.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-foreground">Photo of the extinguisher</p>
+            <p className="text-xs text-muted-foreground">
+              {outletId
+                ? 'Outlet, date and time, your name and position are stamped on it automatically.'
+                : 'Select an outlet first.'}
+            </p>
+            {extinguisherId && (
+              <RecordPhotos resourceType="fireExtinguisher" resourceId={extinguisherId} label={assetCode} canRemove />
+            )}
+            <StampedPhotoField
+              photos={photos}
+              slot="extinguisher"
+              label="Fire extinguisher"
+              stampLines={[outletName(outletId), ...(assetCode ? [assetCode] : [])]}
+              disabled={!outletId || submitting}
             />
           </div>
 

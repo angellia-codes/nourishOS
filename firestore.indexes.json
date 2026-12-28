@@ -463,6 +463,20 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "checkpointId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "patrolLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "guardId",
           "order": "ASCENDING"
         },

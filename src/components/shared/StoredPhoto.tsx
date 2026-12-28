@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import { fileService } from '@/services/shared'
 
-/** One stored checklist photo. Opens full size, where the stamp is readable. */
-export function ChecklistPhoto({ storagePath, alt }: { storagePath: string; alt: string }) {
+/** One stored, stamped photo. Opens full size, where the stamp is readable. */
+export function StoredPhoto({ storagePath, alt }: { storagePath: string; alt: string }) {
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
 

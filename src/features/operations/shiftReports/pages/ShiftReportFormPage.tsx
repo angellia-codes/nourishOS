@@ -5,7 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select,
 import { EmptyState } from '@/components/shared'
 import { useAuth, useToast } from '@/hooks'
 import { OUTLETS, ROLE_LABELS, checklistItemsFor } from '@/constants'
-import { stampImage } from '@/utils'
+import { formatStampTime, stampImage } from '@/utils'
 import * as shiftReportService from '../shiftReportService'
 import { BLANK_ITEM_DRAFT, ChecklistItemField, type ChecklistItemDraft } from '../components/ChecklistItemField'
 import {
@@ -13,7 +13,6 @@ import {
   UNAVAILABLE_CATEGORY_LABELS,
   flaggedIssues,
   formatReportDate,
-  formatStampTime,
   outletName,
   todayWita,
 } from '../shiftReportFormat'

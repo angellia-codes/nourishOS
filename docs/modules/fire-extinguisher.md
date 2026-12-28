@@ -234,6 +234,8 @@ On any `fail`, `note` and `photoFileId` are **mandatory**, then:
 | `pressureGauge`, `sealPin` | **`needsService` forced** — no self-resolution permitted |
 | `accessibility`, `bodyHandle`, `nozzle`, `labelTag` | Guard chooses `resolvedOnSpot` or `needsService` |
 
+Every unit, pass or fail, can also carry optional condition photos (added 2026-12-28). All register and inspection photos are stamped with outlet, WITA time, uploader name and position.
+
 Gauge and seal/pin failures mean the cylinder will not discharge. No amount of on-site tidying fixes that, so the option is removed rather than left to judgement.
 
 **Self-resolved fails are still recorded as `fail`.** The unit's compliance record shows what went wrong, not merely that it ended up fine.

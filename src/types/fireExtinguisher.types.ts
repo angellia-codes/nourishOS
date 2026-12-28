@@ -50,6 +50,7 @@ export interface AparInspectionItem {
   result: AparItemResult
   /** Mandatory when `result` is 'fail' (§4.6), null otherwise. */
   note: string | null
+  /** The failure photo. Shown through the `files` docs keyed by this inspection's id, along with the condition photos. */
   photoFileId: string | null
   resolution: AparResolution | null
 }

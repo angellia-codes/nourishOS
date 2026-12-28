@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill, Textarea } from '@/components/ui'
-import { DetailSkeleton, EmptyState, FileUpload, LoadError } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { useLoadState, useToast } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { outletName } from '@/features/security/securityFormat'
+import { useStampedPhotos } from '@/features/security/useStampedPhotos'
+import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as aparService from '../fireExtinguisherService'
 import {
   APAR_CHECKLIST_ITEMS,
@@ -22,12 +24,14 @@ const RESULTS: AparItemResult[] = ['pass', 'fail', 'notApplicable']
 interface DraftItem {
   result: AparItemResult | null
   note: string
-  photoFileId: string | null
   resolution: AparResolution | null
 }
 
+/** Photo slot for the whole cylinder. A failed item's photo uses the item's own key as its slot. */
+const CONDITION_SLOT = 'condition'
+
 const EMPTY_DRAFT: Record<string, DraftItem> = Object.fromEntries(
-  APAR_CHECKLIST_ITEMS.map((item) => [item.key, { result: null, note: '', photoFileId: null, resolution: null }]),
+  APAR_CHECKLIST_ITEMS.map((item) => [item.key, { result: null, note: '', resolution: null }]),
 )
 
 /**
@@ -51,6 +55,7 @@ export function InspectionRoundPage() {
   const [openUnitId, setOpenUnitId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, DraftItem>>(EMPTY_DRAFT)
   const [remarks, setRemarks] = useState('')
+  const photos = useStampedPhotos()
   const [submitting, setSubmitting] = useState(false)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -96,9 +101,12 @@ export function InspectionRoundPage() {
   }
 
   function openUnit(unitId: string) {
+    // Photos belong to the unit in hand, so don't switch while one is being stamped or saved.
+    if (submitting || photos.stampingSlot !== null) return
     setOpenUnitId((current) => (current === unitId ? null : unitId))
     setDraft(EMPTY_DRAFT)
     setRemarks('')
+    photos.clear()
   }
 
   // Mirrors §4.6 exactly — the callable re-checks all of it, this only stops
@@ -107,14 +115,16 @@ export function InspectionRoundPage() {
     const item = draft[key]
     if (!item.result) return false
     if (item.result !== 'fail') return true
-    if (!item.note.trim() || !item.photoFileId) return false
+    if (!item.note.trim() || !photos.photos.some((photo) => photo.slot === key)) return false
     return FORCED_SERVICE_ITEMS.includes(key) || item.resolution !== null
   })
 
   async function handleSubmit(unit: FireExtinguisher) {
-    if (!taskId || !draftComplete) return
+    if (!taskId || !round || !draftComplete) return
     setSubmitting(true)
     try {
+      // The inspection's id is fixed by unit and month, so its photos can go up first.
+      const photoIds = await photos.uploadAll('fireExtinguisherInspection', `${unit.id}__${round.periodMonth}`)
       const result = await aparService.submitAparInspection({
         roundTaskId: taskId,
         extinguisherId: unit.id,
@@ -123,7 +133,7 @@ export function InspectionRoundPage() {
           key,
           result: draft[key].result as AparItemResult,
           note: draft[key].note.trim() || null,
-          photoFileId: draft[key].photoFileId,
+          photoFileId: photoIds[key]?.[0] ?? null,
           resolution: FORCED_SERVICE_ITEMS.includes(key) ? 'needsService' : draft[key].resolution,
         })),
       })
@@ -134,7 +144,8 @@ export function InspectionRoundPage() {
       setOpenUnitId(null)
       setDraft(EMPTY_DRAFT)
       setRemarks('')
-      if (round) await loadUnits(round.outletId, round.periodMonth)
+      photos.clear()
+      await loadUnits(round.outletId, round.periodMonth)
       if (result.roundCompleted) {
         toast.success('Round complete — every unit is recorded.')
         navigate('/security/fire-extinguishers')
@@ -212,7 +223,11 @@ export function InspectionRoundPage() {
                                 key={result}
                                 type="button"
                                 aria-pressed={item.result === result}
-                                onClick={() => setItem(key, { result })}
+                                onClick={() => {
+                                  setItem(key, { result })
+                                  // A failure photo is not evidence of a pass.
+                                  if (result !== 'fail') photos.clear(key)
+                                }}
                                 className={cn(
                                   'min-h-11 flex-1 rounded-lg border text-sm font-medium transition-colors duration-150',
                                   item.result === result
@@ -237,18 +252,14 @@ export function InspectionRoundPage() {
                                 onChange={(event) => setItem(key, { note: event.target.value })}
                               />
 
-                              {item.photoFileId ? (
-                                <p className="text-xs text-status-approved">Photo attached.</p>
-                              ) : (
-                                <FileUpload
-                                  module="security"
-                                  resourceType="aparInspectionPhoto"
-                                  resourceId={unit.id}
-                                  accept="image/*"
-                                  camera
-                                  onUploaded={(file) => setItem(key, { photoFileId: file.id })}
-                                />
-                              )}
+                              <StampedPhotoField
+                                photos={photos}
+                                slot={key}
+                                label={en}
+                                stampLines={[outletName(unit.outletId), `${unit.assetCode} · ${en}`]}
+                                max={1}
+                                disabled={submitting}
+                              />
 
                               {forced ? (
                                 // §4.6 — a failed gauge or seal/pin means the
@@ -282,6 +293,23 @@ export function InspectionRoundPage() {
                       )
                     })}
 
+                    <div className="flex flex-col gap-2">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Condition photo</p>
+                        <p className="text-xs text-muted-foreground">Foto Kondisi APAR</p>
+                      </div>
+                      <StampedPhotoField
+                        photos={photos}
+                        slot={CONDITION_SLOT}
+                        label={`${unit.assetCode} condition`}
+                        stampLines={[outletName(unit.outletId), unit.assetCode]}
+                        disabled={submitting}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Outlet, date and time, your name and position are stamped on every photo.
+                      </p>
+                    </div>
+
                     <Textarea
                       aria-label="Remarks"
                       placeholder="Remarks (optional)"
@@ -289,7 +317,7 @@ export function InspectionRoundPage() {
                       onChange={(event) => setRemarks(event.target.value)}
                     />
 
-                    <Button disabled={!draftComplete || submitting} onClick={() => void handleSubmit(unit)}>
+                    <Button disabled={!draftComplete || submitting || photos.stampingSlot !== null} onClick={() => void handleSubmit(unit)}>
                       {submitting ? 'Saving…' : `Record ${unit.assetCode}`}
                     </Button>
                   </div>
