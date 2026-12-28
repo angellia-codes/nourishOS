@@ -25,8 +25,19 @@ export function StoredPhoto({ storagePath, alt }: { storagePath: string; alt: st
   }, [storagePath])
 
   if (failed) {
+    const box =
+      'flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border border-border text-xs text-muted-foreground'
+    // The file is there but this browser can't draw it, such as an older HEIC or PDF upload.
+    if (url) {
+      return (
+        <a href={url} target="_blank" rel="noopener noreferrer" className={box} aria-label={`Open file: ${alt}`}>
+          <ImageOff className="h-4 w-4" aria-hidden="true" />
+          Open file
+        </a>
+      )
+    }
     return (
-      <div className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border border-border text-xs text-muted-foreground">
+      <div className={box}>
         <ImageOff className="h-4 w-4" aria-hidden="true" />
         Photo unavailable
       </div>

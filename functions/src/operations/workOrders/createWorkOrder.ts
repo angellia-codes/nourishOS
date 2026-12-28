@@ -14,12 +14,15 @@ import {
   type AuthedUser,
 } from '../../lib'
 import { OUTLET_DEPARTMENTS } from '../../lib/organization'
-import type { WorkOrderPriority } from './helpers'
+import { WORK_ORDER_TYPE_LABELS, type WorkOrderPriority, type WorkOrderType } from './helpers'
 
 const PRIORITIES: WorkOrderPriority[] = ['critical', 'high', 'medium', 'low']
 
 export interface CreateWorkOrderInput {
+  /** Ignored when `type` is set: the type's label becomes the title. */
   title: string
+  /** Set by the work order form. Incidents and extinguisher rounds send a free-text title instead. */
+  type?: WorkOrderType
   description: string
   location: string
   priority: WorkOrderPriority
@@ -37,8 +40,12 @@ export interface CreateWorkOrderInput {
  * write through this one path instead of an inline doc write.
  */
 export async function createWorkOrderInternal(user: AuthedUser, input: CreateWorkOrderInput): Promise<string> {
-  if (!input.title || !input.description || !input.location || !PRIORITIES.includes(input.priority)) {
-    throw new AppError('invalid-argument', 'title, description, location, and a valid priority are required.')
+  if (input.type && !Object.hasOwn(WORK_ORDER_TYPE_LABELS, input.type)) {
+    throw new AppError('invalid-argument', 'Select a valid work order type.')
+  }
+  const title = input.type ? WORK_ORDER_TYPE_LABELS[input.type] : input.title
+  if (!title || !input.description || !input.location || !PRIORITIES.includes(input.priority)) {
+    throw new AppError('invalid-argument', 'type or title, description, location, and a valid priority are required.')
   }
 
   // Same validated-override shape Lost & Found / Incidents / Projects use:
@@ -55,7 +62,8 @@ export async function createWorkOrderInternal(user: AuthedUser, input: CreateWor
 
   const ref = db.collection(COLLECTIONS.WORK_ORDERS).doc()
   await ref.set({
-    title: input.title,
+    title,
+    type: input.type ?? null,
     description: input.description,
     location: input.location,
     priority: input.priority,
@@ -80,7 +88,7 @@ export async function createWorkOrderInternal(user: AuthedUser, input: CreateWor
     resourceId: ref.id,
     action: 'create',
     user,
-    newValues: { title: input.title, priority: input.priority, outletId, departmentId },
+    newValues: { title, type: input.type ?? null, priority: input.priority, outletId, departmentId },
   })
 
   return ref.id

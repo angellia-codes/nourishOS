@@ -1,11 +1,11 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { StoredPhoto } from '@/components/shared'
 import { COLLECTIONS, ROLES } from '@/constants'
 import { useAuth, useFirestoreQuery, useRole, useToast } from '@/hooks'
 import { where, orderBy } from '@/services/firestore'
 import { fileService } from '@/services/shared'
 import type { FileMetadata } from '@/types'
+import { StoredPhoto } from './StoredPhoto'
 
 interface RecordPhotosProps {
   resourceType: string
@@ -15,7 +15,7 @@ interface RecordPhotosProps {
   canRemove?: boolean
 }
 
-/** Every stored photo of one Security record, found through the generic `files` convention. Renders nothing if there are none. */
+/** Every stored photo of one record, found through the generic `files` convention. Renders nothing if there are none. */
 export function RecordPhotos({ resourceType, resourceId, label, canRemove }: RecordPhotosProps) {
   const toast = useToast()
   const { profile } = useAuth()

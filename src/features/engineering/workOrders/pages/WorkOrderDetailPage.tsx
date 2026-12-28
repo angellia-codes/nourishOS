@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
-import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, RecordPhotoEditor } from '@/components/shared'
 import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
+import { OUTLETS } from '@/constants/organization'
 import { where, orderBy } from '@/services/firestore'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { formatDateTime } from '@/utils/date'
@@ -41,18 +42,6 @@ export function WorkOrderDetailPage() {
   const { can } = usePermissions()
 
   const { data: workOrder, loading, error, retry } = useFirestoreDoc<WorkOrder>(COLLECTIONS.WORK_ORDERS, workOrderId)
-  const { data: beforePhotos } = useFirestoreQuery<FileMetadata>(
-    COLLECTIONS.FILES,
-    workOrderId
-      ? [
-          where('resourceType', '==', WORK_ORDER_PHOTO_BEFORE),
-          where('resourceId', '==', workOrderId),
-          where('fileStatus', '==', 'available'),
-          orderBy('createdAt', 'desc'),
-        ]
-      : [],
-    [workOrderId],
-  )
   const { data: afterPhotos } = useFirestoreQuery<FileMetadata>(
     COLLECTIONS.FILES,
     workOrderId
@@ -91,6 +80,7 @@ export function WorkOrderDetailPage() {
     )
   }
 
+  const outletName = OUTLETS.find((outlet) => outlet.id === workOrder.outletId)?.name ?? workOrder.outletId
   const nextStatus = NEXT_STATUS[workOrder.status]
   const requiredPermission = nextStatus ? PERMISSION_FOR_STATUS[nextStatus] : undefined
   const canAdvance = requiredPermission ? can(requiredPermission) : false
@@ -157,13 +147,13 @@ export function WorkOrderDetailPage() {
           <CardTitle>Photos — Before</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <FileList files={beforePhotos} />
-          <FileUpload
+          <RecordPhotoEditor
             module="operations"
             resourceType={WORK_ORDER_PHOTO_BEFORE}
             resourceId={workOrder.id}
-            accept="image/*"
-            camera
+            label="Before photo"
+            stampLines={[outletName]}
+            max={5}
           />
         </CardContent>
       </Card>
@@ -174,13 +164,13 @@ export function WorkOrderDetailPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-xs text-muted-foreground">Required before a work order can be completed.</p>
-          <FileList files={afterPhotos} />
-          <FileUpload
+          <RecordPhotoEditor
             module="operations"
             resourceType={WORK_ORDER_PHOTO_AFTER}
             resourceId={workOrder.id}
-            accept="image/*"
-            camera
+            label="After photo"
+            stampLines={[outletName]}
+            max={5}
           />
         </CardContent>
       </Card>
@@ -234,7 +224,7 @@ export function WorkOrderDetailPage() {
               />
             )}
             {missingAfterPhoto && (
-              <p className="text-sm text-destructive">Upload an after photo above before completing this work order.</p>
+              <p className="text-sm text-destructive">Add and save an after photo above before completing this work order.</p>
             )}
             {requiresResolutionNotes && (
               <Textarea

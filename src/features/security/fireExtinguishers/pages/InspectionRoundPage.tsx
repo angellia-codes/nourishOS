@@ -2,12 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill, Textarea } from '@/components/ui'
-import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
-import { useLoadState, useToast } from '@/hooks'
+import { DetailSkeleton, EmptyState, LoadError, StampedPhotoField } from '@/components/shared'
+import { useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { outletName } from '@/features/security/securityFormat'
-import { useStampedPhotos } from '@/features/security/useStampedPhotos'
-import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as aparService from '../fireExtinguisherService'
 import {
   APAR_CHECKLIST_ITEMS,
@@ -55,7 +53,7 @@ export function InspectionRoundPage() {
   const [openUnitId, setOpenUnitId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, DraftItem>>(EMPTY_DRAFT)
   const [remarks, setRemarks] = useState('')
-  const photos = useStampedPhotos()
+  const photos = useStampedPhotos('security')
   const [submitting, setSubmitting] = useState(false)
   const { failure, attempt, fail, retry } = useLoadState()
 

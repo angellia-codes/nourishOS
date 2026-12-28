@@ -2,16 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription, Textarea } from '@/components/ui'
-import { DetailSkeleton, ErrorMessage, LoadError } from '@/components/shared'
+import { DetailSkeleton, ErrorMessage, LoadError, RecordPhotos, StampedPhotoField } from '@/components/shared'
 import * as securityService from '@/features/security/services/securityService'
 import type { CreatePatrolLogResult } from '@/features/security/services/securityService'
 import { outletName } from '@/features/security/securityFormat'
-import { useStampedPhotos } from '@/features/security/useStampedPhotos'
 import { RecentPatrols } from '@/features/security/components/RecentPatrols'
-import { RecordPhotos } from '@/features/security/components/RecordPhotos'
-import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import { ROLES, type Role } from '@/constants'
-import { useLoadState, useRole, useToast } from '@/hooks'
+import { useLoadState, useRole, useStampedPhotos, useToast } from '@/hooks'
 import { getCurrentPosition, calculateDistanceMeters } from '@/utils'
 import type { Checkpoint } from '@/types'
 import type { GeoCoordinates } from '@/utils/geolocation'
@@ -24,7 +21,7 @@ export function PatrolCapturePage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { isAnyRole } = useRole()
-  const photos = useStampedPhotos()
+  const photos = useStampedPhotos('security')
   const loggedPatrol = useRef<CreatePatrolLogResult | null>(null)
 
   const [checkpoint, setCheckpoint] = useState<Checkpoint | null>(null)

@@ -335,7 +335,7 @@ Manage maintenance requests and repairs.
 
 ### Features
 
-- Create request
+- Create request, with a type: Civil, Electrical, Kitchen Equipment, AC or Plumbing
 - Assign engineer
 - Priority
 - Due date

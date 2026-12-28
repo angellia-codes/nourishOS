@@ -118,7 +118,7 @@ export const updateWorkOrderStatus = onCall({ region: REGION }, async (request) 
       await sendNotificationInternal({
         type: 'alert',
         title: 'Work Order Updated',
-        message: `"${workOrder.title}" is now ${input.status}.`,
+        message: `"${workOrder.title}" at ${workOrder.location} is now ${input.status}.`,
         module: 'operations',
         priority: 'medium',
         recipientUid: workOrder.createdBy,

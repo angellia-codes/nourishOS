@@ -1,5 +1,15 @@
 export type WorkOrderStatus = 'open' | 'assigned' | 'inProgress' | 'completed' | 'closed'
 export type WorkOrderPriority = 'critical' | 'high' | 'medium' | 'low'
+export type WorkOrderType = 'civil' | 'electrical' | 'kitchenEquipment' | 'ac' | 'plumbing'
+
+/** Mirrors src/features/engineering/workOrders/workOrderFormat.ts. */
+export const WORK_ORDER_TYPE_LABELS: Record<WorkOrderType, string> = {
+  civil: 'Civil',
+  electrical: 'Electrical',
+  kitchenEquipment: 'Kitchen Equipment',
+  ac: 'AC',
+  plumbing: 'Plumbing',
+}
 
 /** Forward-only lifecycle — FEATURE_SPECIFICATIONS.md Module 5: Request → Assign → In Progress → Completed → Closed. */
 export const WORK_ORDER_NEXT_STATUS: Partial<Record<WorkOrderStatus, WorkOrderStatus>> = {

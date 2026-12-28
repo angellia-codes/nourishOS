@@ -46,7 +46,8 @@ export function stampImage(file: File, options: StampOptions): Promise<Blob> {
       ctx.textBaseline = 'top'
 
       options.lines.forEach((line, i) => {
-        ctx.fillText(line, padding, canvas.height - barHeight + padding + i * lineHeight)
+        // The max width squeezes a long line on a small photo instead of cutting it off.
+        ctx.fillText(line, padding, canvas.height - barHeight + padding + i * lineHeight, canvas.width - padding * 2)
       })
 
       canvas.toBlob(

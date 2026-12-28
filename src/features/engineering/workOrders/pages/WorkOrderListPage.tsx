@@ -109,6 +109,8 @@ export function WorkOrderListPage() {
                   />
                 </div>
               </div>
+              {/* A typed work order's title is only its type, so the description tells two apart. */}
+              {wo.type && <p className="line-clamp-2 text-sm text-foreground">{wo.description}</p>}
               <p className="text-xs text-muted-foreground">{wo.location}</p>
             </CardContent>
           </Card>
