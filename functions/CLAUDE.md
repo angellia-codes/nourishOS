@@ -26,7 +26,7 @@ Two of the scripts there seed rather than assert. `portal-seed.mjs` fills the Ca
 
 `functions/tools/user-doctor.mjs` is a hand-run Admin SDK script that inspects one account across all three RBAC layers (`users/{uid}.status`/`roleId`, the `{role, departmentId, outletId}` custom claims, `roles/{roleId}`) and counts collections to tell an empty database apart from a rules-denied read. Read-only unless `--fix`. It needs a service account key via `--key` or `GOOGLE_APPLICATION_CREDENTIALS` — this machine has no gcloud/ADC.
 
-`functions/tools/clear-payroll-attendance.mjs` removes one month (`--period YYYY-MM`) of payroll batches, payslips, attendance periods and records, for a month that should never have been imported; a wrong figure is still corrected by superseding. Dry run by default. `--apply` first saves a JSON backup to `<home>/NourishOS-backups` (it holds salaries, so never move it into the repo), and `--restore <file> --apply` puts everything back. Same credential story as `user-doctor.mjs`.
+`functions/tools/clear-payroll-attendance.mjs` removes one month (`--period YYYY-MM`) of payroll batches, payslips, attendance periods and records, for a month that should never have been imported; a wrong figure is still corrected by superseding. `--revenue` also removes that month's `monthlyRevenue` rows. Dry run by default. `--apply` first saves a JSON backup to `<home>/NourishOS-backups` (it holds salaries, so never move it into the repo), and `--restore <file> --apply` puts everything back. Same credential story as `user-doctor.mjs`.
 
 ## Callable shape
 

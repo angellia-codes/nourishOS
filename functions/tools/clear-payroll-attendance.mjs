@@ -17,6 +17,9 @@
  *   approvalRequests/Steps    ONLY while still pending, or they would sit in
  *                             Pending Approvals for a record that is gone
  *
+ * With --revenue, also:
+ *   monthlyRevenue/{id}       by periodMonth, every outlet's figure for the month
+ *
  * Marked deleted, not erased (deleteFile's soft-delete convention):
  *   files/{id}                the attendance CSV archived at import
  *
@@ -24,7 +27,8 @@
  *   - auditLogs (append-only, AUDIT_LOG.md §8). One entry is added per deleted
  *     batch and period, and per one restored.
  *   - finished approvals and approvalHistory: who approved what, and when.
- *   - employees, compensation, payrollComponents, monthlyRevenue.
+ *   - employees, compensation, payrollComponents, and monthlyRevenue without
+ *     --revenue.
  *   - payrollRecords (the retired flat model) and every other month. Both are
  *     counted in the output so nothing is left behind unnoticed.
  *
@@ -39,6 +43,8 @@
  *   node functions/tools/clear-payroll-attendance.mjs --key C:\path\to\sa.json --period 2026-08
  *   node functions/tools/clear-payroll-attendance.mjs --key C:\path\to\sa.json --period 2026-08 --apply
  *   node functions/tools/clear-payroll-attendance.mjs --key C:\path\to\sa.json --restore C:\path\to\backup.json --apply
+ *
+ * Add --revenue to either of the first two to include recorded monthly revenue.
  *
  * Against the emulator (no credentials needed):
  *   $env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
@@ -57,9 +63,10 @@ const CHUNK = 400
 
 function parseArgs(argv) {
   const flags = { '--key': 'key', '--project': 'project', '--period': 'period', '--backup-dir': 'backupDir', '--restore': 'restore' }
-  const args = { apply: false }
+  const args = { apply: false, revenue: false }
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--apply') args.apply = true
+    else if (argv[i] === '--revenue') args.revenue = true
     else if (flags[argv[i]] && argv[i + 1] && !argv[i + 1].startsWith('--')) args[flags[argv[i]]] = argv[++i]
     else {
       console.error(`Unknown argument, or one missing its value: ${argv[i]}`)
@@ -144,7 +151,7 @@ async function inChunks(items, write) {
 function auditEntry(resourceType, resourceId, action, values) {
   return {
     timestamp: FieldValue.serverTimestamp(),
-    eventType: `${resourceType === 'payrollBatch' ? 'PayrollBatch' : 'AttendancePeriod'}${action === 'delete' ? 'Deleted' : 'Restored'}`,
+    eventType: `${resourceType[0].toUpperCase()}${resourceType.slice(1)}${action === 'delete' ? 'Deleted' : 'Restored'}`,
     category: 'HR',
     module: 'hr',
     resourceType,
@@ -162,21 +169,26 @@ function auditEntry(resourceType, resourceId, action, values) {
   }
 }
 
-const PARENTS = { payrollBatches: 'payrollBatch', attendancePeriods: 'attendancePeriod' }
+const IMPORTS = { payrollBatches: 'payrollBatch', attendancePeriods: 'attendancePeriod' }
+const AUDITED = { ...IMPORTS, monthlyRevenue: 'monthlyRevenue' }
 
 async function audit(parents, action) {
   await inChunks(parents, (batch, { collection, id, data }) => {
-    const values = { period: data.period, status: data.status, count: data.rowCount ?? data.recordCount ?? null }
-    batch.set(db.collection('auditLogs').doc(), auditEntry(PARENTS[collection], id, action, values))
+    const values =
+      collection === 'monthlyRevenue'
+        ? { outletId: data.outletId, periodMonth: data.periodMonth, amount: data.amount }
+        : { period: data.period, status: data.status, count: data.rowCount ?? data.recordCount ?? null }
+    batch.set(db.collection('auditLogs').doc(), auditEntry(AUDITED[collection], id, action, values))
   })
 }
 
 // ---- Clear ----
 
 async function clear() {
-  const [batches, periods] = await Promise.all([
+  const [batches, periods, revenue] = await Promise.all([
     where('payrollBatches', 'period', args.period),
     where('attendancePeriods', 'period', args.period),
+    args.revenue ? where('monthlyRevenue', 'periodMonth', args.period) : [],
   ])
   const batchIds = batches.map((doc) => doc.id)
   const periodIds = periods.map((doc) => doc.id)
@@ -200,7 +212,7 @@ async function clear() {
   )
 
   // Children first, parents last: a re-run finds children through parents.
-  const toDelete = [...notifications, ...steps, ...pending, ...payslips, ...records, ...batches, ...periods]
+  const toDelete = [...notifications, ...steps, ...pending, ...payslips, ...records, ...revenue, ...batches, ...periods]
 
   console.log(`Payroll batches for ${args.period}: ${batches.length}`)
   for (const doc of batches) {
@@ -210,12 +222,16 @@ async function clear() {
   console.log(`Attendance periods for ${args.period}: ${periods.length}`)
   for (const doc of periods) console.log(`   ${doc.id}  ${doc.get('recordCount')} employees  [${doc.get('status')}]`)
   console.log(`   attendance records: ${records.length}`)
+  if (args.revenue) {
+    console.log(`Monthly revenue for ${args.period}: ${revenue.length}`)
+    for (const doc of revenue) console.log(`   ${doc.get('outletId')}  Rp ${doc.get('amount')}`)
+  }
   console.log(`Notifications about them: ${notifications.length}`)
   console.log(`Unfinished approvals: ${pending.length} (${steps.length} step(s)). Finished approvals kept: ${approvals.length - pending.length}`)
   console.log(`Archived attendance CSVs to mark deleted: ${files.length}`)
 
   console.log('\nNot touched:')
-  const chosen = { payrollBatches: batches, payslips, attendancePeriods: periods, attendanceRecords: records, payrollRecords: [] }
+  const chosen = { payrollBatches: batches, payslips, attendancePeriods: periods, attendanceRecords: records, monthlyRevenue: revenue, payrollRecords: [] }
   for (const [collection, docs] of Object.entries(chosen)) {
     const total = (await db.collection(collection).count().get()).data().count
     console.log(`   ${collection}: ${total - docs.length} other document(s)`)
@@ -249,7 +265,7 @@ async function clear() {
   const json = JSON.stringify(backup)
   writeFileSync(file, json, { flag: 'wx', mode: 0o600 })
   if (readFileSync(file, 'utf8') !== json) throw new Error(`The backup at ${file} did not read back correctly. Nothing was deleted.`)
-  console.log(`\nBackup saved: ${file}\nIt holds salaries in plain text. Keep it private.`)
+  console.log(`\nBackup saved: ${file}\nIt can hold salaries in plain text. Keep it private.`)
 
   // The precondition refuses a document edited after it was backed up.
   await inChunks(files, (batch, doc) =>
@@ -260,20 +276,21 @@ async function clear() {
     ),
   )
   await inChunks(toDelete, (batch, doc) => batch.delete(doc.ref, { lastUpdateTime: doc.updateTime }))
-  await audit([...batches, ...periods].map((doc) => ({ collection: doc.ref.parent.id, id: doc.id, data: doc.data() })), 'delete')
+  await audit([...revenue, ...batches, ...periods].map((doc) => ({ collection: doc.ref.parent.id, id: doc.id, data: doc.data() })), 'delete')
 
   const left = (await Promise.all([
     where('payrollBatches', 'period', args.period),
     where('payslips', 'period', args.period),
     where('attendancePeriods', 'period', args.period),
     whereEach('attendanceRecords', 'periodId', periodIds),
+    args.revenue ? where('monthlyRevenue', 'periodMonth', args.period) : [],
   ])).flat()
   if (left.length > 0) {
     console.error(`\n${left.length} document(s) for ${args.period} are still there: ${left.slice(0, 5).map((doc) => doc.ref.path).join(', ')}`)
     process.exitCode = 1
     return
   }
-  console.log(`\nDeleted ${toDelete.length} document(s). Checked: no payroll or attendance is left for ${args.period}.`)
+  console.log(`\nDeleted ${toDelete.length} document(s). Checked: no payroll${args.revenue ? ', attendance or revenue' : ' or attendance'} is left for ${args.period}.`)
 }
 
 // ---- Restore ----
@@ -290,7 +307,7 @@ async function restore() {
   const missing = documents.filter((doc, i) => doc.collection === 'files' || !existing[i].exists)
   // The month may have been imported again since; two sets would double-count it.
   const restoring = new Set(documents.map((doc) => `${doc.collection}/${doc.id}`))
-  for (const collection of Object.keys(PARENTS)) {
+  for (const collection of Object.keys(IMPORTS)) {
     const clash = (await where(collection, 'period', backup.period)).filter((doc) => !restoring.has(doc.ref.path))
     if (clash.length > 0) throw new Error(`${clash[0].ref.path} is a newer import for ${backup.period}. Nothing was restored.`)
   }
@@ -301,7 +318,7 @@ async function restore() {
     return
   }
   await inChunks(missing, (batch, doc) => batch.set(db.collection(doc.collection).doc(doc.id), doc.data))
-  await audit(missing.filter((doc) => PARENTS[doc.collection]), 'restore')
+  await audit(missing.filter((doc) => AUDITED[doc.collection]), 'restore')
   console.log(`Restored ${missing.length} document(s).`)
 }
 
