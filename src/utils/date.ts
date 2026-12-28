@@ -28,6 +28,19 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   }).format(date)
 }
 
+/** e.g. "28 Dec 2026, 22:09 WITA". Always WITA, whatever the phone's own time zone is set to. */
+export function formatStampTime(date: Date): string {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Makassar',
+  }).format(date)
+  return `${formatted} WITA`
+}
+
 /** e.g. "2 hours ago", "in 3 days" — for notifications, task due dates. */
 export function formatRelativeTime(value: string | Date | null | undefined): string {
   const date = toDate(value)

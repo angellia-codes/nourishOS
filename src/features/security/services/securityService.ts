@@ -1,5 +1,6 @@
 import { callFunction } from '@/services/api'
-import { queryDocuments, getDocument, subscribeToCollection, where, orderBy } from '@/services/firestore'
+import { queryDocuments, getDocument, subscribeToCollection, where, orderBy, limit } from '@/services/firestore'
+import { fileService } from '@/services/shared'
 import { COLLECTIONS } from '@/constants'
 import type { Checkpoint, PatrolLog } from '@/types'
 import type { Unsubscribe } from '@/services/firestore'
@@ -79,4 +80,20 @@ export function getMyPatrolLogs(guardId: string): Promise<PatrolLog[]> {
     where('guardId', '==', guardId),
     orderBy('createdAt', 'desc'),
   ])
+}
+
+/** Newest patrols at one checkpoint. Readable by PATROL_REVIEW_ROLES only, see firestore.rules `patrolLogs`. */
+export function getRecentPatrolLogs(checkpointId: string): Promise<PatrolLog[]> {
+  return queryDocuments<PatrolLog>(COLLECTIONS.PATROL_LOGS, [
+    where('checkpointId', '==', checkpointId),
+    orderBy('createdAt', 'desc'),
+    limit(5),
+  ])
+}
+
+/** Uploads one stamped photo against a Security record and returns its file id. */
+export async function uploadSecurityPhoto(file: File, resourceType: string, resourceId: string): Promise<string> {
+  const result = await fileService.uploadFile({ file, module: 'security', resourceType, resourceId })
+  // uploadFile is typed as FileMetadata but the callable returns {fileId}.
+  return (result as unknown as { fileId: string }).fileId
 }

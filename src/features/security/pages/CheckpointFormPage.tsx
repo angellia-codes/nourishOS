@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
 import { EmptyState, ErrorMessage, FormSkeleton, LoadError } from '@/components/shared'
 import { useLoadState, useToast } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import { getCurrentPosition } from '@/utils'
+import { outletName } from '@/features/security/securityFormat'
+import { useStampedPhotos } from '@/features/security/useStampedPhotos'
+import { RecordPhotos } from '@/features/security/components/RecordPhotos'
+import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as securityService from '@/features/security/services/securityService'
 
 const LIST_ROUTE = '/security'
@@ -35,6 +39,10 @@ export function CheckpointFormPage() {
   const [longitude, setLongitude] = useState('')
   const [geofenceRadiusMeters, setGeofenceRadiusMeters] = useState('50')
   const [scheduleIntervalMinutes, setScheduleIntervalMinutes] = useState('120')
+
+  const photos = useStampedPhotos()
+  // The outlet's name is burned into each photo, so it can't change under them.
+  const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
 
   const [loading, setLoading] = useState(isEdit)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -109,6 +117,7 @@ export function CheckpointFormPage() {
     radius > 0 &&
     Number.isFinite(interval) &&
     interval > 0 &&
+    photos.stampingSlot === null &&
     !submitting
 
   async function handleSubmit() {
@@ -123,19 +132,31 @@ export function CheckpointFormPage() {
       geofenceRadiusMeters: radius,
       scheduleIntervalMinutes: interval,
     }
+    let savedId: string
     try {
-      if (checkpointId) {
-        await securityService.updateCheckpoint({ ...input, checkpointId })
-        toast.success('Checkpoint updated.')
-      } else {
-        await securityService.createCheckpoint(input)
-        toast.success('Checkpoint created.')
-      }
-      navigate(LIST_ROUTE)
+      savedId = checkpointId
+        ? (await securityService.updateCheckpoint({ ...input, checkpointId })).checkpointId
+        : (await securityService.createCheckpoint(input)).checkpointId
     } catch {
       toast.error('Could not save the checkpoint. Please try again.')
       setSubmitting(false)
+      return
     }
+    // Photos go up after the save, because a new checkpoint has no id until then.
+    try {
+      await photos.uploadAll('checkpoint', savedId)
+    } catch {
+      setSubmitting(false)
+      if (checkpointId) {
+        toast.warning('Checkpoint saved, but a photo did not upload. Save again to retry it.')
+      } else {
+        toast.warning('Checkpoint saved, but its photo did not upload. Please add the photo again here.')
+        navigate(`/security/checkpoints/${savedId}/edit`, { replace: true })
+      }
+      return
+    }
+    toast.success(checkpointId ? 'Checkpoint updated.' : 'Checkpoint created.')
+    navigate(LIST_ROUTE)
   }
 
   async function handleArchive() {
@@ -192,7 +213,7 @@ export function CheckpointFormPage() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="cpOutlet">Outlet *</Label>
-            <Select id="cpOutlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
+            <Select id="cpOutlet" value={outletId} disabled={outletLocked} onChange={(e) => setOutletId(e.target.value)}>
               <option value="">Select an outlet…</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
@@ -200,6 +221,11 @@ export function CheckpointFormPage() {
                 </option>
               ))}
             </Select>
+            {outletLocked && (
+              <p className="text-xs text-muted-foreground">
+                The new photos are stamped with this outlet. Remove them to change it.
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -266,6 +292,28 @@ export function CheckpointFormPage() {
               </p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Location photo</CardTitle>
+          <CardDescription>
+            Shows guards where to stand. Outlet, date and time, your name and position are stamped on it automatically.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {checkpointId && (
+            <RecordPhotos resourceType="checkpoint" resourceId={checkpointId} label="Checkpoint location" canRemove />
+          )}
+          <StampedPhotoField
+            photos={photos}
+            slot="checkpoint"
+            label="Checkpoint location"
+            stampLines={[outletName(outletId)]}
+            disabled={!outletId || submitting}
+          />
+          {!outletId && <p className="text-xs text-muted-foreground">Select an outlet first.</p>}
         </CardContent>
       </Card>
 

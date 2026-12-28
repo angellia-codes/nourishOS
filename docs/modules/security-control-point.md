@@ -37,6 +37,7 @@ Matches `CreateCheckpointInput` exactly — no new fields invented.
 | Location (lat/long) | Map picker | Yes | Pin-drop on map preferred over manual entry; auto-fills from device GPS with manual override for indoor points |
 | Geofence Radius (meters) | Number | Yes | Must be > 0. See §5 for F&B-specific guidance |
 | Patrol Interval (minutes) | Number | Yes | Must be > 0. Drives the overdue-alert scheduler |
+| Location photo | Camera | No | Up to 3 per save, stamped with outlet, WITA time, uploader name and position. Shown to the guard on the patrol screen. Added 2026-12-28 |
 
 ### Suggested UX
 - Map picker over raw lat/long text entry — supervisors registering points are on-site with the app, same as the guard's patrol capture flow; reuse `getCurrentPosition()` already built for `PatrolCapturePage`

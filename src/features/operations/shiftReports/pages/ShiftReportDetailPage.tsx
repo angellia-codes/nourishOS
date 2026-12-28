@@ -3,10 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Circle } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { useLoadState } from '@/hooks'
-import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, StoredPhoto } from '@/components/shared'
 import { checklistItemsFor } from '@/constants'
 import * as shiftReportService from '../shiftReportService'
-import { ChecklistPhoto } from '../components/ChecklistPhoto'
 import {
   REPORT_TYPE_LABELS,
   UNAVAILABLE_CATEGORY_LABELS,
@@ -216,7 +215,7 @@ export function ShiftReportDetailPage() {
                 {detail && detail.photos.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 pl-7">
                     {detail.photos.map((photo, index) => (
-                      <ChecklistPhoto
+                      <StoredPhoto
                         key={photo.fileId}
                         storagePath={photo.storagePath}
                         alt={`${item.label}, photo ${index + 1}`}

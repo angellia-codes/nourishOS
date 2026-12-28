@@ -3,11 +3,13 @@ import { useLang } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill } from '@/components/ui'
-import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
-import { useFirestoreQuery, useLoadState } from '@/hooks'
-import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { where, orderBy } from '@/services/firestore'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
+import { useLoadState, useToast } from '@/hooks'
+import { PERMISSIONS } from '@/constants'
 import { outletName } from '@/features/security/securityFormat'
+import { useStampedPhotos } from '@/features/security/useStampedPhotos'
+import { RecordPhotos } from '@/features/security/components/RecordPhotos'
+import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import { formatDate } from '@/utils'
 import * as aparService from '../fireExtinguisherService'
 import {
@@ -21,7 +23,7 @@ import {
   formatPeriodMonth,
   formatUnitSpec,
 } from '../fireExtinguisherFormat'
-import type { FileMetadata, FireExtinguisher, FireExtinguisherInspection } from '@/types'
+import type { FireExtinguisher, FireExtinguisherInspection } from '@/types'
 
 const LABEL_BY_KEY = new Map(APAR_CHECKLIST_ITEMS.map((item) => [item.key, item]))
 
@@ -35,24 +37,13 @@ export function ExtinguisherDetailPage() {
   const lang = useLang()
   const { extinguisherId } = useParams<{ extinguisherId: string }>()
   const navigate = useNavigate()
+  const toast = useToast()
   const [unit, setUnit] = useState<FireExtinguisher | null | undefined>(undefined)
   const [inspections, setInspections] = useState<FireExtinguisherInspection[]>([])
   const { failure, attempt, fail, retry } = useLoadState()
 
-  // Same generic `files` convention every other module uses — no attachments
-  // array on the unit document.
-  const { data: photos } = useFirestoreQuery<FileMetadata>(
-    COLLECTIONS.FILES,
-    extinguisherId
-      ? [
-          where('resourceType', '==', 'fireExtinguisher'),
-          where('resourceId', '==', extinguisherId),
-          where('fileStatus', '==', 'available'),
-          orderBy('createdAt', 'desc'),
-        ]
-      : [],
-    [extinguisherId],
-  )
+  const photos = useStampedPhotos()
+  const [savingPhotos, setSavingPhotos] = useState(false)
 
   useEffect(() => {
     if (!extinguisherId) return
@@ -81,6 +72,19 @@ export function ExtinguisherDetailPage() {
   }
 
   const unitId = unit.id
+
+  async function handleSavePhotos() {
+    setSavingPhotos(true)
+    try {
+      await photos.uploadAll('fireExtinguisher', unitId)
+      photos.clear()
+      toast.success('Photo saved.')
+    } catch {
+      toast.error('A photo did not upload. Check the connection and save again.')
+    } finally {
+      setSavingPhotos(false)
+    }
+  }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -123,11 +127,30 @@ export function ExtinguisherDetailPage() {
 
       <Card>
         <CardContent className="flex flex-col gap-3 p-4">
-          <h2 className="text-sm font-medium text-foreground">In-situ photo</h2>
+          <h2 className="text-sm font-medium text-foreground">Photo of the extinguisher</h2>
           <p className="text-xs text-muted-foreground">So a guard can find the cylinder without hunting for it.</p>
-          <FileList files={photos} />
-          <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
-            <FileUpload module="security" resourceType="fireExtinguisher" resourceId={unitId} accept="image/*" camera />
+          <PermissionGuard
+            permission={PERMISSIONS.APAR_MANAGE}
+            fallback={<RecordPhotos resourceType="fireExtinguisher" resourceId={unitId} label={unit.assetCode} />}
+          >
+            <RecordPhotos resourceType="fireExtinguisher" resourceId={unitId} label={unit.assetCode} canRemove />
+            <StampedPhotoField
+              photos={photos}
+              slot="extinguisher"
+              label={unit.assetCode}
+              stampLines={[outletName(unit.outletId), unit.assetCode]}
+              disabled={savingPhotos}
+            />
+            {photos.photos.length > 0 && (
+              <Button
+                className="self-start"
+                loading={savingPhotos}
+                disabled={photos.stampingSlot !== null}
+                onClick={() => void handleSavePhotos()}
+              >
+                {photos.photos.length === 1 ? 'Save photo' : 'Save photos'}
+              </Button>
+            )}
           </PermissionGuard>
         </CardContent>
       </Card>
@@ -156,7 +179,7 @@ export function ExtinguisherDetailPage() {
                   {inspection.items.map((item) => (
                     <li key={item.key} className="text-sm">
                       <span className="font-mono text-xs text-muted-foreground">{ITEM_RESULT_SYMBOL[item.result]}</span>{' '}
-                      <span className={item.result === 'fail' ? 'text-status-rejected' : 'text-foreground'}>
+                      <span className={item.result === 'fail' ? 'text-status-rejected-foreground' : 'text-foreground'}>
                         {LABEL_BY_KEY.get(item.key)?.[lang] ?? item.key}
                       </span>
                       {item.note && <span className="text-muted-foreground"> — {item.note}</span>}
@@ -167,6 +190,11 @@ export function ExtinguisherDetailPage() {
                   ))}
                 </ul>
 
+                <RecordPhotos
+                  resourceType="fireExtinguisherInspection"
+                  resourceId={inspection.id}
+                  label={`${formatPeriodMonth(inspection.periodMonth)} inspection`}
+                />
                 {inspection.remarks && <p className="text-sm text-muted-foreground">{inspection.remarks}</p>}
                 {inspection.workOrderId && (
                   <Button
