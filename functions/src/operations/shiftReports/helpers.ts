@@ -138,3 +138,44 @@ export function checklistStatuses(value: unknown, knownIds: Set<string>): Record
   }
   return result
 }
+
+/** Mirrored in src/features/operations/shiftReports/shiftReportFormat.ts. */
+export const MAX_CHECKLIST_PHOTOS = 3
+
+export interface ChecklistDetailInput {
+  notes: string
+  photoFileIds: string[]
+}
+
+/**
+ * §7: optional notes and photo file ids per checklist item. Unknown item ids are
+ * a hard error, as in checklistStatuses. Items with neither a note nor a photo
+ * are dropped. The file ids are only shape-checked here; attachPhotos in the
+ * callable verifies them against the `files` collection.
+ */
+export function checklistDetails(value: unknown, knownIds: Set<string>): Record<string, ChecklistDetailInput> {
+  const raw = (value ?? {}) as Record<string, unknown>
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new AppError('invalid-argument', 'checklistDetails must be an object.')
+  }
+  const result: Record<string, ChecklistDetailInput> = {}
+  for (const [id, entry] of Object.entries(raw)) {
+    if (!knownIds.has(id)) {
+      throw new AppError('invalid-argument', `Unknown checklist item "${id}".`)
+    }
+    const detail = (entry ?? {}) as { notes?: unknown; photoFileIds?: unknown }
+    const notes = text(detail.notes, 500)
+    const photoFileIds = detail.photoFileIds ?? []
+    if (
+      !Array.isArray(photoFileIds) ||
+      !photoFileIds.every((fileId) => typeof fileId === 'string' && /^[A-Za-z0-9_-]+$/.test(fileId))
+    ) {
+      throw new AppError('invalid-argument', 'photoFileIds must be a list of file ids.')
+    }
+    if (photoFileIds.length > MAX_CHECKLIST_PHOTOS) {
+      throw new AppError('invalid-argument', `A checklist item can have at most ${MAX_CHECKLIST_PHOTOS} photos.`)
+    }
+    if (notes || photoFileIds.length > 0) result[id] = { notes, photoFileIds }
+  }
+  return result
+}

@@ -42,6 +42,7 @@ sit there failing to reach an emulator that isn't running.
 | `portal-form-gate.test.mjs` | The F010 save gate against the exact payload `portal/src/pages/FormPage.tsx` posts. |
 | `timestamps.test.mjs` | The WITA (`Asia/Makassar`) date-key helpers. |
 | `training-gate.test.mjs` | The prerequisite gate, department mapping, due-date rule, and seed-data integrity. |
+| `shift-report-details.test.mjs` | The shift report's per-item checklist notes and photo ids: trimming, dropped blanks, the photo cap, and rejected ids. |
 | `welcome-validate.test.mjs` | The welcome-portal submission gate — §11 field rules and the age helper. |
 
 Everything in this tier is pure by construction: each module under test takes

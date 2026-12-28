@@ -1,5 +1,7 @@
 export interface StampOptions {
   lines: string[]
+  /** Longest side of the output in pixels. Larger photos are scaled down before stamping. */
+  maxDimension?: number
 }
 
 /**
@@ -18,8 +20,10 @@ export function stampImage(file: File, options: StampOptions): Promise<Blob> {
       URL.revokeObjectURL(objectUrl)
 
       const canvas = document.createElement('canvas')
-      canvas.width = img.naturalWidth
-      canvas.height = img.naturalHeight
+      const longestSide = Math.max(img.naturalWidth, img.naturalHeight)
+      const scale = options.maxDimension ? Math.min(1, options.maxDimension / longestSide) : 1
+      canvas.width = Math.round(img.naturalWidth * scale)
+      canvas.height = Math.round(img.naturalHeight * scale)
       const ctx = canvas.getContext('2d')
 
       if (!ctx) {
@@ -27,7 +31,7 @@ export function stampImage(file: File, options: StampOptions): Promise<Blob> {
         return
       }
 
-      ctx.drawImage(img, 0, 0)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 
       const fontSize = Math.max(16, Math.round(canvas.width * 0.022))
       const lineHeight = fontSize * 1.4

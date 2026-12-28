@@ -11,6 +11,13 @@
 
 ---
 
+> **App changes, 2026-12-28.** Cashier is recorded under Floor and Steward under
+> Kitchen. Every opening and closing checklist item takes an optional note and up
+> to 3 camera photos, each stamped with the outlet name, date and time (WITA), and
+> the uploader's name and position.
+
+---
+
 # A. OPENING SHIFT REPORT
 
 ## 2. Sales & Promotion

@@ -1,5 +1,6 @@
 import { callFunction } from '@/services/api'
 import { getDocument, subscribeToCollection, where, orderBy } from '@/services/firestore'
+import { fileService } from '@/services/shared'
 import { COLLECTIONS } from '@/constants'
 import type {
   DeptStaffing,
@@ -49,10 +50,23 @@ export interface SubmitShiftReportInput {
   otherNotes?: string
 
   checklistStatuses?: Record<string, boolean>
+  checklistDetails?: Record<string, { notes: string; photoFileIds: string[] }>
 
   priorities?: string[]
   followUpRequired?: string
   picAcknowledgement?: string
+}
+
+/** Uploads one stamped checklist photo and returns its file id, for submitShiftReport to attach. */
+export async function uploadChecklistPhoto(file: File, reportId: string): Promise<string> {
+  const result = await fileService.uploadFile({
+    file,
+    module: 'operations',
+    resourceType: 'shiftReport',
+    resourceId: reportId,
+  })
+  // uploadFile is typed as FileMetadata but the callable returns {fileId}.
+  return (result as unknown as { fileId: string }).fileId
 }
 
 export function submitShiftReport(input: SubmitShiftReportInput): Promise<{ reportId: string }> {

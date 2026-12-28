@@ -6,6 +6,7 @@ import { useLoadState } from '@/hooks'
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { checklistItemsFor } from '@/constants'
 import * as shiftReportService from '../shiftReportService'
+import { ChecklistPhoto } from '../components/ChecklistPhoto'
 import {
   REPORT_TYPE_LABELS,
   UNAVAILABLE_CATEGORY_LABELS,
@@ -25,13 +26,24 @@ function Field({ label, value }: { label: string; value: string }) {
   )
 }
 
-function StaffingLine({ label, value, showMidShift }: { label: string; value: DeptStaffing; showMidShift: boolean }) {
+function StaffingLine({
+  label,
+  value,
+  showMidShift,
+  extra,
+}: {
+  label: string
+  value: DeptStaffing
+  showMidShift: boolean
+  extra?: string
+}) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <span className="text-muted-foreground">
         PIC {value.pic || '—'} &middot; {value.regularStaff} regular &middot; {value.dailyWorker} daily
         {showMidShift && ` · ${value.midShift} mid-shift`}
+        {extra && ` · ${extra}`}
       </span>
     </div>
   )
@@ -137,13 +149,20 @@ export function ShiftReportDetailPage() {
               <Field label="Supervisor IC" value={report.supervisorIc} />
             </>
           )}
-          <StaffingLine label="Floor" value={report.floor} showMidShift={isClosing} />
+          <StaffingLine
+            label="Floor"
+            value={report.floor}
+            showMidShift={isClosing}
+            extra={`Cashier ${report.cashier || '—'}`}
+          />
           <StaffingLine label="Bar" value={report.bar} showMidShift={isClosing} />
-          <StaffingLine label="Kitchen" value={report.kitchen} showMidShift={isClosing} />
-          <p className="text-sm text-muted-foreground">
-            Steward {report.steward} &middot; Cashier {report.cashier || '—'}
-            {report.otherPositions && ` · ${report.otherPositions}`}
-          </p>
+          <StaffingLine
+            label="Kitchen"
+            value={report.kitchen}
+            showMidShift={isClosing}
+            extra={`Steward ${report.steward}`}
+          />
+          <Field label="Other positions" value={report.otherPositions} />
         </CardContent>
       </Card>
 
@@ -182,14 +201,29 @@ export function ShiftReportDetailPage() {
         <CardContent className="flex flex-col gap-1 p-2">
           {checklistItems.map((item) => {
             const done = report.checklistStatuses?.[item.id] === true
+            const detail = report.checklistDetails?.[item.id]
             return (
-              <div key={item.id} className="flex items-center gap-3 p-2 text-sm">
+              <div key={item.id} className="flex flex-col gap-2 p-2 text-sm">
+                <div className="flex items-center gap-3">
                 {done ? (
                   <Check className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
                 <span className={done ? 'text-muted-foreground line-through' : 'text-foreground'}>{item.label}</span>
+                </div>
+                {detail?.notes && <p className="whitespace-pre-wrap pl-7 text-foreground">{detail.notes}</p>}
+                {detail && detail.photos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 pl-7">
+                    {detail.photos.map((photo, index) => (
+                      <ChecklistPhoto
+                        key={photo.fileId}
+                        storagePath={photo.storagePath}
+                        alt={`${item.label}, photo ${index + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )
           })}
