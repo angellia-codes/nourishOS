@@ -193,7 +193,7 @@ function ApprovalDecisionRow({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           {to ? (
-            <Link to={to} className="truncate text-sm font-medium text-foreground hover:underline">
+            <Link to={to} className="block truncate text-sm font-medium text-foreground hover:underline">
               {label}
             </Link>
           ) : (

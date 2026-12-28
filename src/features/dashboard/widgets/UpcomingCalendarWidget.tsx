@@ -49,7 +49,7 @@ export function UpcomingCalendarWidget() {
                 />
                 <p className="truncate text-sm font-medium text-foreground">{event.title}</p>
               </div>
-              <p className="shrink-0 text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {formatEventDay(start)} · {event.allDay ? 'All day' : `${formatEventTime(start)}–${formatEventTime(end)}`}
                 {' · '}
                 {EVENT_TYPE_LABELS[event.eventType]}
