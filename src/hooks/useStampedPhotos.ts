@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ROLE_LABELS } from '@/constants'
-import { useAuth, useToast } from '@/hooks'
-import { uploadSecurityPhoto } from '@/features/security/services/securityService'
-import { formatStampTime, stampImage } from '@/utils'
+import { fileService } from '@/services/shared'
+import { formatStampTime, readPhotoTakenAt, stampImage } from '@/utils'
+import { useAuth } from './useAuth'
+import { useToast } from './useToast'
+
+export type PhotoSource = 'camera' | 'file'
 
 /** A stamped photo held on the device until the record is saved. */
 export interface DraftPhoto {
@@ -13,12 +16,21 @@ export interface DraftPhoto {
   previewUrl: string
 }
 
+/** A chosen file can be older than its upload, so its stamp never presents the upload time as the time taken. */
+async function stampTimeLines(photo: File, source: PhotoSource, now: Date): Promise<string[]> {
+  if (source === 'camera') return [formatStampTime(now)]
+  const takenAt = await readPhotoTakenAt(photo)
+  return takenAt
+    ? [`Taken ${takenAt} (from the photo file)`, `Uploaded ${formatStampTime(now)}`]
+    : [`Uploaded ${formatStampTime(now)} (date taken not recorded)`]
+}
+
 /**
- * Camera photos for one Security page. Each is stamped as it is taken with the
- * caller's lines (outlet first), the WITA time, and the uploader's name and
- * position, then uploaded when the page saves.
+ * Stamped photos for one page, filed under `module`. Each is stamped as it is
+ * added with the caller's lines (outlet first), the WITA time, and the
+ * uploader's name and position, then uploaded when the page saves.
  */
-export function useStampedPhotos() {
+export function useStampedPhotos(module: string) {
   const { profile } = useAuth()
   const toast = useToast()
   const [photos, setPhotos] = useState<DraftPhoto[]>([])
@@ -32,25 +44,29 @@ export function useStampedPhotos() {
     return () => urls.forEach((url) => URL.revokeObjectURL(url))
   }, [])
 
-  async function take(slot: string, photo: File, lines: string[]) {
+  async function take(slot: string, photo: File, lines: string[], source: PhotoSource = 'camera') {
     if (!profile) return
-    const takenAt = new Date()
+    const now = new Date()
     setStampingSlot(slot)
     try {
       const stamped = await stampImage(photo, {
         lines: [
           ...lines,
-          formatStampTime(takenAt),
+          ...(await stampTimeLines(photo, source, now)),
           `${profile.displayName} · ${ROLE_LABELS[profile.roleId] ?? profile.roleId}`,
         ],
         maxDimension: 1600,
       })
-      const file = new File([stamped], `${slot}-${takenAt.getTime()}.jpg`, { type: 'image/jpeg' })
+      const file = new File([stamped], `${slot}-${now.getTime()}.jpg`, { type: 'image/jpeg' })
       const previewUrl = URL.createObjectURL(file)
       previewUrls.current.add(previewUrl)
       setPhotos((prev) => [...prev, { id: crypto.randomUUID(), slot, file, previewUrl }])
     } catch {
-      toast.error('That photo could not be used. Please take it again.')
+      toast.error(
+        source === 'camera'
+          ? 'That photo could not be used. Please take it again.'
+          : `${photo.name} could not be used. Choose a JPG or PNG photo.`,
+      )
     } finally {
       setStampingSlot(null)
     }
@@ -71,7 +87,9 @@ export function useStampedPhotos() {
       photos.map(async (photo) => {
         let fileId = uploaded.current.get(photo.id)
         if (!fileId) {
-          fileId = await uploadSecurityPhoto(photo.file, resourceType, resourceId)
+          const result = await fileService.uploadFile({ file: photo.file, module, resourceType, resourceId })
+          // uploadFile is typed as FileMetadata but the callable returns {fileId}.
+          fileId = (result as unknown as { fileId: string }).fileId
           uploaded.current.set(photo.id, fileId)
         }
         return { slot: photo.slot, fileId }

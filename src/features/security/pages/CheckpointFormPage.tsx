@@ -2,14 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { EmptyState, ErrorMessage, FormSkeleton, LoadError } from '@/components/shared'
-import { useLoadState, useToast } from '@/hooks'
+import { EmptyState, ErrorMessage, FormSkeleton, LoadError, RecordPhotos, StampedPhotoField } from '@/components/shared'
+import { useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import { getCurrentPosition } from '@/utils'
 import { outletName } from '@/features/security/securityFormat'
-import { useStampedPhotos } from '@/features/security/useStampedPhotos'
-import { RecordPhotos } from '@/features/security/components/RecordPhotos'
-import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as securityService from '@/features/security/services/securityService'
 
 const LIST_ROUTE = '/security'
@@ -40,7 +37,7 @@ export function CheckpointFormPage() {
   const [geofenceRadiusMeters, setGeofenceRadiusMeters] = useState('50')
   const [scheduleIntervalMinutes, setScheduleIntervalMinutes] = useState('120')
 
-  const photos = useStampedPhotos()
+  const photos = useStampedPhotos('security')
   // The outlet's name is burned into each photo, so it can't change under them.
   const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
 

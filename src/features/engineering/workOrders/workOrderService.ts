@@ -2,10 +2,12 @@ import { callFunction } from '@/services/api'
 import { getDocument, subscribeToCollection, orderBy, type Unsubscribe } from '@/services/firestore'
 import { COLLECTIONS } from '@/constants'
 import type { Priority } from '@/constants/statuses'
-import type { WorkOrder, WorkOrderStatus } from '@/types'
+import type { WorkOrder, WorkOrderStatus, WorkOrderType } from '@/types'
 
 export interface CreateWorkOrderInput {
+  /** The type's label. The server derives it from `type`; still sent because a server older than `type` requires it. */
   title: string
+  type: WorkOrderType
   description: string
   location: string
   priority: Priority

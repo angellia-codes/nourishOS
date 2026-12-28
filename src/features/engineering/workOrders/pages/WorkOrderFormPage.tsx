@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera, X } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } from '@/components/ui'
-import { useAuth, useToast } from '@/hooks'
+import { StampedPhotoField } from '@/components/shared'
+import { useAuth, useStampedPhotos, useToast } from '@/hooks'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS } from '@/constants/organization'
-import { fileService } from '@/services/shared'
 import * as workOrderService from '../workOrderService'
-import { WORK_ORDER_PRIORITY_LABELS, WORK_ORDER_PHOTO_BEFORE } from '../workOrderFormat'
+import { WORK_ORDER_PHOTO_BEFORE, WORK_ORDER_PRIORITY_LABELS, WORK_ORDER_TYPE_LABELS } from '../workOrderFormat'
 import type { Priority } from '@/constants/statuses'
+import type { WorkOrderType } from '@/types'
 
 const LIST_ROUTE = '/engineering/work-orders'
 
@@ -17,13 +17,16 @@ export function WorkOrderFormPage() {
   const toast = useToast()
   const { profile } = useAuth()
 
-  const [title, setTitle] = useState('')
+  const photos = useStampedPhotos('operations')
+  // The outlet's name is burned into each photo, so it can't change under them.
+  const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
+
+  const [type, setType] = useState<WorkOrderType | ''>('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [outletId, setOutletId] = useState(profile?.outletId ?? '')
   const [departmentId, setDepartmentId] = useState(profile?.departmentId ?? '')
-  const [photos, setPhotos] = useState<File[]>([])
   const [submitting, setSubmitting] = useState(false)
 
   // Departments narrow to the chosen outlet — OUTLETS_DEPARTMENTS.md §2, and
@@ -34,7 +37,12 @@ export function WorkOrderFormPage() {
   }, [outletId])
 
   const canSubmit =
-    title.trim() !== '' && description.trim() !== '' && location.trim() !== '' && outletId !== '' && departmentId !== ''
+    type !== '' &&
+    description.trim() !== '' &&
+    location.trim() !== '' &&
+    outletId !== '' &&
+    departmentId !== '' &&
+    photos.stampingSlot === null
 
   function handleOutletChange(nextOutletId: string) {
     setOutletId(nextOutletId)
@@ -43,46 +51,35 @@ export function WorkOrderFormPage() {
     }
   }
 
-  function addPhotos(fileList: FileList | null) {
-    if (fileList) setPhotos((prev) => [...prev, ...Array.from(fileList)])
-  }
-
   async function handleSubmit() {
     if (!canSubmit) return
     setSubmitting(true)
+    let workOrderId: string
     try {
-      const { workOrderId } = await workOrderService.createWorkOrder({
-        title: title.trim(),
+      ;({ workOrderId } = await workOrderService.createWorkOrder({
+        title: WORK_ORDER_TYPE_LABELS[type],
+        type,
         description: description.trim(),
         location: location.trim(),
         priority,
         outletId,
         departmentId,
-      })
-
-      // Photos upload after the create resolves — a file needs the resourceId
-      // to attach to, the same "create then attach" order Security Patrol and
-      // Lost & Found use.
-      for (const file of photos) {
-        try {
-          await fileService.uploadFile({
-            file,
-            module: 'operations',
-            resourceType: WORK_ORDER_PHOTO_BEFORE,
-            resourceId: workOrderId,
-          })
-        } catch {
-          toast.error(`Work order created, but ${file.name} failed to upload.`)
-        }
-      }
-
-      toast.success('Work order created.')
-      navigate(`${LIST_ROUTE}/${workOrderId}`)
+      }))
     } catch {
       toast.error('Failed to create work order. Please try again.')
-    } finally {
       setSubmitting(false)
+      return
     }
+    // Photos upload after the create resolves, because a file needs the new
+    // id to attach to. The detail page takes photos too, so a failed upload is
+    // redone there.
+    try {
+      await photos.uploadAll(WORK_ORDER_PHOTO_BEFORE, workOrderId)
+      toast.success('Work order created.')
+    } catch {
+      toast.warning('Work order created, but a photo did not upload. Please add it again here.')
+    }
+    navigate(`${LIST_ROUTE}/${workOrderId}`)
   }
 
   return (
@@ -92,8 +89,15 @@ export function WorkOrderFormPage() {
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-title">Title *</Label>
-            <Input id="wo-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Label htmlFor="wo-type">Type *</Label>
+            <Select id="wo-type" value={type} onChange={(e) => setType(e.target.value as WorkOrderType | '')}>
+              <option value="">Select a type…</option>
+              {Object.entries(WORK_ORDER_TYPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wo-description">Description *</Label>
@@ -102,7 +106,12 @@ export function WorkOrderFormPage() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wo-outlet">Outlet *</Label>
-            <Select id="wo-outlet" value={outletId} onChange={(e) => handleOutletChange(e.target.value)}>
+            <Select
+              id="wo-outlet"
+              value={outletId}
+              disabled={outletLocked}
+              onChange={(e) => handleOutletChange(e.target.value)}
+            >
               <option value="">Select an outlet…</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
@@ -110,6 +119,11 @@ export function WorkOrderFormPage() {
                 </option>
               ))}
             </Select>
+            {outletLocked && (
+              <p className="text-xs text-muted-foreground">
+                The photos are stamped with this outlet. Remove them to change it.
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wo-department">Department *</Label>
@@ -130,7 +144,12 @@ export function WorkOrderFormPage() {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wo-location">Location *</Label>
-            <Input id="wo-location" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <Input
+              id="wo-location"
+              value={location}
+              placeholder="e.g. Main kitchen, beside the walk-in chiller"
+              onChange={(e) => setLocation(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wo-priority">Priority</Label>
@@ -143,54 +162,22 @@ export function WorkOrderFormPage() {
             </Select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label>Photos</Label>
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-foreground">Photos</p>
             <p className="text-xs text-muted-foreground">
-              Condition on arrival. Uploaded once the work order is created.
+              {outletId
+                ? 'Condition on arrival. Outlet, date and time, your name and position are stamped on each photo.'
+                : 'Select an outlet first.'}
             </p>
-            <div className="flex gap-2">
-              <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:border-primary/50">
-                Choose files
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => addPhotos(e.target.files)}
-                />
-              </label>
-              {/* `capture` opens the camera on mobile; desktop ignores it and shows the picker. */}
-              <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:border-primary/50">
-                <Camera className="h-4 w-4" aria-hidden="true" />
-                Take a photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => addPhotos(e.target.files)}
-                />
-              </label>
-            </div>
-            {photos.length > 0 && (
-              <ul className="flex flex-col gap-1">
-                {photos.map((file, index) => (
-                  <li
-                    key={`${file.name}-${index}`}
-                    className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm"
-                  >
-                    <span className="flex-1 truncate">{file.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${file.name}`}
-                      onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== index))}
-                    >
-                      <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <StampedPhotoField
+              photos={photos}
+              slot={WORK_ORDER_PHOTO_BEFORE}
+              label="Condition on arrival"
+              stampLines={[OUTLETS.find((outlet) => outlet.id === outletId)?.name ?? outletId]}
+              max={5}
+              allowFiles
+              disabled={!outletId || submitting}
+            />
           </div>
 
           <div className="flex justify-end gap-2">

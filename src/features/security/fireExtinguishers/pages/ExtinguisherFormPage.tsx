@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, CardContent, Input, Label, Select, Textarea } from '@/components/ui'
-import { FormSkeleton, LoadError, PermissionGuard } from '@/components/shared'
+import { FormSkeleton, LoadError, PermissionGuard, RecordPhotos, StampedPhotoField } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
-import { useAuth, useLoadState, useToast } from '@/hooks'
+import { useAuth, useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
-import { useStampedPhotos } from '@/features/security/useStampedPhotos'
-import { RecordPhotos } from '@/features/security/components/RecordPhotos'
-import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import * as aparService from '../fireExtinguisherService'
 import { EXTINGUISHER_TYPE_LABELS } from '../fireExtinguisherFormat'
 import type { ExtinguisherType } from '@/types'
@@ -30,7 +27,7 @@ export function ExtinguisherFormPage() {
   const toast = useToast()
   const { profile } = useAuth()
 
-  const photos = useStampedPhotos()
+  const photos = useStampedPhotos('security')
   // The outlet's name is burned into each photo, so it can't change under them.
   const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
 

@@ -500,7 +500,9 @@ Structure identical to openingChecklists.
 
 ```typescript
 {
-  title: "",
+  title: "", // the type's label, or free text when type is null
+
+  type: "electrical", // civil | electrical | kitchenEquipment | ac | plumbing | null
 
   description: "",
 

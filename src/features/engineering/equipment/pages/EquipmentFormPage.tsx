@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, CardContent, Input, Label, Select, Textarea } from '@/components/ui'
-import { FormSkeleton, LoadError } from '@/components/shared'
+import { FormSkeleton, LoadError, RecordPhotos, StampedPhotoField } from '@/components/shared'
 import {
   DEPARTMENTS,
   EQUIPMENT_CATEGORIES,
@@ -13,7 +13,7 @@ import {
   OUTLET_AREAS,
   OUTLET_DEPARTMENTS,
 } from '@/constants'
-import { useAuth, useLoadState, useToast } from '@/hooks'
+import { useAuth, useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import * as equipmentService from '../equipmentService'
 import type { EquipmentCategory, EquipmentCriticality } from '@/types'
 
@@ -33,6 +33,10 @@ export function EquipmentFormPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
+
+  const photos = useStampedPhotos('operations')
+  // The outlet's name is burned into each photo, so it can't change under them.
+  const outletLocked = photos.photos.length > 0 || photos.stampingSlot !== null
 
   const [loading, setLoading] = useState(isEdit)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -96,7 +100,7 @@ export function EquipmentFormPage() {
     return DEPARTMENTS.filter((department) => allowed.includes(department.id))
   }, [outletId])
 
-  const canSubmit = outletId !== '' && name.trim() !== '' && area !== ''
+  const canSubmit = outletId !== '' && name.trim() !== '' && area !== '' && photos.stampingSlot === null
 
   function handleOutletChange(nextOutletId: string) {
     setOutletId(nextOutletId)
@@ -124,21 +128,28 @@ export function EquipmentFormPage() {
       serviceVendorName: serviceVendorName.trim() || undefined,
       notes: notes.trim() || undefined,
     }
+    let saved: { equipmentId: string; assetCode: string }
     try {
       if (equipmentId) {
         await equipmentService.updateEquipment({ ...payload, equipmentId })
-        toast.success(`${assetCode} updated.`)
-        navigate(`${LIST_ROUTE}/${equipmentId}`)
+        saved = { equipmentId, assetCode }
       } else {
-        const result = await equipmentService.createEquipment(payload)
-        toast.success(`Registered ${result.assetCode}.`)
-        navigate(`${LIST_ROUTE}/${result.equipmentId}`)
+        saved = await equipmentService.createEquipment(payload)
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save this asset. Please try again.')
-    } finally {
       setSubmitting(false)
+      return
     }
+    // Photos go up after the save, because a new asset has no id until then. The
+    // detail page takes photos too, so a failed upload is redone there.
+    try {
+      await photos.uploadAll('equipment', saved.equipmentId)
+      toast.success(equipmentId ? `${saved.assetCode} updated.` : `Registered ${saved.assetCode}.`)
+    } catch {
+      toast.warning(`${saved.assetCode} is saved, but a photo did not upload. Please add it again here.`)
+    }
+    navigate(`${LIST_ROUTE}/${saved.equipmentId}`)
   }
 
   if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-lg" />
@@ -158,7 +169,7 @@ export function EquipmentFormPage() {
               id="equipment-outlet"
               value={outletId}
               // Immutable here — transferEquipmentOutlet is the dedicated flow (§5.4).
-              disabled={isEdit}
+              disabled={isEdit || outletLocked}
               onChange={(event) => handleOutletChange(event.target.value)}
             >
               <option value="">Select an outlet…</option>
@@ -168,6 +179,11 @@ export function EquipmentFormPage() {
                 </option>
               ))}
             </Select>
+            {!isEdit && outletLocked && (
+              <p className="text-xs text-muted-foreground">
+                The photos are stamped with this outlet. Remove them to change it.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -287,6 +303,29 @@ export function EquipmentFormPage() {
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="equipment-notes">Notes</Label>
             <Textarea id="equipment-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-foreground">Photos of the asset</p>
+            <p className="text-xs text-muted-foreground">
+              {outletId
+                ? 'Outlet, date and time, your name and position are stamped on each photo.'
+                : 'Select an outlet first.'}
+            </p>
+            {equipmentId && (
+              <RecordPhotos resourceType="equipment" resourceId={equipmentId} label={assetCode} canRemove />
+            )}
+            <StampedPhotoField
+              photos={photos}
+              slot="equipment"
+              label="Asset"
+              stampLines={[
+                OUTLETS.find((outlet) => outlet.id === outletId)?.name ?? outletId,
+                ...(assetCode ? [assetCode] : []),
+              ]}
+              allowFiles
+              disabled={!outletId || submitting}
+            />
           </div>
 
           <div className="flex gap-2">

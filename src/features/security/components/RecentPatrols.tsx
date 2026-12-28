@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, ShieldCheck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
+import { RecordPhotos } from '@/components/shared'
 import { formatStampTime } from '@/utils'
 import type { PatrolLog } from '@/types'
 import * as securityService from '../services/securityService'
-import { RecordPhotos } from './RecordPhotos'
 
 /** The last five patrols at a checkpoint with their stamped photos. */
 export function RecentPatrols({ checkpointId }: { checkpointId: string }) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRightLeft, Check, Pencil, Wrench, X } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Label, Select, StatusPill, Textarea } from '@/components/ui'
-import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard, RecordPhotoEditor, RecordPhotos } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, OUTLET_AREAS, PERMISSIONS } from '@/constants'
 import { toLoadFailure, useAuth, useFirestoreDoc, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
@@ -185,6 +185,8 @@ export function EquipmentDetailPage() {
     return <EmptyState title="Equipment not found" description="This asset may have been removed." />
   }
 
+  const outletName = OUTLETS.find((o) => o.id === equipment.outletId)?.name ?? equipment.outletId
+  const savedPhotos = <RecordPhotos resourceType="equipment" resourceId={equipment.id} label={equipment.assetCode} />
   const isDecommissioned = equipment.status === 'decommissioned'
   const hasPendingDecommission = Boolean(equipment.decommissionApprovalRequestId) && !isDecommissioned
 
@@ -223,7 +225,7 @@ export function EquipmentDetailPage() {
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
           <Field label="Category" value={formatCategorySpec(equipment)} />
-          <Field label="Outlet" value={OUTLETS.find((o) => o.id === equipment.outletId)?.name ?? equipment.outletId} />
+          <Field label="Outlet" value={outletName} />
           <Field label="Area" value={equipment.area} />
           <Field label="Location detail" value={equipment.locationDetail ?? '—'} />
           <Field label="Department" value={DEPARTMENTS.find((d) => d.id === equipment.departmentId)?.name ?? '—'} />
@@ -236,6 +238,27 @@ export function EquipmentDetailPage() {
             <div className="col-span-2">
               <Field label="Notes" value={equipment.notes} />
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Photos</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isDecommissioned ? (
+            savedPhotos
+          ) : (
+            <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE} fallback={savedPhotos}>
+              <RecordPhotoEditor
+                module="operations"
+                resourceType="equipment"
+                resourceId={equipment.id}
+                label={equipment.assetCode}
+                stampLines={[outletName, equipment.assetCode]}
+              />
+            </PermissionGuard>
           )}
         </CardContent>
       </Card>

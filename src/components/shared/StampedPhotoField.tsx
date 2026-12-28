@@ -1,7 +1,7 @@
 import { useRef } from 'react'
-import { Camera, X } from 'lucide-react'
+import { Camera, ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui'
-import type { StampedPhotos } from '../useStampedPhotos'
+import { useToast, type StampedPhotos } from '@/hooks'
 
 interface StampedPhotoFieldProps {
   photos: StampedPhotos
@@ -11,14 +11,27 @@ interface StampedPhotoFieldProps {
   /** First lines of the stamp, outlet first. Time, uploader and position are added after them. */
   stampLines: string[]
   max?: number
+  /** Also offers existing photo files. Off where the photo must be taken on the spot. */
+  allowFiles?: boolean
   /** Something the stamp needs isn't known yet, or the page is saving. */
   disabled?: boolean
 }
 
+/** Desktop browsers ignore `capture` and open the file picker, so what they return is a file, not a fresh shot. */
+const OPENS_CAMERA = 'capture' in HTMLInputElement.prototype
+
 /** Camera button plus previews of the stamped photos not yet uploaded. */
-export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, disabled }: StampedPhotoFieldProps) {
+export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, allowFiles, disabled }: StampedPhotoFieldProps) {
+  const toast = useToast()
   const cameraRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const taken = photos.photos.filter((photo) => photo.slot === slot)
+
+  async function addFiles(files: File[]) {
+    const room = max - taken.length
+    if (files.length > room) toast.warning(`Only ${room} more ${room === 1 ? 'photo fits' : 'photos fit'} here.`)
+    for (const file of files.slice(0, room)) await photos.take(slot, file, stampLines, 'file')
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -54,18 +67,31 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, di
       )}
 
       {taken.length < max && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="self-start"
-          disabled={disabled || photos.stampingSlot !== null}
-          loading={photos.stampingSlot === slot}
-          aria-label={`Take photo: ${label}`}
-          onClick={() => cameraRef.current?.click()}
-        >
-          <Camera className="h-4 w-4" aria-hidden="true" />
-          {taken.length === 0 ? 'Take photo' : 'Add another photo'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={disabled || photos.stampingSlot !== null}
+            loading={photos.stampingSlot === slot}
+            aria-label={`Take photo: ${label}`}
+            onClick={() => cameraRef.current?.click()}
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            {taken.length === 0 ? 'Take photo' : 'Add another photo'}
+          </Button>
+          {allowFiles && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled || photos.stampingSlot !== null}
+              aria-label={`Choose files: ${label}`}
+              onClick={() => fileRef.current?.click()}
+            >
+              <ImagePlus className="h-4 w-4" aria-hidden="true" />
+              Choose files
+            </Button>
+          )}
+        </div>
       )}
       <input
         ref={cameraRef}
@@ -77,9 +103,23 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, di
           const file = e.target.files?.[0]
           // Cleared so retaking after a remove fires change even for the same file name.
           e.target.value = ''
-          if (file) void photos.take(slot, file, stampLines)
+          if (file) void photos.take(slot, file, stampLines, allowFiles && !OPENS_CAMERA ? 'file' : 'camera')
         }}
       />
+      {allowFiles && (
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? [])
+            e.target.value = ''
+            void addFiles(files)
+          }}
+        />
+      )}
     </div>
   )
 }

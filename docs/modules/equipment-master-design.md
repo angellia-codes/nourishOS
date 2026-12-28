@@ -148,6 +148,8 @@ interface Equipment extends BaseDocument {
 
 CSV cannot carry binaries. Import populates every field except `photoFileId`; photos are attached individually via the detail screen afterward.
 
+**As shipped (2026-12-28):** an asset can hold several photos, so they are `files` documents with `resourceType: 'equipment'` and the asset's id, not `photoFileId`, which stays unused.
+
 If a photo per asset is required at go-live, that is a manual pass over the full registry and must be planned as an operations task with its own timeline.
 
 ### 3.5 Asset code format

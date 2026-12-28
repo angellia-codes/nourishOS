@@ -1,7 +1,7 @@
 import { Inbox, UserCheck, Wrench, CheckCheck, Lock, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
 import type { Priority } from '@/constants/statuses'
-import type { WorkOrderStatus } from '@/types'
+import type { WorkOrderStatus, WorkOrderType } from '@/types'
 
 /**
  * Photos are plain `files` documents; the resourceType separates the
@@ -35,6 +35,15 @@ export const WORK_ORDER_STATUS_ICON: Record<WorkOrderStatus, LucideIcon> = {
   inProgress: Wrench,
   completed: CheckCheck,
   closed: Lock,
+}
+
+/** Mirrors functions/src/operations/workOrders/helpers.ts. */
+export const WORK_ORDER_TYPE_LABELS: Record<WorkOrderType, string> = {
+  civil: 'Civil',
+  electrical: 'Electrical',
+  kitchenEquipment: 'Kitchen Equipment',
+  ac: 'AC',
+  plumbing: 'Plumbing',
 }
 
 export const WORK_ORDER_PRIORITY_LABELS: Record<Priority, string> = {

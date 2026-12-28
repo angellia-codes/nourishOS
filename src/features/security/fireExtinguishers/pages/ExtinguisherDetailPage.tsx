@@ -3,13 +3,10 @@ import { useLang } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill } from '@/components/ui'
-import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
-import { useLoadState, useToast } from '@/hooks'
+import { DetailSkeleton, EmptyState, LoadError, PermissionGuard, RecordPhotos, StampedPhotoField } from '@/components/shared'
+import { useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { PERMISSIONS } from '@/constants'
 import { outletName } from '@/features/security/securityFormat'
-import { useStampedPhotos } from '@/features/security/useStampedPhotos'
-import { RecordPhotos } from '@/features/security/components/RecordPhotos'
-import { StampedPhotoField } from '@/features/security/components/StampedPhotoField'
 import { formatDate } from '@/utils'
 import * as aparService from '../fireExtinguisherService'
 import {
@@ -42,7 +39,7 @@ export function ExtinguisherDetailPage() {
   const [inspections, setInspections] = useState<FireExtinguisherInspection[]>([])
   const { failure, attempt, fail, retry } = useLoadState()
 
-  const photos = useStampedPhotos()
+  const photos = useStampedPhotos('security')
   const [savingPhotos, setSavingPhotos] = useState(false)
 
   useEffect(() => {
