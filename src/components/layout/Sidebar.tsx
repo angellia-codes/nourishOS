@@ -15,11 +15,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   X,
 } from 'lucide-react'
+import { AccountActions } from './AccountActions'
+import { promptInstall } from '@/lib/pwa'
 import { cn } from '@/lib/utils'
 import { ROUTES, HR_REPORT_ROLES } from '@/constants'
-import { useUIStore } from '@/store'
+import { usePwaStore, useUIStore } from '@/store'
 import { useAuth } from '@/hooks'
 import { NAV, S } from '@/constants/strings'
 import { t, useLang, type Pair } from '@/lib/i18n'
@@ -162,6 +165,7 @@ export function Sidebar() {
   const { profile } = useAuth()
   const [openKeys, setOpenKeys] = useState<string[]>([])
   const lang = useLang()
+  const canInstall = usePwaStore((s) => s.installPrompt !== null)
 
   const navItems = NAV_ITEMS.map((item) => ({
     ...item,
@@ -316,6 +320,23 @@ export function Sidebar() {
           )
         })}
       </nav>
+
+      {canInstall && (
+        <button
+          type="button"
+          onClick={() => void promptInstall()}
+          className="flex items-center gap-3 border-t border-border px-6 py-3 text-sm font-medium text-primary transition-colors duration-150 hover:bg-sunken"
+          title={collapsed ? t(S.installApp, lang) : undefined}
+          aria-label={t(S.installApp, lang)}
+        >
+          <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {!collapsed && <span>{t(S.installApp, lang)}</span>}
+        </button>
+      )}
+
+      <div className="flex items-center gap-2 border-t border-border px-3 py-2 sm:hidden">
+        <AccountActions />
+      </div>
 
       <button
         type="button"

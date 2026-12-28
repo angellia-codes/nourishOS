@@ -389,7 +389,7 @@ No new stack — this module runs on the NourishOS platform already in developme
 | Authentication | Firebase Authentication — Google Sign-In | Existing |
 | Authorization | Custom RBAC (role \+ department \+ outlet) | Existing |
 | File Storage | Firebase Cloud Storage via File Storage Service | Existing |
-| Hosting | Cloudflare Pages \+ PWA packaging | Hosting live on Cloudflare Pages; PWA planned — no vite-plugin-pwa, plain Vite SPA today |
+| Hosting | Cloudflare Pages \+ PWA packaging | Live on Cloudflare Pages; installable PWA since 2026-12-28 (app shell offline, data online only) |
 | Calendar | Google Calendar API | NEW — Calendar Service (this PRD) |
 | WhatsApp | Fonnte API | NEW — channel adapter behind Notification Engine (this PRD) |
 
@@ -1229,7 +1229,7 @@ Goal: replace the current spreadsheet-based task calendar with a structured modu
 | :---- | :---- | :---- | :---- |
 | Low user adoption due to resistance to change | Medium | High | Phased rollout, user training, outlet champions, continuous feedback during rollout. |
 | Incomplete or inaccurate master-data migration | Medium | High | Validate before migration, trial migrations, backups, reconciliation before go-live. |
-| Internet connectivity issues at outlets | Medium | High | Planned PWA offline caching for critical data with auto-sync on reconnect (PWA packaging not yet built — see CLAUDE.md). |
+| Internet connectivity issues at outlets | Medium | High | The PWA opens offline and reports failed reads (2026-12-28). Offline data and queued writes with auto-sync are still planned. |
 | Firebase service outage or degraded performance | Low | Critical | Monitor Firebase status, retry mechanisms, graceful error handling, daily Firestore backups. |
 | Unauthorized access or RBAC misconfiguration | Medium | Critical | RBAC enforced in Cloud Functions, regular permission audits, least-privilege, security review before deploy. |
 | Sensitive employee or financial data exposure | Low | Critical | Encrypt in transit, Firestore Security Rules, audit logging, role-restricted access, periodic security assessment. |
@@ -1274,7 +1274,7 @@ Goal: replace the current spreadsheet-based task calendar with a structured modu
 | OJT | On-the-Job Training — intern/trainee employment status. |
 | FT / FL | Full Time / Freelance — permanent vs. project-based employment. |
 | RBAC | Role-Based Access Control — the platform-wide permission system per role, module, and action. |
-| PWA | Progressive Web App — the planned NourishOS deployment model (installable, offline-capable web app); not yet built, plain Vite SPA today. |
+| PWA | Progressive Web App — the NourishOS deployment model: an installable web app that opens offline. Data and saving still need a connection. |
 | Fonnte | WhatsApp API provider used for all automated message dispatch. |
 | Carry Forward | Automatic system action that brings unresolved daily-update tasks to the next day. |
 | Escalation | Automatic notification triggered when a task exceeds an age threshold. |

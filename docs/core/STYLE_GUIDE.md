@@ -131,7 +131,7 @@ Token layer (CSS variables, shadcn HSL format) lives in [docs/2026-08-11-nourish
 | Dense tables (HQ) | **Archivo Narrow** | Same family, ~18% more columns per row on desktop finance/inventory grids. |
 | IDs, codes, timestamps, audit log | **IBM Plex Mono** | `PR-2026-0142`, `outletId`, patrol checkpoint codes — monospace makes transposition errors visible. |
 
-Two families maximum. Self-host via `@fontsource-variable/archivo` and `@fontsource/ibm-plex-mono`, not the Google Fonts CDN — removes a DNS round-trip on mobile networks, and the PWA service worker (once built) needs fonts cached regardless.
+Two families maximum. Self-host via `@fontsource-variable/archivo` and `@fontsource/ibm-plex-mono`, not the Google Fonts CDN — removes a DNS round-trip on mobile networks, and the PWA service worker caches them with the app.
 
 ```css
 body { font-family: 'Archivo Variable', system-ui, sans-serif; }
@@ -242,6 +242,8 @@ All writes route through Cloud Functions — no free Firestore offline persisten
 - Queued-writes indicator: persistent thin `QueueBanner` when queue is non-empty.
 - Optimistic row state with a "Queued" chip.
 - Explicit retry and discard actions on the queue.
+
+Not built yet. Until it is, `ConnectionBanner` tells users that changes can't be saved while offline.
 
 This must land before/with Task Engine UI — retrofitting means touching every submit button in the system.
 

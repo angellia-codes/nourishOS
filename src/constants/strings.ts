@@ -18,6 +18,16 @@ export const S = {
   toDark: { en: 'Switch to dark mode', id: 'Ganti ke mode gelap' },
   toOtherLang: { en: 'Switch to Bahasa Indonesia', id: 'Ganti ke English' },
   signOut: { en: 'Sign out', id: 'Keluar' },
+  installApp: { en: 'Install app', id: 'Pasang aplikasi' },
+  offline: {
+    en: "You're offline. Changes can't be saved until you reconnect.",
+    id: 'Anda sedang offline. Perubahan tidak dapat disimpan sampai terhubung kembali.',
+  },
+  updateReady: {
+    en: 'A new version of NourishOS is ready. Save your work first.',
+    id: 'Versi baru NourishOS sudah siap. Simpan pekerjaan Anda dulu.',
+  },
+  updateNow: { en: 'Update', id: 'Perbarui' },
 } satisfies Record<string, Pair>
 
 /** Sidebar labels, keyed by route. */

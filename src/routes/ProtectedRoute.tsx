@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks'
 import { ROUTES } from '@/constants'
+import { LoadError } from '@/components/shared'
 import { Spinner } from '@/components/ui'
 
 /**
@@ -10,7 +11,7 @@ import { Spinner } from '@/components/ui'
  * handles what happens once that's known.
  */
 export function ProtectedRoute() {
-  const { status, profile, loading, error, isAuthenticated } = useAuth()
+  const { status, profile, profileFailed, loading, error, isAuthenticated } = useAuth()
   const location = useLocation()
 
   if (status === 'unauthenticated') {
@@ -23,6 +24,17 @@ export function ProtectedRoute() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Spinner />
+      </div>
+    )
+  }
+
+  // The profile couldn't be read, so we don't know whether there is one. An
+  // installed app opened offline lands here; it must not send an existing
+  // employee to registration.
+  if (!profile && profileFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <LoadError failure="failed" onRetry={() => window.location.reload()} className="max-w-sm" />
       </div>
     )
   }

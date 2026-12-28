@@ -25,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setFirebaseUser = useAuthStore((s) => s.setFirebaseUser)
   const setProfile = useAuthStore((s) => s.setProfile)
   const setProfileLoading = useAuthStore((s) => s.setProfileLoading)
+  const setProfileFailed = useAuthStore((s) => s.setProfileFailed)
   const setPermissions = useAuthStore((s) => s.setPermissions)
   const setStatus = useAuthStore((s) => s.setStatus)
   const setError = useAuthStore((s) => s.setError)
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setProfileLoading(true)
+    setProfileFailed(false)
     setError(null)
 
     const unsubscribe = subscribeToDocument<UserProfile>(
@@ -64,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUser.uid,
       async (profile) => {
         setProfile(profile)
+        setProfileFailed(false)
         setProfileLoading(false)
 
         if (!profile) {
@@ -96,13 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       () => {
+        // Offline, the listener stays open and the callback above clears this.
+        setProfileFailed(true)
         setProfileLoading(false)
         setError('Unable to connect. Please try again.')
       },
     )
 
     return unsubscribe
-  }, [firebaseUser, setProfile, setProfileLoading, setPermissions, setError])
+  }, [firebaseUser, setProfile, setProfileLoading, setProfileFailed, setPermissions, setError])
 
   // AUTHENTICATION.md §20: avoid a full-screen spinner except during initial authentication.
   if (status === 'loading') {

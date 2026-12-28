@@ -7,6 +7,7 @@ export function useAuth() {
   const user = useAuthStore((s) => s.firebaseUser)
   const profile = useAuthStore((s) => s.profile)
   const profileLoading = useAuthStore((s) => s.profileLoading)
+  const profileFailed = useAuthStore((s) => s.profileFailed)
   const permissions = useAuthStore((s) => s.permissions)
   const status = useAuthStore((s) => s.status)
   const error = useAuthStore((s) => s.error)
@@ -24,6 +25,7 @@ export function useAuth() {
   return {
     user,
     profile,
+    profileFailed,
     permissions,
     status,
     /** True while either the Firebase session check or the Firestore profile fetch is still in flight. */

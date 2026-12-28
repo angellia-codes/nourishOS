@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/services/firebase'
 import { normalizeTimestamps } from './normalize'
+import { offlineError } from './offline'
 
 function mapSnap<T>(snap: DocumentSnapshot): T {
   return { id: snap.id, ...(normalizeTimestamps(snap.data()) as Record<string, unknown>) } as T
@@ -37,7 +38,9 @@ function deferUnsubscribe(unsubscribe: Unsubscribe): Unsubscribe {
 /**
  * Subscribes to a single document. Calls onChange(null) if the document
  * doesn't exist (e.g. deleted, or never created) rather than treating that
- * as onError — a missing doc is valid application state.
+ * as onError — a missing doc is valid application state. Offline is the
+ * exception, see offline.ts; the listener stays open and calls onChange once
+ * the connection is back.
  */
 export function subscribeToDocument<T>(
   collectionName: string,
@@ -48,7 +51,10 @@ export function subscribeToDocument<T>(
   return deferUnsubscribe(
     onSnapshot(
       doc(db, collectionName, id),
-      (snap) => onChange(snap.exists() ? mapSnap<T>(snap) : null),
+      (snap) => {
+        if (onError && !snap.exists() && snap.metadata.fromCache) onError(offlineError())
+        else onChange(snap.exists() ? mapSnap<T>(snap) : null)
+      },
       (error) => onError?.(error),
     ),
   )
@@ -63,7 +69,10 @@ export function subscribeToCollection<T>(
   return deferUnsubscribe(
     onSnapshot(
       query(collection(db, collectionName), ...constraints),
-      (snap) => onChange(snap.docs.map((d) => mapSnap<T>(d))),
+      (snap) => {
+        if (onError && snap.empty && snap.metadata.fromCache) onError(offlineError())
+        else onChange(snap.docs.map((d) => mapSnap<T>(d)))
+      },
       (error) => onError?.(error),
     ),
   )

@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/services/firebase'
 import { normalizeTimestamps } from './normalize'
+import { offlineError } from './offline'
 
 /**
  * Firestore READ layer.
@@ -42,5 +43,6 @@ export async function queryDocuments<T>(
   constraints: QueryConstraint[] = [],
 ): Promise<T[]> {
   const snap = await getDocs(query(collection(db, collectionName), ...constraints))
+  if (snap.empty && snap.metadata.fromCache) throw offlineError()
   return snap.docs.map((d) => mapSnap<T>(d))
 }

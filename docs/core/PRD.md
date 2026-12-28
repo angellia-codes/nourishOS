@@ -315,7 +315,7 @@ The Nourish Operational System (NOS) will be built using a fully serverless arch
 ### Frontend
 
 - React
-- Progressive Web App (PWA) — planned
+- Progressive Web App (PWA) — installable; offline data and writes planned
 - Responsive Design
 - Component-Based Architecture
 
