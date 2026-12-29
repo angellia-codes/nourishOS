@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BookPage, Spread } from '../bibleBook'
 import { safeSet, STORAGE } from '../strings'
+
+/** What the book machinery needs of a page; each reader adds its own fields. */
+export interface BookLeaf {
+  key: string
+  type: string
+  /** 0 on boards, which carry no page number. */
+  number: number
+}
+
+export type LeafSpread<P extends BookLeaf> = [P | null, P | null]
 
 export type Layout = 'spread' | 'single'
 
@@ -25,26 +34,30 @@ const MAX_RIFFLE = 6
  * between spread and single layouts (a resize, a rotated phone) keeps the
  * reader on the same page.
  */
-export function useBookNavigation(opts: {
-  pages: BookPage[]
-  spreads: Spread[]
+export function useBookNavigation<P extends BookLeaf>(opts: {
+  pages: P[]
+  spreads: LeafSpread<P>[]
   layout: Layout
   initialKey: string
   reducedMotion: boolean
+  /** Where a key that isn't in the book lands. */
+  fallbackKey?: string
+  /** Where the last page read is remembered; null to not remember it. */
+  storageKey?: string | null
 }) {
-  const { pages, spreads, layout, reducedMotion } = opts
+  const { pages, spreads, layout, reducedMotion, fallbackKey = 'title', storageKey = STORAGE.lastPageKey } = opts
   const [currentKey, setCurrentKey] = useState(() =>
-    pages.some((p) => p.key === opts.initialKey) ? opts.initialKey : 'title',
+    pages.some((p) => p.key === opts.initialKey) ? opts.initialKey : fallbackKey,
   )
   const [flip, setFlip] = useState<Flip | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const timer = useRef<number>()
   const focusAfterTurn = useRef(false)
 
-  // A key that vanished (menu-only access arrived, say) falls back to the title page.
+  // A key that vanished (menu-only access arrived, say) falls back to the title page, or the reader's own fallback.
   useEffect(() => {
-    if (!pages.some((p) => p.key === currentKey)) setCurrentKey('title')
-  }, [pages, currentKey])
+    if (!pages.some((p) => p.key === currentKey)) setCurrentKey(fallbackKey)
+  }, [pages, currentKey, fallbackKey])
 
   const positionOf = useCallback(
     (key: string) =>
@@ -57,11 +70,11 @@ export function useBookNavigation(opts: {
   const count = layout === 'spread' ? spreads.length : pages.length
 
   useEffect(() => {
-    safeSet(STORAGE.lastPageKey, currentKey)
+    if (storageKey) safeSet(storageKey, currentKey)
     const visible = layout === 'spread' ? (spreads[position] ?? []).filter(Boolean) : [pages[position]]
     const numbers = visible.map((p) => p?.number).filter(Boolean)
     setAnnouncement(numbers.join('–'))
-  }, [currentKey, layout, pages, position, spreads])
+  }, [currentKey, layout, pages, position, spreads, storageKey])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
@@ -96,7 +109,7 @@ export function useBookNavigation(opts: {
       if (target < 0 || target >= count) return
       const key =
         layout === 'spread'
-          ? (spreads[target].find((p) => p !== null) as BookPage).key
+          ? (spreads[target].find((p) => p !== null) as P).key
           : pages[target].key
       goTo(key)
     },

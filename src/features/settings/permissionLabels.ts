@@ -42,6 +42,7 @@ export const MODULE_LABELS: Record<string, string> = txMap({
   attendance: 'Attendance',
   welcome: 'Welcome',
   bible: 'Bible',
+  dailyImprovement: '1% Better Every Day',
 })
 
 export const ACTION_LABELS: Record<string, string> = txMap({

@@ -314,6 +314,9 @@ before(async () => {
     seed('bibleMenuCategories/all-day-breakfast', { owner: 'kitchen', label: 'All Day Breakfast' }),
     seed('bibleContent/grooming-foh', { kind: 'grooming', scope: 'frontOfHouse' }),
 
+    // --- 1% Better Every Day -----------------------------------------------
+    seed('dailyImprovements/2027-01-01', { date: '2027-01-01', isArchived: false }),
+
     // --- Own-record collections -------------------------------------------
     seed('notifications/for-staff', { recipientUid: 'uid-staff', title: 'x' }),
     seed('communicationSettings/uid-staff', { whatsappEnabled: true }),
@@ -351,6 +354,7 @@ describe('every collection is write-denied (ARCHITECTURE.md — clients read, ac
     'bibleMenuItems/KIT-001',
     'bibleMenuCategories/all-day-breakfast',
     'bibleContent/grooming-foh',
+    'dailyImprovements/2027-01-01',
     'notifications/for-staff',
     'communicationSettings/uid-staff',
   ]
@@ -692,6 +696,15 @@ describe('equipment — outlet-scoped for everyone but the elevated set (§6.2 D
     // pinning because every other HR-sensitive collection reads the other way.
     await assertDenied(HR, 'equipment/at-uluwatu')
     await assertDenied(HR, 'equipment/at-ungasan')
+  })
+})
+
+describe('1% Better Every Day — open to every signed-in user (one-percent-better.md §3)', () => {
+  test('staff open a post and list the newest one, as the dashboard does', async () => {
+    for (const reader of [STAFF, KITCHEN_ULU, HR]) {
+      await assertAllowed(reader, 'dailyImprovements/2027-01-01')
+      await assertListAllowed(reader, 'dailyImprovements', { filters: [eq('isArchived', false)], orderBy: [['date', 'DESCENDING']] })
+    }
   })
 })
 

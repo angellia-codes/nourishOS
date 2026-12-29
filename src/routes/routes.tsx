@@ -103,6 +103,7 @@ import { DocumentsHomePage } from '@/features/documents/pages/DocumentsHomePage'
 import { SopListPage } from '@/features/documents/sopLibrary/pages/SopListPage'
 import { SopFormPage } from '@/features/documents/sopLibrary/pages/SopFormPage'
 import { SopAccessPage } from '@/features/documents/sopLibrary/pages/SopAccessPage'
+import { ImprovementFormPage } from '@/features/documents/onePercentBetter/ImprovementFormPage'
 import { OutletMenuPage } from '@/features/documents/bible/OutletMenuPage'
 import { CompanyFormFormPage } from '@/features/documents/companyForms/pages/CompanyFormFormPage'
 import { ExpenseListPage } from '@/features/finance/expenses/pages/ExpenseListPage'
@@ -151,6 +152,8 @@ function WorkOrderRedirect() {
 /** The reader is the repo's first lazy route: it carries its own CSS and the whole book (design guide §7.5). */
 const BibleReaderPage = lazy(() => import('@/features/documents/bible/BibleReaderPage').then((m) => ({ default: m.BibleReaderPage })))
 
+const OnePercentBetterPage = lazy(() => import('@/features/documents/onePercentBetter/OnePercentBetterPage').then((m) => ({ default: m.OnePercentBetterPage })))
+
 /** HR module allow-list — everyone else does not see /hr at all. */
 const HR_MODULE_ROLES: string[] = [...HR_REPORT_ROLES]
 
@@ -176,6 +179,15 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={null}>
             <BibleReaderPage />
+          </Suspense>
+        ),
+      },
+      // Same reader shell as the Bible (one-percent-better.md §6).
+      {
+        path: 'documents/one-percent-better',
+        element: (
+          <Suspense fallback={null}>
+            <OnePercentBetterPage />
           </Suspense>
         ),
       },
@@ -438,6 +450,8 @@ export const router = createBrowserRouter([
               { path: 'sop-library/access', element: <SopAccessPage /> },
               { path: 'sop-library/:sopId/edit', element: <SopFormPage /> },
               { path: 'bible/outlet-menu', element: <OutletMenuPage /> },
+              { path: 'one-percent-better/new', element: <ImprovementFormPage /> },
+              { path: 'one-percent-better/:date/edit', element: <ImprovementFormPage /> },
               // Company Documents became a page of the book; new/:id/edit stay (nourish-bible.md §6.5).
               { path: 'company-forms', element: <Navigate to="/documents/bible?page=general.forms" replace /> },
               { path: 'company-forms/new', element: <CompanyFormFormPage /> },

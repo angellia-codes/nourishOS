@@ -129,6 +129,7 @@ const NAV_ITEMS: readonly NavItem[] = [
       { to: '/documents/sop-library', label: NAV.sopLibrary },
       { to: '/documents/job-descriptions', label: NAV.jobDescriptions },
       { to: '/documents/bible', label: NAV.bible },
+      { to: '/documents/one-percent-better', label: NAV.onePercentBetter },
     ],
   },
   {

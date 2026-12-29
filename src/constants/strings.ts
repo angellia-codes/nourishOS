@@ -65,6 +65,7 @@ export const NAV = {
   sopLibrary: { en: 'SOP Library', id: 'Pustaka SOP' },
   jobDescriptions: { en: 'Job Descriptions', id: 'Deskripsi Pekerjaan' },
   bible: { en: "Nourish's Bible", id: "Nourish's Bible" },
+  onePercentBetter: { en: '1% Better Every Day', id: '1% Better Every Day' },
   communications: { en: 'Communications', id: 'Komunikasi' },
   announcements: { en: 'Announcements', id: 'Pengumuman' },
   tasks: { en: 'Tasks', id: 'Tugas' },

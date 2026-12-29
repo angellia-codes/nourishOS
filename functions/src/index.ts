@@ -207,6 +207,13 @@ export { createDocumentResource, updateDocumentResource, deleteDocumentResource 
 // ---- Documents: Nourish's Bible ----
 export { getBibleAccess, setBibleOutletMenu } from './documents/bible/callables'
 
+// ---- Documents: 1% Better Every Day ----
+export {
+  publishDailyImprovement,
+  updateDailyImprovement,
+  deleteDailyImprovement,
+} from './documents/dailyImprovements/callables'
+
 // ---- Finance: Expense Requests ----
 export {
   createExpenseRequest,

@@ -1,16 +1,15 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react'
-import type { BookPage, Spread } from '../bibleBook'
-import type { Flip, Layout } from './useBookNavigation'
+import type { BookLeaf, Flip, Layout, LeafSpread } from './useBookNavigation'
 
-interface BookProps {
+interface BookProps<P extends BookLeaf> {
   layout: Layout
-  pages: BookPage[]
-  spreads: Spread[]
+  pages: P[]
+  spreads: LeafSpread<P>[]
   position: number
   currentKey: string
   flip: Flip | null
   reducedMotion: boolean
-  renderPage: (page: BookPage) => ReactNode
+  renderPage: (page: P) => ReactNode
   onPrev: () => void
   onNext: () => void
   /** Asked after each render; true means "a turn just landed — focus the heading". */
@@ -30,8 +29,9 @@ const edgeWidth = (leaves: number) => Math.min(9, 2 + leaves * 0.4)
  * The open book (design guide §4–§7). Only the visible spread and the pages
  * in flight are mounted (§7.5); everything else does not exist in the DOM,
  * which also keeps non-current pages out of the accessibility tree (§9).
+ * Shared with the 1% Better Every Day reader.
  */
-export function Book(props: BookProps) {
+export function Book<P extends BookLeaf>(props: BookProps<P>) {
   const { layout, pages, spreads, position, flip, reducedMotion, renderPage } = props
   const rootRef = useRef<HTMLDivElement>(null)
   const touchX = useRef<number | null>(null)
@@ -42,7 +42,7 @@ export function Book(props: BookProps) {
     heading?.focus({ preventScroll: true })
   })
 
-  const frame = (page: BookPage | null, side: 'left' | 'right', extra = '', style?: CSSProperties) => {
+  const frame = (page: P | null, side: 'left' | 'right', extra = '', style?: CSSProperties) => {
     const cls = `bible-page is-${side} ${page?.type === 'back' ? 'no-gutter' : ''} ${extra}`
     if (!page) return <div key={`${side}-blank-${extra}`} className={`${cls} is-blank`} style={style} aria-hidden="true" />
     return (

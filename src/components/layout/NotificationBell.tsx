@@ -46,7 +46,7 @@ export function NotificationBell() {
             aria-label={tx('Close notifications')}
             onClick={() => setOpen(false)}
           />
-          <NotificationPanel notifications={notifications} />
+          <NotificationPanel notifications={notifications} onNavigate={() => setOpen(false)} />
         </>
       )}
     </div>

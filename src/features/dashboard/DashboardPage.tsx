@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks'
 import { DEPARTMENTS, OUTLETS, ROLE_LABELS } from '@/constants'
 import { formatDate } from '@/utils'
 import { t, useLang, type Lang } from '@/lib/i18n'
+import { OnePercentBetterWidget } from './widgets/OnePercentBetterWidget'
 import { PendingApprovalsWidget } from './widgets/PendingApprovalsWidget'
 import { AssignedTasksWidget } from './widgets/AssignedTasksWidget'
 import { AnnouncementsWidget } from './widgets/AnnouncementsWidget'
@@ -124,6 +125,7 @@ export function DashboardPage() {
       <KpiCardsRow />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <OnePercentBetterWidget />
         <PendingApprovalsWidget />
         <AssignedTasksWidget />
         <AnnouncementsWidget />

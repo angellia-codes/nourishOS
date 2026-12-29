@@ -105,4 +105,6 @@ export const PERMISSIONS = {
   ATTENDANCE_EXPORT: 'attendance.export',
   // nourish-bible.md §8.5 — outlet ticks, no approval (D11).
   BIBLE_MANAGE_OUTLET_MENU: 'bible.manageOutletMenu',
+  // one-percent-better.md §3 — publish, correct and remove daily posts.
+  DAILY_IMPROVEMENT_PUBLISH: 'dailyImprovement.publish',
 } as const
