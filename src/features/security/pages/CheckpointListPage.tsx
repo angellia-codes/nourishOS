@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ShieldCheck, ChevronRight, AlertTriangle, Pencil, Plus } from 'lucide-react'
-import { Button, Card, CardContent, StatusPill } from '@/components/ui'
-import { useLoadState } from '@/hooks'
+import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
+import { useAuth, useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
-import { PERMISSIONS } from '@/constants'
+import { OUTLETS, PERMISSIONS } from '@/constants'
 import * as securityService from '@/features/security/services/securityService'
 import { outletName } from '@/features/security/securityFormat'
 import { formatRelativeTime, isPast } from '@/utils'
@@ -18,12 +18,21 @@ function isOverdue(checkpoint: Checkpoint): boolean {
 
 export function CheckpointListPage() {
   const navigate = useNavigate()
+  const { profile } = useAuth()
   const [checkpoints, setCheckpoints] = useState<Checkpoint[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
+  const [outletFilter, setOutletFilter] = useState(profile?.outletId ?? '')
 
   useEffect(() => {
     return securityService.subscribeToActiveCheckpoints(setCheckpoints, fail)
   }, [attempt, fail])
+
+  // Pre-2026-08-20 checkpoints may have no outletId. They stay visible under
+  // every outlet, so the default filter never hides one that needs a patrol.
+  const visible = useMemo(
+    () => (checkpoints ?? []).filter((c) => !outletFilter || !c.outletId || c.outletId === outletFilter),
+    [checkpoints, outletFilter],
+  )
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
@@ -39,6 +48,19 @@ export function CheckpointListPage() {
           </Button>
         </PermissionGuard>
       </div>
+
+      <Select
+        aria-label="Filter by outlet"
+        value={outletFilter}
+        onChange={(event) => setOutletFilter(event.target.value)}
+      >
+        <option value="">All outlets</option>
+        {OUTLETS.map((outlet) => (
+          <option key={outlet.id} value={outlet.id}>
+            {outlet.name}
+          </option>
+        ))}
+      </Select>
 
       {failure ? (
         <LoadError failure={failure} onRetry={retry} />
@@ -56,8 +78,18 @@ export function CheckpointListPage() {
             </PermissionGuard>
           }
         />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title="No checkpoints at this outlet"
+          description="Choose another outlet, or show them all."
+          action={
+            <Button variant="secondary" onClick={() => setOutletFilter('')}>
+              Show all outlets
+            </Button>
+          }
+        />
       ) : (
-        checkpoints.map((checkpoint) => {
+        visible.map((checkpoint) => {
           const overdue = isOverdue(checkpoint)
           return (
             <Card
