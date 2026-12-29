@@ -1,6 +1,8 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth, usePermissions } from '@/hooks'
 import { ROUTES } from '@/constants'
+import { Spinner } from '@/components/ui'
+import { useAuthStore } from '@/store'
 
 interface RoleRouteProps {
   permission?: string
@@ -12,6 +14,17 @@ interface RoleRouteProps {
 export function RoleRoute({ permission, anyOf, roles }: RoleRouteProps) {
   const { can, canAny } = usePermissions()
   const { profile } = useAuth()
+  const permissionsLoaded = useAuthStore((s) => s.permissionsLoaded)
+
+  // Permissions arrive after the profile. Without this wait, opening or
+  // refreshing a permission-gated page always lands on Access Restricted.
+  if (!roles && (permission || anyOf) && !permissionsLoaded) {
+    return (
+      <div className="flex justify-center p-12">
+        <Spinner />
+      </div>
+    )
+  }
 
   const allowed = roles
     ? profile != null && roles.includes(profile.roleId)

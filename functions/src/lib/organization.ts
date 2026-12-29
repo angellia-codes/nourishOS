@@ -301,6 +301,7 @@ const OUTLET_LEAD = [
  */
 export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   director: [
+    'securityShiftReports.read',
     'workOrders.create',
     ...BASE,
     'employees.read',
@@ -342,6 +343,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'chat.manageChannels',
   ],
   generalManager: [
+    'securityShiftReports.read',
     'workOrders.create',
     ...BASE,
     'employees.read',
@@ -390,6 +392,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'apar.manage',
   ],
   hrManager: [
+    'securityShiftReports.read',
     'workOrders.create',
     ...BASE,
     'employees.read',
@@ -529,6 +532,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     ...BASE,
     'security.create',
     'security.read',
+    'securityShiftReports.submit',
+    'securityShiftReports.read',
     'incidents.create',
     'incidents.read',
     'incidents.manage',
@@ -624,6 +629,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   ],
   // HR clerical support.
   hrGeneralAdmin: [
+    'securityShiftReports.read',
     ...BASE,
     'recruitment.read',
     'recruitment.create',
@@ -665,5 +671,12 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   wholefoodSupervisor: [...SUPERVISOR, 'hrInventory.record'],
   // fire-extinguisher.md §7.1 — the guard runs the monthly round; editing the
   // register stays with the Supervisor/Engineering (segregation of duties).
-  securityGuard: [...RANK_FILE, 'security.create', 'security.read', 'apar.inspect'],
+  securityGuard: [
+    ...RANK_FILE,
+    'security.create',
+    'security.read',
+    'securityShiftReports.submit',
+    'securityShiftReports.read',
+    'apar.inspect',
+  ],
 }

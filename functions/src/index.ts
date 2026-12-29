@@ -38,6 +38,8 @@ export {
   submitAparInspection,
   generateMonthlyAparRounds,
   checkAparExpiry,
+  // security-shift-report.md
+  submitSecurityShiftReport,
 } from './security'
 
 // ---- HR: Appraisal v2 ----

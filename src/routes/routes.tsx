@@ -67,6 +67,9 @@ import { ExtinguisherListPage } from '@/features/security/fireExtinguishers/page
 import { ExtinguisherFormPage } from '@/features/security/fireExtinguishers/pages/ExtinguisherFormPage'
 import { ExtinguisherDetailPage } from '@/features/security/fireExtinguishers/pages/ExtinguisherDetailPage'
 import { InspectionRoundPage } from '@/features/security/fireExtinguishers/pages/InspectionRoundPage'
+import { SecurityShiftReportListPage } from '@/features/security/shiftReports/pages/SecurityShiftReportListPage'
+import { SecurityShiftReportFormPage } from '@/features/security/shiftReports/pages/SecurityShiftReportFormPage'
+import { SecurityShiftReportDetailPage } from '@/features/security/shiftReports/pages/SecurityShiftReportDetailPage'
 import { LostFoundListPage } from '@/features/operations/lostFound/pages/LostFoundListPage'
 import { LostFoundFormPage } from '@/features/operations/lostFound/pages/LostFoundFormPage'
 import { LostFoundDetailPage } from '@/features/operations/lostFound/pages/LostFoundDetailPage'
@@ -133,7 +136,7 @@ import { TrainingCataloguePage } from '@/features/hr/training/pages/TrainingCata
 import { MyTrainingPage } from '@/features/hr/training/pages/MyTrainingPage'
 import { TeamTrainingPage } from '@/features/hr/training/pages/TeamTrainingPage'
 import { SearchResultsPage } from '@/features/search/SearchResultsPage'
-import { ROUTES, ROLES, HR_REPORT_ROLES } from '@/constants'
+import { ROUTES, ROLES, HR_REPORT_ROLES, PERMISSIONS } from '@/constants'
 
 /**
  * Work Orders left /operations for /engineering (2026-08-25). Rewriting the tail
@@ -389,6 +392,21 @@ export const router = createBrowserRouter([
               { path: 'fire-extinguishers/rounds/:taskId', element: <InspectionRoundPage /> },
               { path: 'fire-extinguishers/:extinguisherId', element: <ExtinguisherDetailPage /> },
               { path: 'fire-extinguishers/:extinguisherId/edit', element: <ExtinguisherFormPage /> },
+              {
+                // security-shift-report.md §5: the one gated part of /security, because
+                // the employee check can name staff.
+                path: 'shift-reports',
+                element: (
+                  <RoleRoute
+                    anyOf={[PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT]}
+                  />
+                ),
+                children: [
+                  { index: true, element: <SecurityShiftReportListPage /> },
+                  { path: 'new', element: <SecurityShiftReportFormPage /> },
+                  { path: ':reportId', element: <SecurityShiftReportDetailPage /> },
+                ],
+              },
             ],
           },
           {

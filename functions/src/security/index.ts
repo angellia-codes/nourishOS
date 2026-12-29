@@ -11,3 +11,4 @@ export {
   generateMonthlyAparRounds,
   checkAparExpiry,
 } from './fireExtinguishers'
+export { submitSecurityShiftReport } from './shiftReports'

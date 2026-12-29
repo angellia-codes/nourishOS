@@ -25,6 +25,11 @@ service cloud.firestore {
       return isSignedIn() && role() in roles;
     }
 
+    // Costs a document read. False (denied) when the role has no document yet.
+    function roleGrants(permission) {
+      return permission in get(/databases/$(database)/documents/roles/$(role())).data.permissions;
+    }
+
     function isElevated() {
       return hasAnyRole(['superAdmin', 'director', 'generalManager']);
     }
@@ -573,6 +578,16 @@ service cloud.firestore {
     match /fireExtinguisherInspections/{inspectionId} {
       allow read: if isSignedIn();
       allow write: if false; // submitAparInspection Cloud Function only — §Kebijakan 4, records are never edited or deleted
+    }
+
+    // ---- Security: Shift Reports ----
+    // security-shift-report.md §5. Narrower than the APAR blocks above because
+    // the employee check can name staff. Reads the permission from the caller's
+    // role document, not a role list, so the checkbox in Settings > Roles &
+    // Permissions is what decides. That costs one extra read per query.
+    match /securityShiftReports/{reportId} {
+      allow read: if isSignedIn() && (role() == 'superAdmin' || roleGrants('securityShiftReports.read'));
+      allow write: if false; // submitSecurityShiftReport Cloud Function only
     }
 
     // ---- Engineering: Equipment Master ----

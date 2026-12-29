@@ -179,6 +179,7 @@ const ENGINEERING = user('engineering', 'uid-eng', 'engineering', 'engineering_p
 const KITCHEN_ULU = user('headChef@uluwatu', 'uid-kl-ulu', 'headChef', 'kitchen', 'nourish_uluwatu')
 const KITCHEN_UNG = user('headChef@ungasan', 'uid-kl-ung', 'headChef', 'kitchen', 'nourish_ungasan')
 const BAR_ULU = user('barManager@uluwatu', 'uid-bl-ulu', 'barManager', 'bar', 'nourish_uluwatu')
+const GUARD = user('securityGuard', 'uid-guard', 'securityGuard', 'security', 'nourish_uluwatu')
 const STAFF = user('staff', 'uid-staff', 'staff', 'kitchen', 'nourish_uluwatu')
 const SUBJECT = user('the disciplined employee', 'uid-subject', 'staff', 'kitchen', 'nourish_uluwatu')
 
@@ -296,6 +297,11 @@ before(async () => {
       createdAt: '2026-09-08T09:00:00Z',
     }),
 
+    // --- Security shift reports --------------------------------------------
+    seed('roles/securityGuard', { permissions: ['security.read', 'securityShiftReports.read'] }),
+    seed('roles/hrManager', { permissions: ['securityShiftReports.submit'] }),
+    seed('securityShiftReports/r1', { outletId: 'nourish_uluwatu', shift: 'night', isArchived: false }),
+
     // --- Equipment ---------------------------------------------------------
     seed('equipment/at-uluwatu', { outletId: 'nourish_uluwatu', assetCode: 'NUL-REF-001' }),
     seed('equipment/at-ungasan', { outletId: 'nourish_ungasan', assetCode: 'NUN-REF-001' }),
@@ -338,6 +344,7 @@ describe('every collection is write-denied (ARCHITECTURE.md — clients read, ac
     'discResults/c1',
     'exitInterviews/x1',
     'equipment/at-uluwatu',
+    'securityShiftReports/r1',
     'systemSettings/bibleEdition',
     'bibleEditions/e1',
     'bibleOutletMenus/nourish_uluwatu',
@@ -910,6 +917,34 @@ describe('list: employees — department scoping has to be in the query', () => 
 
   test('and cannot claim a department that is not theirs', async () => {
     await assertListDenied(KITCHEN_ULU, 'employees', { filters: [eq('departmentId', 'bar')] })
+  })
+})
+
+describe('securityShiftReports: decided by the role document, not a role list', () => {
+  // securityShiftReportService.subscribeToReports
+  const query = { filters: [eq('isArchived', false)], orderBy: [['createdAt', 'DESCENDING']] }
+
+  test('a role with securityShiftReports.read can open and list them, and so can superAdmin', async () => {
+    for (const reader of [GUARD, SUPER]) {
+      await assertAllowed(reader, 'securityShiftReports/r1')
+      await assertListAllowed(reader, 'securityShiftReports', query)
+    }
+  })
+
+  test('a role without it cannot, whatever its rank, nor can one with no role document', async () => {
+    // HR is seeded with submit only; STAFF has no roles doc.
+    for (const reader of [HR, STAFF]) {
+      await assertDenied(reader, 'securityShiftReports/r1')
+      await assertListDenied(reader, 'securityShiftReports', query)
+    }
+  })
+
+  test('ticking and unticking the permission takes effect at once', async () => {
+    await assertDenied(KITCHEN_ULU, 'securityShiftReports/r1')
+    await seed('roles/headChef', { permissions: ['securityShiftReports.read'] })
+    await assertAllowed(KITCHEN_ULU, 'securityShiftReports/r1')
+    await seed('roles/headChef', { permissions: [] })
+    await assertDenied(KITCHEN_ULU, 'securityShiftReports/r1')
   })
 })
 

@@ -184,6 +184,8 @@ export const COLLECTIONS = {
   // migration-shaped field names are what makes absorption a collection move.
   FIRE_EXTINGUISHERS: 'fireExtinguishers',
   FIRE_EXTINGUISHER_INSPECTIONS: 'fireExtinguisherInspections',
+  // security-shift-report.md: the guard's report, not Operations' opening/closing SHIFT_HANDOVERS.
+  SECURITY_SHIFT_REPORTS: 'securityShiftReports',
 
   // Settings
   COMPANIES: 'companies',
