@@ -31,4 +31,4 @@ The only feature module without one until this pass. Same "facts, not standards"
   - The client picks the report id (a UUID) because photos upload against it first. The callable returns success for a repeated id from the same guard, so a retry never files twice.
   - Photos are stored inside each section as `{fileId, storagePath}`, not found through `RecordPhotos`, because the page has to know which section each belongs to.
   - Option ids are mirrored in `functions/src/security/shiftReports/helpers.ts`; `functions/test/security-shift-report.test.mjs` fails on drift.
-  - **Needs a hand deploy**: `submitSecurityShiftReport`, `firestore:rules` and `firestore:indexes`. Exercised against the emulator in a phone-sized browser, not on a real phone camera.
+  - **Needs a hand deploy**: `submitSecurityShiftReport`, `registerUser` (seeds newly claimed roles), `firestore:rules` and `firestore:indexes`. Exercised against the emulator in a phone-sized browser, not on a real phone camera.
