@@ -28,7 +28,7 @@ import { HolidaySection } from './HolidaySection'
 
 /**
  * welcome-portal.md §7.4 — the content sections, all bundled with the app:
- * Company Profile, Core Values, Grooming Standard, Public Holiday 2026
+ * Company Profile, Core Values, Grooming Standard, Public Holiday calendar
  * (2026-09-26, `content/holidays.ts`), the Menu scans (2026-09-28) and the
  * Organization Chart (2026-11-09, v1.8 — the same `org-chart.png` Nourish's
  * Bible shows). The Attendance Guide was removed in v1.8, and with it the last
