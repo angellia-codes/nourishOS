@@ -15,6 +15,7 @@ import {
 import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { toLoadFailure, useFirestoreDoc } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import { formatDateTime } from '@/utils'
 import * as inventoryService from '../inventoryService'
 import {
@@ -31,6 +32,7 @@ import type { InventoryItem, StockLevel, StockMovement } from '@/types'
 
 /** Item info, stock levels by outlet/size, and the movement ledger. Voided entries stay listed, struck through, with their stock effect already reversed. */
 export function InventoryItemDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const { itemId } = useParams<{ itemId: string }>()
 
@@ -78,8 +80,8 @@ export function InventoryItemDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Item unavailable"
-          description="That item may have been removed, or your account can't read this register."
+          title={tx('Item unavailable')}
+          description={tx("That item may have been removed, or your account can't read this register.")}
         />
       </div>
     )
@@ -89,39 +91,39 @@ export function InventoryItemDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/hr/inventory')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Inventory
+        {tx('Inventory')}
       </Button>
 
       <Card>
         <CardHeader className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="neutral">{INVENTORY_CATEGORY_LABELS[item.category]}</Badge>
-            {item.isArchived && <Badge variant="warning">Archived</Badge>}
+            {item.isArchived && <Badge variant="warning">{tx('Archived')}</Badge>}
           </div>
           <CardTitle>{item.name}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            {formatIdr(item.unitCost)} each · {totalOnHand} on hand across all outlets
+            {tx('{unitCost} each · {totalOnHand} on hand across all outlets', { unitCost: formatIdr(item.unitCost), totalOnHand })}
           </p>
         </CardHeader>
         <CardContent className="flex flex-wrap justify-end gap-2">
           <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
             <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}/edit`)}>
               <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-              Edit
+              {tx('Edit')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_RECORD}>
             <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}/receive`)}>
               <PackagePlus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Receive
+              {tx('Receive')}
             </Button>
             <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}/issue`)}>
               <PackageMinus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Issue
+              {tx('Issue')}
             </Button>
             <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}/transfer`)}>
               <ArrowRightLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-              Transfer
+              {tx('Transfer')}
             </Button>
           </PermissionGuard>
         </CardContent>
@@ -129,11 +131,11 @@ export function InventoryItemDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Stock on hand</CardTitle>
+          <CardTitle>{tx('Stock on hand')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {levels.filter((l) => l.quantityOnHand > 0).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No stock on hand yet — receive some to get started.</p>
+            <p className="text-sm text-muted-foreground">{tx('No stock on hand yet — receive some to get started.')}</p>
           ) : (
             levels
               .filter((l) => l.quantityOnHand > 0)
@@ -152,7 +154,7 @@ export function InventoryItemDetailPage() {
                         onClick={() => navigate(`/hr/inventory/${itemId}/adjust?level=${encodeURIComponent(level.id)}`)}
                       >
                         <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
-                        Adjust
+                        {tx('Adjust')}
                       </button>
                     </PermissionGuard>
                   </span>
@@ -165,12 +167,11 @@ export function InventoryItemDetailPage() {
       {movementsDenied && (
         <Card>
           <CardHeader>
-            <CardTitle>Movement history</CardTitle>
+            <CardTitle>{tx('Movement history')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Your role can't read the stock movement ledger. Stock on hand above is still accurate — ask HR if you
-              think that's wrong.
+              {tx("Your role can't read the stock movement ledger. Stock on hand above is still accurate — ask HR if you think that's wrong.")}
             </p>
           </CardContent>
         </Card>
@@ -179,10 +180,10 @@ export function InventoryItemDetailPage() {
       {movements.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-baseline justify-between gap-2">
-            <CardTitle>Movement history</CardTitle>
+            <CardTitle>{tx('Movement history')}</CardTitle>
             {activeMovements.length !== movements.length && (
               <span className="text-xs text-muted-foreground">
-                {movements.length - activeMovements.length} voided
+                {tx('{value} voided', { value: movements.length - activeMovements.length })}
               </span>
             )}
           </CardHeader>
@@ -209,7 +210,7 @@ export function InventoryItemDetailPage() {
                             {movement.sizeVariant && ` (${movement.sizeVariant})`}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {locationName(movement.outletId)} · {movement.reason}
+                            {locationName(movement.outletId)} · {txServer(movement.reason)}
                           </span>
                           <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
                             <button
@@ -218,13 +219,13 @@ export function InventoryItemDetailPage() {
                               onClick={() => navigate(`/hr/inventory/${itemId}/movements/${movement.id}/edit`)}
                             >
                               <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
-                              {movement.isVoided ? 'View' : 'Correct'}
+                              {movement.isVoided ? tx('View') : tx('Correct')}
                             </button>
                           </PermissionGuard>
                         </span>
                         {movement.isVoided && (
                           <span className="text-xs text-muted-foreground">
-                            Voided{movement.voidReason ? ` — ${movement.voidReason}` : ''} · stock reversed
+                            {tx('Voided{value} · stock reversed', { value: movement.voidReason ? ` — ${movement.voidReason}` : '' })}
                           </span>
                         )}
                         {issuedTo && <span className="text-xs text-muted-foreground">{issuedTo}</span>}

@@ -18,6 +18,7 @@ import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constan
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
 import { useAuth, useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as recruitmentService from '../recruitmentService'
 import { EMPLOYMENT_TYPE_LABELS, REQUISITION_TYPE_LABELS } from '../recruitmentFormat'
 import type { Employee } from '@/types'
@@ -39,6 +40,7 @@ const CONTRACT_TYPE_OPTIONS = ['permanent', 'fixedTerm'] as const
  * evaluating a snapshot, and the server refuses the write anyway.
  */
 export function RequisitionFormPage() {
+  const lang = useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -79,9 +81,9 @@ export function RequisitionFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          setLoadError('That requisition no longer exists.')
+          setLoadError(tx('That requisition no longer exists.'))
         } else if (row.status !== 'draft') {
-          setLoadError('Only a draft requisition can be edited.')
+          setLoadError(tx('Only a draft requisition can be edited.'))
         } else {
           setOutletId(row.outletId)
           setDepartmentId(row.departmentId)
@@ -134,10 +136,10 @@ export function RequisitionFormPage() {
     const ids = positionsFor(outletId, departmentId)
     const base = ids.map((id) => ({ id, name: POSITION_LABELS[id] ?? id }))
     if (position && !ids.includes(position as PositionId)) {
-      return [...base, { id: position, name: `${position} (legacy)` }]
+      return [...base, { id: position, name: tx('{value} (legacy)', { value: position }) }]
     }
     return base
-  }, [outletId, departmentId, position])
+  }, [outletId, departmentId, position, lang])
   const canSubmit =
     outletId !== '' &&
     departmentId !== '' &&
@@ -176,15 +178,15 @@ export function RequisitionFormPage() {
 
       if (requisitionId) {
         await recruitmentService.updateRequisition({ ...input, requisitionId })
-        toast.success('Requisition updated.')
+        toast.success(tx('Requisition updated.'))
         navigate(`/recruitment/requisitions/${requisitionId}`)
       } else {
         const { requisitionId: newId } = await recruitmentService.createRequisition(input)
-        toast.success('Draft saved. Submit it when you are ready for approval.')
+        toast.success(tx('Draft saved. Submit it when you are ready for approval.'))
         navigate(`/recruitment/requisitions/${newId}`)
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -195,11 +197,11 @@ export function RequisitionFormPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="No access"
-          description="Your role can't raise manpower requests."
+          title={tx('No access')}
+          description={tx("Your role can't raise manpower requests.")}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to requisitions
+              {tx('Back to requisitions')}
             </Button>
           }
         />
@@ -215,11 +217,11 @@ export function RequisitionFormPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not editable"
+          title={tx('Not editable')}
           description={loadError}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to requisitions
+              {tx('Back to requisitions')}
             </Button>
           }
         />
@@ -230,15 +232,15 @@ export function RequisitionFormPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>{isEdit ? 'Edit requisition' : 'New requisition'}</CardTitle>
+        <CardTitle>{isEdit ? tx('Edit requisition') : tx('New requisition')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Saved as a draft first. Submitting sends it to HR, then the GM — the vacancy only opens once both approve.
+          {tx('Saved as a draft first. Submitting sends it to HR, then the GM — the vacancy only opens once both approve.')}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqOutlet">Outlet *</Label>
+            <Label htmlFor="reqOutlet">{tx('Outlet *')}</Label>
             <Select
               id="reqOutlet"
               value={outletId}
@@ -248,7 +250,7 @@ export function RequisitionFormPage() {
                 setPosition('')
               }}
             >
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -258,7 +260,7 @@ export function RequisitionFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqDepartment">Department *</Label>
+            <Label htmlFor="reqDepartment">{tx('Department *')}</Label>
             <Select
               id="reqDepartment"
               value={departmentId}
@@ -268,7 +270,7 @@ export function RequisitionFormPage() {
                 setPosition('')
               }}
             >
-              <option value="">{outletId === '' ? 'Select an outlet first' : 'Select a department…'}</option>
+              <option value="">{outletId === '' ? tx('Select an outlet first') : tx('Select a department…')}</option>
               {departmentOptions.map((id) => (
                 <option key={id} value={id}>
                   {DEPARTMENT_NAMES[id] ?? id}
@@ -278,14 +280,14 @@ export function RequisitionFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqPosition">Position *</Label>
+            <Label htmlFor="reqPosition">{tx('Position *')}</Label>
             <Select
               id="reqPosition"
               value={position}
               disabled={departmentId === ''}
               onChange={(e) => setPosition(e.target.value)}
             >
-              <option value="">{departmentId === '' ? 'Select a department first' : 'Select a position…'}</option>
+              <option value="">{departmentId === '' ? tx('Select a department first') : tx('Select a position…')}</option>
               {positionOptions.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}
@@ -295,7 +297,7 @@ export function RequisitionFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqOpenings">Number of openings *</Label>
+            <Label htmlFor="reqOpenings">{tx('Number of openings *')}</Label>
             <Input
               id="reqOpenings"
               type="number"
@@ -306,7 +308,7 @@ export function RequisitionFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqEmploymentType">Employment type *</Label>
+            <Label htmlFor="reqEmploymentType">{tx('Employment type *')}</Label>
             <Select
               id="reqEmploymentType"
               value={employmentType}
@@ -322,7 +324,7 @@ export function RequisitionFormPage() {
 
           {employmentType === 'ft' && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reqContractType">Contract type *</Label>
+              <Label htmlFor="reqContractType">{tx('Contract type *')}</Label>
               <Select id="reqContractType" value={contractType} onChange={(e) => setContractType(e.target.value)}>
                 {CONTRACT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
@@ -335,7 +337,7 @@ export function RequisitionFormPage() {
 
           {employmentType === 'ft' && contractType === 'fixedTerm' && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reqContractMonths">Contract duration (months) *</Label>
+              <Label htmlFor="reqContractMonths">{tx('Contract duration (months) *')}</Label>
               <Input
                 id="reqContractMonths"
                 type="number"
@@ -348,7 +350,7 @@ export function RequisitionFormPage() {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqType">Requisition type *</Label>
+            <Label htmlFor="reqType">{tx('Requisition type *')}</Label>
             <Select id="reqType" value={requisitionType} onChange={(e) => setRequisitionType(e.target.value)}>
               {Object.entries(REQUISITION_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -360,7 +362,7 @@ export function RequisitionFormPage() {
 
           {requisitionType === 'replacement' && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reqReplacing">Replacing *</Label>
+              <Label htmlFor="reqReplacing">{tx('Replacing *')}</Label>
               <Select
                 id="reqReplacing"
                 value={replacingEmployeeId}
@@ -368,7 +370,7 @@ export function RequisitionFormPage() {
                 onChange={(e) => setReplacingEmployeeId(e.target.value)}
               >
                 <option value="">
-                  {departmentId === '' ? 'Select a department first' : 'Select the employee being replaced…'}
+                  {departmentId === '' ? tx('Select a department first') : tx('Select the employee being replaced…')}
                 </option>
                 {activeEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
@@ -380,7 +382,7 @@ export function RequisitionFormPage() {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqTargetJoin">Target join date *</Label>
+            <Label htmlFor="reqTargetJoin">{tx('Target join date *')}</Label>
             <Input
               id="reqTargetJoin"
               type="date"
@@ -390,17 +392,17 @@ export function RequisitionFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reqUrgency">Urgency *</Label>
+            <Label htmlFor="reqUrgency">{tx('Urgency *')}</Label>
             <Select id="reqUrgency" value={urgency} onChange={(e) => setUrgency(e.target.value)}>
-              <option value="normal">Normal</option>
-              <option value="urgent">Urgent</option>
-              <option value="critical">Critical</option>
+              <option value="normal">{tx('Normal')}</option>
+              <option value="urgent">{tx('Urgent')}</option>
+              <option value="critical">{tx('Critical')}</option>
             </Select>
           </div>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="reqJustification">Business justification *</Label>
+          <Label htmlFor="reqJustification">{tx('Business justification *')}</Label>
           <Textarea
             id="reqJustification"
             rows={3}
@@ -411,7 +413,7 @@ export function RequisitionFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="reqResponsibilities">Key responsibilities *</Label>
+          <Label htmlFor="reqResponsibilities">{tx('Key responsibilities *')}</Label>
           <Textarea
             id="reqResponsibilities"
             rows={3}
@@ -422,39 +424,39 @@ export function RequisitionFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="reqRequirements">Requirements *</Label>
+          <Label htmlFor="reqRequirements">{tx('Requirements *')}</Label>
           <Textarea
             id="reqRequirements"
             rows={3}
             maxLength={2000}
-            placeholder="Skills, experience, certifications (e.g. food safety)."
+            placeholder={tx('Skills, experience, certifications (e.g. food safety).')}
             value={requirements}
             onChange={(e) => setRequirements(e.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="reqSchedule">Work schedule / shift pattern *</Label>
+          <Label htmlFor="reqSchedule">{tx('Work schedule / shift pattern *')}</Label>
           <Input
             id="reqSchedule"
             value={workSchedule}
             maxLength={500}
-            placeholder="e.g. 6 days, split shift"
+            placeholder={tx('e.g. 6 days, split shift')}
             onChange={(e) => setWorkSchedule(e.target.value)}
           />
         </div>
 
         <div className="flex items-center gap-3">
           <Checkbox id="reqBudgeted" checked={budgeted} onChange={(e) => setBudgeted(e.target.checked)} />
-          <Label htmlFor="reqBudgeted">This headcount is already budgeted</Label>
+          <Label htmlFor="reqBudgeted">{tx('This headcount is already budgeted')}</Label>
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={submitting}>
-            Cancel
+            {tx('Cancel')}
           </Button>
           <Button onClick={handleSave} disabled={!canSubmit} loading={submitting}>
-            {isEdit ? 'Save changes' : 'Save draft'}
+            {isEdit ? tx('Save changes') : tx('Save draft')}
           </Button>
         </div>
       </CardContent>

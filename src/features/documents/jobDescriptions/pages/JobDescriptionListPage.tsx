@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Select } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES, ROLE_LABELS } from '@/constants'
 import { useLoadState, useRole } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as jobDescriptionService from '../jobDescriptionService'
 import type { JobDescription } from '@/types'
 
@@ -23,6 +24,7 @@ const DEPARTMENT_NAMES: Record<string, string> = Object.fromEntries(
  * client-side check we could be talked out of.
  */
 export function JobDescriptionListPage() {
+  useLang()
   const navigate = useNavigate()
   const { isRole } = useRole()
   const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
@@ -58,11 +60,10 @@ export function JobDescriptionListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Job Descriptions</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Job Descriptions')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={rows !== null} failure={failure}>
-              {rows?.length} job description{rows?.length === 1 ? '' : 's'} across{' '}
-              {new Set(rows?.map((row) => row.departmentId)).size} department(s)
+              {tx('{rowsCount} job description{s} across {size} department(s)', { rowsCount: rows?.length, s: rows?.length === 1 ? '' : 's', size: new Set(rows?.map((row) => row.departmentId)).size })}
             </LoadedCount>
           </p>
         </div>
@@ -70,11 +71,11 @@ export function JobDescriptionListPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => navigate('/documents/job-descriptions/access')}>
               <Settings2 className="mr-1 h-4 w-4" aria-hidden="true" />
-              Module Access
+              {tx('Module Access')}
             </Button>
             <Button onClick={() => navigate('/documents/job-descriptions/new')}>
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Add Job Description
+              {tx('Add Job Description')}
             </Button>
           </div>
         )}
@@ -84,11 +85,11 @@ export function JobDescriptionListPage() {
           the width from outside rather than via className on the select itself. */}
       <div className="sm:max-w-xs">
         <Select
-          aria-label="Filter by department"
+          aria-label={tx('Filter by department')}
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
         >
-          <option value="all">All departments</option>
+          <option value="all">{tx('All departments')}</option>
           {DEPARTMENTS.map((department) => (
             <option key={department.id} value={department.id}>
               {department.name}
@@ -101,28 +102,28 @@ export function JobDescriptionListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your role isn't on the access list for job descriptions. Ask a super admin to add it."
+          deniedText={tx("Your role isn't on the access list for job descriptions. Ask a super admin to add it.")}
         />
       ) : rows === null ? (
         <ListSkeleton />
       ) : grouped.length === 0 ? (
         <EmptyState
-          title={rows.length === 0 ? 'No job descriptions yet' : 'No job descriptions for this department'}
+          title={rows.length === 0 ? tx('No job descriptions yet') : tx('No job descriptions for this department')}
           description={
             rows.length === 0
               ? isSuperAdmin
-                ? 'Add the first one — pick a department and role, then paste the link to its PDF.'
-                : 'A super admin has not added any job descriptions yet.'
-              : 'Show every department to see the rest.'
+                ? tx('Add the first one — pick a department and role, then paste the link to its PDF.')
+                : tx('A super admin has not added any job descriptions yet.')
+              : tx('Show every department to see the rest.')
           }
           action={
             rows.length > 0 ? (
               <Button variant="secondary" onClick={() => setDepartmentFilter('all')}>
-                Show all departments
+                {tx('Show all departments')}
               </Button>
             ) : isSuperAdmin ? (
               <Button variant="secondary" onClick={() => navigate('/documents/job-descriptions/new')}>
-                Add a job description
+                {tx('Add a job description')}
               </Button>
             ) : undefined
           }
@@ -146,7 +147,7 @@ export function JobDescriptionListPage() {
                     <a href={row.pdfUrl} target="_blank" rel="noopener noreferrer">
                       <Button variant="secondary" type="button">
                         <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Open PDF
+                        {tx('Open PDF')}
                       </Button>
                     </a>
                     {isSuperAdmin && (
@@ -154,7 +155,7 @@ export function JobDescriptionListPage() {
                         variant="secondary"
                         onClick={() => navigate(`/documents/job-descriptions/${row.id}/edit`)}
                       >
-                        Edit
+                        {tx('Edit')}
                       </Button>
                     )}
                   </div>

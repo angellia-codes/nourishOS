@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Input, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
 import { DetailSkeleton, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { formatDate } from '@/utils'
@@ -21,13 +22,14 @@ import {
 } from '../lostFoundFormat'
 import type { FileMetadata, LostFoundDisposalMethod, LostFoundItem } from '@/types'
 
-const DISPOSAL_METHOD_LABELS: Record<LostFoundDisposalMethod, string> = {
+const DISPOSAL_METHOD_LABELS: Record<LostFoundDisposalMethod, string> = txMap({
   donated: 'Donated',
   discarded: 'Discarded',
   handedToAuthorities: 'Handed to Authorities',
-}
+})
 
 function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void }) {
+  useLang()
   const toast = useToast()
   const [claimantName, setClaimantName] = useState('')
   const [claimantPhone, setClaimantPhone] = useState('')
@@ -55,10 +57,10 @@ function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void 
         identifyingDetailsGiven,
         idVerified,
       })
-      toast.success('Item returned to claimant.')
+      toast.success(tx('Item returned to claimant.'))
       onDone()
     } catch {
-      toast.error('Failed to record claim. Please try again.')
+      toast.error(tx('Failed to record claim. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -67,28 +69,28 @@ function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Record Claim &amp; Return</CardTitle>
+        <CardTitle>{tx('Record Claim & Return')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="claimName">Claimant Name *</Label>
+            <Label htmlFor="claimName">{tx('Claimant Name *')}</Label>
             <Input id="claimName" value={claimantName} onChange={(e) => setClaimantName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="claimPhone">Phone</Label>
+            <Label htmlFor="claimPhone">{tx('Phone')}</Label>
             <Input id="claimPhone" value={claimantPhone} onChange={(e) => setClaimantPhone(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="claimEmail">Email {claimantPhone.trim() === '' && '*'}</Label>
+            <Label htmlFor="claimEmail">{tx('Email {value}', { value: claimantPhone.trim() === '' && '*' })}</Label>
             <Input id="claimEmail" type="email" value={claimantEmail} onChange={(e) => setClaimantEmail(e.target.value)} />
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="claimDetails">Identifying Details Given *</Label>
+          <Label htmlFor="claimDetails">{tx('Identifying Details Given *')}</Label>
           <Textarea
             id="claimDetails"
-            placeholder="What they described before staff confirmed the match…"
+            placeholder={tx('What they described before staff confirmed the match…')}
             value={identifyingDetailsGiven}
             onChange={(e) => setIdentifyingDetailsGiven(e.target.value)}
           />
@@ -96,13 +98,13 @@ function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void 
         {requiresIdVerification && (
           <label className="flex items-center gap-2 text-sm text-foreground">
             <Checkbox checked={idVerified} onChange={(e) => setIdVerified(e.target.checked)} />
-            ID verified — required for {VALUE_TIER_LABELS[item.valueTier].toLowerCase()} items *
+            {tx('ID verified — required for {valueTier} items *', { valueTier: VALUE_TIER_LABELS[item.valueTier].toLowerCase() })}
           </label>
         )}
         <div className="flex flex-col gap-1.5">
-          <Label>Handover Photo</Label>
+          <Label>{tx('Handover Photo')}</Label>
           <p className="text-xs text-muted-foreground">
-            The claimant with the item, or their signed receipt — attached to this item straight away.
+            {tx('The claimant with the item, or their signed receipt — attached to this item straight away.')}
           </p>
           <FileUpload
             module="operations"
@@ -114,7 +116,7 @@ function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void 
         </div>
         <div className="flex justify-end">
           <Button type="button" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-            {submitting ? <Spinner className="h-4 w-4" /> : 'Confirm Return'}
+            {submitting ? <Spinner className="h-4 w-4" /> : tx('Confirm Return')}
           </Button>
         </div>
       </CardContent>
@@ -123,6 +125,7 @@ function ClaimPanel({ item, onDone }: { item: LostFoundItem; onDone: () => void 
 }
 
 function DisposePanel({ item, onDone }: { item: LostFoundItem; onDone: () => void }) {
+  useLang()
   const toast = useToast()
   const [method, setMethod] = useState<LostFoundDisposalMethod>('donated')
   const [notes, setNotes] = useState('')
@@ -142,10 +145,10 @@ function DisposePanel({ item, onDone }: { item: LostFoundItem; onDone: () => voi
         disposalNotes: notes,
         overrideBeforeRetention: beforeRetention,
       })
-      toast.success('Item disposed.')
+      toast.success(tx('Item disposed.'))
       onDone()
     } catch {
-      toast.error('Failed to dispose item. Please try again.')
+      toast.error(tx('Failed to dispose item. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -154,16 +157,16 @@ function DisposePanel({ item, onDone }: { item: LostFoundItem; onDone: () => voi
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Dispose Item</CardTitle>
+        <CardTitle>{tx('Dispose Item')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {beforeRetention && (
           <p className="text-xs text-warning">
-            Retention holds until {formatLostFoundDate(item.retentionExpiresAt)} — disposing now requires a reason below.
+            {tx('Retention holds until {retentionExpiresAt} — disposing now requires a reason below.', { retentionExpiresAt: formatLostFoundDate(item.retentionExpiresAt) })}
           </p>
         )}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="disposeMethod">Method *</Label>
+          <Label htmlFor="disposeMethod">{tx('Method *')}</Label>
           <Select id="disposeMethod" value={method} onChange={(e) => setMethod(e.target.value as LostFoundDisposalMethod)}>
             {Object.entries(DISPOSAL_METHOD_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -173,12 +176,12 @@ function DisposePanel({ item, onDone }: { item: LostFoundItem; onDone: () => voi
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="disposeNotes">Notes {beforeRetention && '(reason for early disposal) '}*</Label>
+          <Label htmlFor="disposeNotes">{tx('Notes {value}*', { value: beforeRetention && `${tx('(reason for early disposal)')} ` })}</Label>
           <Textarea id="disposeNotes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div className="flex justify-end">
           <Button type="button" variant="secondary" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-            {submitting ? <Spinner className="h-4 w-4" /> : 'Confirm Disposal'}
+            {submitting ? <Spinner className="h-4 w-4" /> : tx('Confirm Disposal')}
           </Button>
         </div>
       </CardContent>
@@ -187,6 +190,7 @@ function DisposePanel({ item, onDone }: { item: LostFoundItem; onDone: () => voi
 }
 
 export function LostFoundDetailPage() {
+  useLang()
   const { itemId } = useParams<{ itemId: string }>()
   const navigate = useNavigate()
 
@@ -222,7 +226,7 @@ export function LostFoundDetailPage() {
   if (loading) return <DetailSkeleton className="max-w-2xl" cards={2} />
 
   if (!item) {
-    return <p className="text-sm text-muted-foreground">Item not found.</p>
+    return <p className="text-sm text-muted-foreground">{tx('Item not found.')}</p>
   }
 
   const canClaim = item.status === 'logged' || item.status === 'claimPending'
@@ -231,7 +235,7 @@ export function LostFoundDetailPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/lost-found')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/lost-found')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
@@ -253,18 +257,17 @@ export function LostFoundDetailPage() {
             <Badge variant="neutral">{LOST_FOUND_CATEGORY_LABELS[item.category]}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Found at {item.foundLocation} on {formatLostFoundDate(item.foundAt)}
+            {tx('Found at {foundLocation} on {foundAt}', { foundLocation: item.foundLocation, foundAt: formatLostFoundDate(item.foundAt) })}
           </p>
           <p className="text-sm text-muted-foreground">
-            Stored: {item.storageLocation} · retention until {formatLostFoundDate(item.retentionExpiresAt)}
+            {tx('Stored: {storageLocation} · retention until {retentionExpiresAt}', { storageLocation: item.storageLocation, retentionExpiresAt: formatLostFoundDate(item.retentionExpiresAt) })}
           </p>
           {item.claimantName && (
             <p className="text-sm text-muted-foreground">
-              Claimant: {item.claimantName}
-              {item.returnedAt && ` · returned ${formatDate(item.returnedAt)}`}
+              {tx('Claimant: {claimantName}{value}', { claimantName: item.claimantName, value: item.returnedAt && ` ${tx('· returned {returnedAt}', { returnedAt: formatDate(item.returnedAt) })}` })}
             </p>
           )}
-          {item.disposalMethod && <p className="text-sm text-muted-foreground">Disposal: {DISPOSAL_METHOD_LABELS[item.disposalMethod]} — {item.disposalNotes}</p>}
+          {item.disposalMethod && <p className="text-sm text-muted-foreground">{tx('Disposal: {disposalMethod} — {disposalNotes}', { disposalMethod: DISPOSAL_METHOD_LABELS[item.disposalMethod], disposalNotes: item.disposalNotes })}</p>}
 
           <FileList files={photos} />
         </CardContent>
@@ -273,7 +276,7 @@ export function LostFoundDetailPage() {
       {handoverPhotos.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Handover Photos</CardTitle>
+            <CardTitle>{tx('Handover Photos')}</CardTitle>
           </CardHeader>
           <CardContent>
             <FileList files={handoverPhotos} />
@@ -286,12 +289,12 @@ export function LostFoundDetailPage() {
           <div className="flex gap-2">
             {canClaim && (
               <Button type="button" variant="secondary" onClick={() => setActivePanel('claim')}>
-                Record Claim &amp; Return
+                {tx('Record Claim & Return')}
               </Button>
             )}
             {canDispose && (
               <Button type="button" variant="ghost" onClick={() => setActivePanel('dispose')}>
-                Dispose
+                {tx('Dispose')}
               </Button>
             )}
           </div>

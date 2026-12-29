@@ -3,13 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, CardContent, Input, Label, Select, Spinner } from '@/components/ui'
 import { useToast } from '@/hooks'
 import * as appraisalService from '@/features/hr/services/appraisalService'
+import { tx, useLang, inEnglish } from '@/lib/i18n'
+import { REVIEW_TYPE_LABELS } from '../templateStatus'
 import type { AppraisalReviewType } from '@/types'
-
-const REVIEW_TYPE_LABELS: Record<AppraisalReviewType, string> = {
-  probation: 'Probation',
-  quarterly: 'Quarterly',
-  annual: 'Annual',
-}
 
 function isoDaysFromToday(days: number): string {
   const date = new Date()
@@ -25,6 +21,7 @@ function isoDaysFromToday(days: number): string {
  * rather than a dialog: this app has no modals.
  */
 export function NewAppraisalPage() {
+  useLang()
   const { employeeId } = useParams<{ employeeId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -48,15 +45,15 @@ export function NewAppraisalPage() {
         reviewType,
         // The duplicate guard keys on employee + type + label, so a blank
         // label becomes one that is unique per due date.
-        periodLabel: periodLabel.trim() || `${REVIEW_TYPE_LABELS[reviewType]} (manual) · due ${dueDate}`,
+        periodLabel: periodLabel.trim() || `${inEnglish(REVIEW_TYPE_LABELS)[reviewType]} (manual) · due ${dueDate}`,
         periodStart,
         periodEnd: dueDate,
         dueDate,
       })
-      toast.success('Appraisal created. The scorer, HR and GM have been notified.')
+      toast.success(tx('Appraisal created. The scorer, HR and GM have been notified.'))
       navigate(`/hr/appraisals/${appraisalId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not create the appraisal.')
+      toast.error(error instanceof Error ? error.message : tx('Could not create the appraisal.'))
     } finally {
       setSubmitting(false)
     }
@@ -65,16 +62,16 @@ export function NewAppraisalPage() {
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">New Appraisal</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('New Appraisal')}</h1>
         <p className="text-sm text-muted-foreground">
-          Uses the position's approved template. Reminders go out 14 and 7 days before the due date.
+          {tx("Uses the position's approved template. Reminders go out 14 and 7 days before the due date.")}
         </p>
       </div>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="review-type">Review type</Label>
+            <Label htmlFor="review-type">{tx('Review type')}</Label>
             <Select
               id="review-type"
               value={reviewType}
@@ -89,19 +86,19 @@ export function NewAppraisalPage() {
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="period-start">Period start *</Label>
+              <Label htmlFor="period-start">{tx('Period start *')}</Label>
               <Input id="period-start" type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="due-date">Due date *</Label>
+              <Label htmlFor="due-date">{tx('Due date *')}</Label>
               <Input id="due-date" type="date" min={today} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="period-label">Label (optional)</Label>
+            <Label htmlFor="period-label">{tx('Label (optional)')}</Label>
             <Input
               id="period-label"
-              placeholder="e.g. Contract renewal review"
+              placeholder={tx('e.g. Contract renewal review')}
               value={periodLabel}
               onChange={(e) => setPeriodLabel(e.target.value)}
             />
@@ -109,10 +106,10 @@ export function NewAppraisalPage() {
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(backTo)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button type="button" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-              {submitting ? <Spinner className="h-4 w-4" /> : 'Create appraisal'}
+              {submitting ? <Spinner className="h-4 w-4" /> : tx('Create appraisal')}
             </Button>
           </div>
         </CardContent>

@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Input, StatusPill } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { formatDate } from '@/utils'
 import * as welcomeService from '@/features/hr/welcome/welcomeService'
 import * as recruitmentService from '../recruitmentService'
@@ -20,6 +21,7 @@ function outstandingMandatory(checklist: OnboardingChecklist): number {
  * candidate reaches Hired.
  */
 export function OnboardingListPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -55,13 +57,13 @@ export function OnboardingListPage() {
       if (link) setLinks((current) => ({ ...current, [row.id]: { url: link, expiresAt: result.expiresAt } }))
       toast[result.delivered ? 'success' : 'warning'](
         result.delivered
-          ? `Welcome link sent to ${row.candidateName}.`
+          ? tx('Welcome link sent to {candidateName}.', { candidateName: row.candidateName })
           : link
-            ? "Link created. WhatsApp isn't connected — copy the link below and send it to the hire."
-            : 'Link created, but the WhatsApp message did not send. Check the phone number on the employee record.',
+            ? tx("Link created. WhatsApp isn't connected — copy the link below and send it to the hire.")
+            : tx('Link created, but the WhatsApp message did not send. Check the phone number on the employee record.'),
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not send the welcome link.')
+      toast.error(error instanceof Error ? error.message : tx('Could not send the welcome link.'))
     } finally {
       setSendingId(null)
     }
@@ -70,11 +72,11 @@ export function OnboardingListPage() {
   async function copyLink(url: string, input: HTMLInputElement | null) {
     try {
       await navigator.clipboard.writeText(url)
-      toast.success('Link copied.')
+      toast.success(tx('Link copied.'))
     } catch {
       // Clipboard API blocked (insecure origin, permissions) — leave it selected.
       input?.select()
-      toast.warning('Could not copy automatically. The link is selected — press Ctrl+C.')
+      toast.warning(tx('Could not copy automatically. The link is selected — press Ctrl+C.'))
     }
   }
 
@@ -84,10 +86,10 @@ export function OnboardingListPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Onboarding</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Onboarding')}</h1>
         <p className="text-sm text-muted-foreground">
           <LoadedCount ready={rows !== null} failure={failure}>
-            {openCount} in progress · {(rows ?? []).length - openCount} complete
+            {tx('{openCount} in progress · {value} complete', { openCount, value: (rows ?? []).length - openCount })}
           </LoadedCount>
         </p>
       </div>
@@ -96,14 +98,14 @@ export function OnboardingListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Onboarding checklists are limited to HR and above."
+          deniedText={tx('Onboarding checklists are limited to HR and above.')}
         />
       ) : rows === null ? (
         <ListSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="Nobody onboarding"
-          description="A checklist is created automatically when a candidate is marked Hired."
+          title={tx('Nobody onboarding')}
+          description={tx('A checklist is created automatically when a candidate is marked Hired.')}
         />
       ) : (
         rows.map((row) => {
@@ -118,24 +120,24 @@ export function OnboardingListPage() {
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">{row.candidateName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {row.joinDate ? `Joins ${row.joinDate}` : 'No join date'} ·{' '}
-                    {row.employeeId ? 'Employee record created' : 'No employee record yet'}
-                    {sent ? ' · Welcome link sent' : ''}
+                    {row.joinDate ? tx('Joins {joinDate}', { joinDate: row.joinDate }) : tx('No join date')} ·{' '}
+                    {row.employeeId ? tx('Employee record created') : tx('No employee record yet')}
+                    {sent ? ` ${tx('· Welcome link sent')}` : ''}
                   </p>
                   {showInvite && !row.employeeId ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Open this checklist and create the employee record before sending the welcome link.
+                      {tx('Open this checklist and create the employee record before sending the welcome link.')}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {row.status === 'completed' ? (
-                    <StatusPill tone="closed" icon={CheckCheck} label="Complete" />
+                    <StatusPill tone="closed" icon={CheckCheck} label={tx('Complete')} />
                   ) : (
                     <StatusPill
                       tone={outstanding === 0 ? 'success' : 'warning'}
                       icon={Clock}
-                      label={outstanding === 0 ? 'Ready to close' : `${outstanding} required outstanding`}
+                      label={outstanding === 0 ? tx('Ready to close') : tx('{outstanding} required outstanding', { outstanding })}
                     />
                   )}
                   {showInvite ? (
@@ -148,18 +150,18 @@ export function OnboardingListPage() {
                       }}
                     >
                       <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                      {sendingId === row.id ? 'Sending…' : sent ? 'Resend welcome link' : 'Send welcome link'}
+                      {sendingId === row.id ? tx('Sending…') : sent ? tx('Resend welcome link') : tx('Send welcome link')}
                     </Button>
                   ) : null}
                   <Button variant="secondary" onClick={() => navigate(`/recruitment/onboarding/${row.id}`)}>
-                    Open
+                    {tx('Open::verb')}
                   </Button>
                 </div>
                 {link ? (
                   // The whole card navigates on click; nothing in here should.
                   <div className="flex w-full flex-col gap-2" onClick={(event) => event.stopPropagation()}>
                     <label htmlFor={inputId} className="text-xs font-medium text-muted-foreground">
-                      Welcome link
+                      {tx('Welcome link')}
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                       <Input
@@ -174,12 +176,11 @@ export function OnboardingListPage() {
                         onClick={() => void copyLink(link.url, document.getElementById(inputId) as HTMLInputElement | null)}
                       >
                         <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Copy link
+                        {tx('Copy link')}
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Valid until {formatDate(link.expiresAt)} · personal to {row.candidateName} — share it only with
-                      them. It is shown once; Resend issues a new one.
+                      {tx('Valid until {expiresAt} · personal to {candidateName} — share it only with them. It is shown once; Resend issues a new one.', { expiresAt: formatDate(link.expiresAt), candidateName: row.candidateName })}
                     </p>
                   </div>
                 ) : null}

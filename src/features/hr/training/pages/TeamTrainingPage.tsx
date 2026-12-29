@@ -13,7 +13,7 @@ import {
   bilingual,
   formatDuration,
 } from '../trainingFormat'
-import { useLang } from '@/lib/i18n'
+import { useLang, tx } from '@/lib/i18n'
 import type { Employee, TrainingAssignment, TrainingTopic } from '@/types'
 
 /**
@@ -24,6 +24,7 @@ import type { Employee, TrainingAssignment, TrainingTopic } from '@/types'
  * not the guard.
  */
 export function TeamTrainingPage() {
+  useLang()
   const toast = useToast()
   const { profile } = useAuth()
   const [assignments, setAssignments] = useState<TrainingAssignment[] | null>(null)
@@ -62,25 +63,25 @@ export function TeamTrainingPage() {
   )
 
   if (!profile?.departmentId) {
-    return <EmptyState title="No department on your profile" description="Ask HR to set your department." />
+    return <EmptyState title={tx('No department on your profile')} description={tx('Ask HR to set your department.')} />
   }
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Team Training</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Team Training')}</h1>
         <p className="text-sm text-muted-foreground">
           <LoadedCount ready={assignments !== null} failure={failure}>
-            {rows.length} outstanding topics in your department.
+            {tx('{rowsCount} outstanding topics in your department.', { rowsCount: rows.length })}
           </LoadedCount>
         </p>
       </div>
 
       <Select
-        aria-label="Filter by employee"
+        aria-label={tx('Filter by employee')}
         value={selectedEmployeeId}
         onChange={(event) => setSelectedEmployeeId(event.target.value)}
       >
-        <option value="">Everyone</option>
+        <option value="">{tx('Everyone')}</option>
         {employees.map((employee) => (
           <option key={employee.id} value={employee.id}>
             {employee.fullName}
@@ -94,11 +95,11 @@ export function TeamTrainingPage() {
         <ListSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="Nothing outstanding"
+          title={tx('Nothing outstanding')}
           description={
             selectedEmployeeId
-              ? 'Every topic issued to this person has been signed off.'
-              : 'Every topic issued to your team has been signed off.'
+              ? tx('Every topic issued to this person has been signed off.')
+              : tx('Every topic issued to your team has been signed off.')
           }
         />
       ) : (
@@ -153,12 +154,12 @@ function VerificationRow({
       })
       onDone(
         result.unlocked > 0
-          ? `Signed off — ${result.unlocked} further topic${result.unlocked === 1 ? '' : 's'} unlocked.`
-          : 'Signed off.',
+          ? tx('Signed off — {unlocked} further topic{s} unlocked.', { unlocked: result.unlocked, s: result.unlocked === 1 ? '' : 's' })
+          : tx('Signed off.'),
       )
       setOpen(false)
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Failed to sign off this training.')
+      onError(error instanceof Error ? error.message : tx('Failed to sign off this training.'))
     } finally {
       setBusy(false)
     }
@@ -168,10 +169,10 @@ function VerificationRow({
     setBusy(true)
     try {
       await trainingService.overrideTrainingGate(assignment.id, reason.trim())
-      onDone('Gate overridden — the topic is now assigned.')
+      onDone(tx('Gate overridden — the topic is now assigned.'))
       setOpen(false)
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Failed to override the gate.')
+      onError(error instanceof Error ? error.message : tx('Failed to override the gate.'))
     } finally {
       setBusy(false)
     }
@@ -186,7 +187,7 @@ function VerificationRow({
             <p className="text-sm text-foreground">{topic ? bilingual(topic.title, lang) : assignment.topicId}</p>
             <p className="text-xs text-muted-foreground">
               {formatDuration(topic?.durationMinutes)}
-              {assignment.dueAt ? ` · due ${formatDate(assignment.dueAt)}` : ''}
+              {assignment.dueAt ? ` ${tx('· due {dueAt}', { dueAt: formatDate(assignment.dueAt) })}` : ''}
             </p>
           </div>
           <StatusPill
@@ -213,13 +214,13 @@ function VerificationRow({
                       : 'border-border text-foreground hover:border-primary/50'
                   }`}
                 >
-                  {value ? 'Passed' : 'Not yet'}
+                  {value ? tx('Passed') : tx('Not yet')}
                 </button>
               ))}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`score-${assignment.id}`}>Score (optional, 1–10)</Label>
+              <Label htmlFor={`score-${assignment.id}`}>{tx('Score (optional, 1–10)')}</Label>
               <Input
                 id={`score-${assignment.id}`}
                 type="number"
@@ -231,14 +232,14 @@ function VerificationRow({
             </div>
 
             <Textarea
-              aria-label="Notes"
-              placeholder="Notes (optional)"
+              aria-label={tx('Notes')}
+              placeholder={tx('Notes (optional)')}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
             />
 
             <Button disabled={busy} onClick={() => void handleVerify()}>
-              {busy ? 'Saving…' : 'Sign off'}
+              {busy ? tx('Saving…') : tx('Sign off')}
             </Button>
           </div>
         )}
@@ -246,21 +247,20 @@ function VerificationRow({
         {open && isLocked && (
           <div className="flex flex-col gap-3 border-t border-border pt-3">
             <p className="text-xs text-muted-foreground">
-              Locked behind its prerequisites. HR can force it open — the reason is recorded on the assignment and in the
-              audit log.
+              {tx('Locked behind its prerequisites. HR can force it open — the reason is recorded on the assignment and in the audit log.')}
             </p>
             <PermissionGuard
               permission={PERMISSIONS.TRAINING_MANAGE}
-              fallback={<p className="text-xs text-muted-foreground">Ask HR to override the gate.</p>}
+              fallback={<p className="text-xs text-muted-foreground">{tx('Ask HR to override the gate.')}</p>}
             >
               <Textarea
-                aria-label="Override reason"
-                placeholder="Why is this being issued early?"
+                aria-label={tx('Override reason')}
+                placeholder={tx('Why is this being issued early?')}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
               <Button variant="secondary" disabled={busy || !reason.trim()} onClick={() => void handleOverride()}>
-                {busy ? 'Saving…' : 'Override gate'}
+                {busy ? tx('Saving…') : tx('Override gate')}
               </Button>
             </PermissionGuard>
           </div>

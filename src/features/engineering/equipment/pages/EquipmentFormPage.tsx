@@ -14,6 +14,7 @@ import {
   OUTLET_DEPARTMENTS,
 } from '@/constants'
 import { useAuth, useLoadState, useStampedPhotos, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as equipmentService from '../equipmentService'
 import type { EquipmentCategory, EquipmentCriticality } from '@/types'
 
@@ -28,6 +29,7 @@ const LIST_ROUTE = '/engineering/assets'
  * outlet would bypass that.
  */
 export function EquipmentFormPage() {
+  useLang()
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const isEdit = Boolean(equipmentId)
   const navigate = useNavigate()
@@ -137,7 +139,7 @@ export function EquipmentFormPage() {
         saved = await equipmentService.createEquipment(payload)
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to save this asset. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Failed to save this asset. Please try again.'))
       setSubmitting(false)
       return
     }
@@ -145,9 +147,9 @@ export function EquipmentFormPage() {
     // detail page takes photos too, so a failed upload is redone there.
     try {
       await photos.uploadAll('equipment', saved.equipmentId)
-      toast.success(equipmentId ? `${saved.assetCode} updated.` : `Registered ${saved.assetCode}.`)
+      toast.success(equipmentId ? tx('{assetCode} updated.', { assetCode: saved.assetCode }) : tx('Registered {assetCode}.', { assetCode: saved.assetCode }))
     } catch {
-      toast.warning(`${saved.assetCode} is saved, but a photo did not upload. Please add it again here.`)
+      toast.warning(tx('{assetCode} is saved, but a photo did not upload. Please add it again here.', { assetCode: saved.assetCode }))
     }
     navigate(`${LIST_ROUTE}/${saved.equipmentId}`)
   }
@@ -158,13 +160,13 @@ export function EquipmentFormPage() {
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
       <h1 className="text-xl font-semibold text-foreground">
-        {isEdit ? <span className="font-mono">{assetCode}</span> : 'Register Equipment'}
+        {isEdit ? <span className="font-mono">{assetCode}</span> : tx('Register Equipment')}
       </h1>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-outlet">Outlet *</Label>
+            <Label htmlFor="equipment-outlet">{tx('Outlet *')}</Label>
             <Select
               id="equipment-outlet"
               value={outletId}
@@ -172,7 +174,7 @@ export function EquipmentFormPage() {
               disabled={isEdit || outletLocked}
               onChange={(event) => handleOutletChange(event.target.value)}
             >
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -181,15 +183,15 @@ export function EquipmentFormPage() {
             </Select>
             {!isEdit && outletLocked && (
               <p className="text-xs text-muted-foreground">
-                The photos are stamped with this outlet. Remove them to change it.
+                {tx('The photos are stamped with this outlet. Remove them to change it.')}
               </p>
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-area">Area *</Label>
+            <Label htmlFor="equipment-area">{tx('Area *')}</Label>
             <Select id="equipment-area" value={area} disabled={!outletId} onChange={(event) => setArea(event.target.value)}>
-              <option value="">Select an area…</option>
+              <option value="">{tx('Select an area…')}</option>
               {(OUTLET_AREAS[outletId] ?? []).map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -199,18 +201,18 @@ export function EquipmentFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-name">Name *</Label>
+            <Label htmlFor="equipment-name">{tx('Name *')}</Label>
             <Input
               id="equipment-name"
               value={name}
-              placeholder="Walk-in Chiller — Main Kitchen"
+              placeholder={tx('Walk-in Chiller — Main Kitchen')}
               onChange={(event) => setName(event.target.value)}
             />
           </div>
 
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-category">Category *</Label>
+              <Label htmlFor="equipment-category">{tx('Category *')}</Label>
               <Select id="equipment-category" value={category} onChange={(event) => setCategory(event.target.value as EquipmentCategory)}>
                 {EQUIPMENT_CATEGORIES.map((value) => (
                   <option key={value} value={value}>
@@ -220,22 +222,22 @@ export function EquipmentFormPage() {
               </Select>
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-type">Type (descriptive)</Label>
+              <Label htmlFor="equipment-type">{tx('Type (descriptive)')}</Label>
               <Input id="equipment-type" value={equipmentType} onChange={(event) => setEquipmentType(event.target.value)} />
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-criticality">Criticality</Label>
+            <Label htmlFor="equipment-criticality">{tx('Criticality')}</Label>
             <Select
               id="equipment-criticality"
               value={criticalityOverride}
               onChange={(event) => setCriticalityOverride(event.target.value as EquipmentCriticality | '')}
             >
-              <option value="">Inherit from category ({EQUIPMENT_CRITICALITY_LABELS[EQUIPMENT_CATEGORY_CRITICALITY_DEFAULTS[category]]})</option>
+              <option value="">{tx('Inherit from category ({value})', { value: EQUIPMENT_CRITICALITY_LABELS[EQUIPMENT_CATEGORY_CRITICALITY_DEFAULTS[category]] })}</option>
               {EQUIPMENT_CRITICALITIES.map((value) => (
                 <option key={value} value={value}>
-                  {EQUIPMENT_CRITICALITY_LABELS[value]} (override)
+                  {tx('{value} (override)', { value: EQUIPMENT_CRITICALITY_LABELS[value] })}
                 </option>
               ))}
             </Select>
@@ -243,34 +245,34 @@ export function EquipmentFormPage() {
 
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-manufacturer">Manufacturer</Label>
+              <Label htmlFor="equipment-manufacturer">{tx('Manufacturer')}</Label>
               <Input id="equipment-manufacturer" value={manufacturer} onChange={(event) => setManufacturer(event.target.value)} />
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-model">Model</Label>
+              <Label htmlFor="equipment-model">{tx('Model')}</Label>
               <Input id="equipment-model" value={model} onChange={(event) => setModel(event.target.value)} />
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-serial">Serial number</Label>
+            <Label htmlFor="equipment-serial">{tx('Serial number')}</Label>
             <Input id="equipment-serial" value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-location-detail">Location detail</Label>
+            <Label htmlFor="equipment-location-detail">{tx('Location detail')}</Label>
             <Input
               id="equipment-location-detail"
               value={locationDetail}
-              placeholder="Under the pass, left side"
+              placeholder={tx('Under the pass, left side')}
               onChange={(event) => setLocationDetail(event.target.value)}
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-department">Owning department</Label>
+            <Label htmlFor="equipment-department">{tx('Owning department')}</Label>
             <Select id="equipment-department" value={departmentId} disabled={!outletId} onChange={(event) => setDepartmentId(event.target.value)}>
-              <option value="">None</option>
+              <option value="">{tx('None')}</option>
               {departmentOptions.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -281,11 +283,11 @@ export function EquipmentFormPage() {
 
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-installed">Installed on</Label>
+              <Label htmlFor="equipment-installed">{tx('Installed on')}</Label>
               <Input id="equipment-installed" type="date" value={installDate} onChange={(event) => setInstallDate(event.target.value)} />
             </div>
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="equipment-warranty">Warranty expiry</Label>
+              <Label htmlFor="equipment-warranty">{tx('Warranty expiry')}</Label>
               <Input
                 id="equipment-warranty"
                 type="date"
@@ -296,21 +298,21 @@ export function EquipmentFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-vendor">Service vendor</Label>
+            <Label htmlFor="equipment-vendor">{tx('Service vendor')}</Label>
             <Input id="equipment-vendor" value={serviceVendorName} onChange={(event) => setServiceVendorName(event.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="equipment-notes">Notes</Label>
+            <Label htmlFor="equipment-notes">{tx('Notes')}</Label>
             <Textarea id="equipment-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-foreground">Photos of the asset</p>
+            <p className="text-sm font-medium text-foreground">{tx('Photos of the asset')}</p>
             <p className="text-xs text-muted-foreground">
               {outletId
-                ? 'Outlet, date and time, your name and position are stamped on each photo.'
-                : 'Select an outlet first.'}
+                ? tx('Outlet, date and time, your name and position are stamped on each photo.')
+                : tx('Select an outlet first.')}
             </p>
             {equipmentId && (
               <RecordPhotos resourceType="equipment" resourceId={equipmentId} label={assetCode} canRemove />
@@ -318,7 +320,7 @@ export function EquipmentFormPage() {
             <StampedPhotoField
               photos={photos}
               slot="equipment"
-              label="Asset"
+              label={tx('Asset')}
               stampLines={[
                 OUTLETS.find((outlet) => outlet.id === outletId)?.name ?? outletId,
                 ...(assetCode ? [assetCode] : []),
@@ -330,10 +332,10 @@ export function EquipmentFormPage() {
 
           <div className="flex gap-2">
             <Button onClick={() => void handleSubmit()} disabled={!canSubmit || submitting}>
-              {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Register equipment'}
+              {submitting ? tx('Saving…') : isEdit ? tx('Save changes') : tx('Register equipment')}
             </Button>
             <Button variant="secondary" onClick={() => navigate(isEdit ? `${LIST_ROUTE}/${equipmentId}` : LIST_ROUTE)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
           </div>
         </CardContent>

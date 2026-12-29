@@ -4,6 +4,8 @@ import { ListChecks, Plus } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Select, StatusPill, Tabs, TabPanel } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { useAuth, useLoadState } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { taskService } from '@/services/shared'
 import { formatDate, isPast } from '@/utils'
 import {
@@ -28,6 +30,7 @@ type TabValue = 'mine' | 'assigned'
  * return rows that fail it and kill the whole subscription.
  */
 export function TaskListPage() {
+  useLang()
   const navigate = useNavigate()
   const { user } = useAuth()
   const uid = user?.uid ?? null
@@ -67,16 +70,16 @@ export function TaskListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Tasks</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Tasks')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={mine !== null} failure={mineFailure}>
-              {openCount} open task{openCount === 1 ? '' : 's'} assigned to you
+              {tx('{openCount} open task{s} assigned to you', { openCount, s: openCount === 1 ? '' : 's' })}
             </LoadedCount>
           </p>
         </div>
         <Button onClick={() => navigate('/communications/tasks/new')}>
           <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-          New Task
+          {tx('New Task')}
         </Button>
       </div>
 
@@ -84,15 +87,15 @@ export function TaskListPage() {
         value={tab}
         onValueChange={(next) => setTab(next as TabValue)}
         items={[
-          { value: 'mine', label: 'Assigned to me' },
-          { value: 'assigned', label: 'Assigned by me' },
+          { value: 'mine', label: tx('Assigned to me') },
+          { value: 'assigned', label: tx('Assigned by me') },
         ]}
       />
 
       <div className="sm:max-w-xs">
-        <Select aria-label="Filter by state" value={showDone} onChange={(e) => setShowDone(e.target.value)}>
-          <option value="open">Open only</option>
-          <option value="all">Everything</option>
+        <Select aria-label={tx('Filter by state')} value={showDone} onChange={(e) => setShowDone(e.target.value)}>
+          <option value="open">{tx('Open only')}</option>
+          <option value="all">{tx('Everything')}</option>
         </Select>
       </div>
 
@@ -104,22 +107,22 @@ export function TaskListPage() {
         ) : visible.length === 0 && rows.length > 0 ? (
           <EmptyState
             icon={<ListChecks className="h-8 w-8" aria-hidden="true" />}
-            title="No open tasks"
-            description="Everything here is finished."
+            title={tx('No open tasks')}
+            description={tx('Everything here is finished.')}
             action={
               <Button variant="secondary" onClick={() => setShowDone('all')}>
-                Show finished tasks
+                {tx('Show finished tasks')}
               </Button>
             }
           />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<ListChecks className="h-8 w-8" aria-hidden="true" />}
-            title={tab === 'mine' ? 'Nothing assigned to you' : 'You have not assigned anything'}
+            title={tab === 'mine' ? tx('Nothing assigned to you') : tx('You have not assigned anything')}
             description={
               tab === 'mine'
-                ? 'Tasks from HR, Operations and anyone who assigns you work land here.'
-                : 'Tasks you create for other people are listed here.'
+                ? tx('Tasks from HR, Operations and anyone who assigns you work land here.')
+                : tx('Tasks you create for other people are listed here.')
             }
           />
         ) : (
@@ -134,23 +137,22 @@ export function TaskListPage() {
                       onClick={() => navigate(`/communications/tasks/${task.id}`)}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <p className="truncate font-medium text-foreground">{task.title}</p>
+                      <p className="truncate font-medium text-foreground">{txServer(task.title)}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {TASK_TYPE_LABELS[task.taskType]} · {task.sourceModule}
                         {task.dueDate && (
                           <span className={overdue ? 'text-status-rejected' : undefined}>
-                            {' '}
-                            · due {formatDate(task.dueDate)}
+                            {' '}{tx('· due {dueDate}', { dueDate: formatDate(task.dueDate) })}
                           </span>
                         )}
                       </p>
                     </button>
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Badge variant={TASK_PRIORITY_VARIANT[task.priority]}>{task.priority}</Badge>
+                      <Badge variant={TASK_PRIORITY_VARIANT[task.priority]}>{codeLabel(task.priority)}</Badge>
                       <StatusPill
                         tone={overdue ? 'error' : TASK_STATUS_TONE[task.taskStatus]}
                         icon={TASK_STATUS_ICON[overdue ? 'overdue' : task.taskStatus]}
-                        label={overdue ? 'Overdue' : TASK_STATUS_LABELS[task.taskStatus]}
+                        label={overdue ? tx('Overdue') : TASK_STATUS_LABELS[task.taskStatus]}
                       />
                     </div>
                   </CardContent>

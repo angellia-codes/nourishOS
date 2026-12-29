@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ClipboardList, KanbanSquare, PackageCheck } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The Recruitment hub. Split out of the HR hub (2026-08-19) because the
@@ -19,31 +20,32 @@ const SUB_MODULES = [
   {
     to: '/recruitment/requisitions',
     icon: ClipboardList,
-    title: 'Requisitions',
-    description: 'Manpower requests, raised by any department head — HR then GM approve.',
+    get title() { return tx('Requisitions') },
+    get description() { return tx('Manpower requests, raised by any department head — HR then GM approve.') },
   },
   {
     to: '/recruitment/candidates',
     icon: KanbanSquare,
-    title: 'Candidates',
-    description: 'The hiring pipeline, applied through to hired.',
+    get title() { return tx('Candidates') },
+    get description() { return tx('The hiring pipeline, applied through to hired.') },
   },
   {
     to: '/recruitment/onboarding',
     icon: PackageCheck,
-    title: 'Onboarding',
-    description: 'Document checklists for new hires.',
+    get title() { return tx('Onboarding') },
+    get description() { return tx('Document checklists for new hires.') },
   },
 ]
 
 export function RecruitmentHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Recruitment</h1>
-        <p className="text-sm text-muted-foreground">Manpower requests, hiring and onboarding.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Recruitment')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Manpower requests, hiring and onboarding.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -57,7 +59,7 @@ export function RecruitmentHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

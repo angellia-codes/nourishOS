@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select 
 import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as sopService from '../sopService'
 
 const LIST_ROUTE = '/documents/sop-library'
@@ -17,6 +18,7 @@ const LIST_ROUTE = '/documents/sop-library'
  * primitive.
  */
 export function SopFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { sopId } = useParams<{ sopId: string }>()
@@ -44,7 +46,7 @@ export function SopFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          setLoadError('That SOP no longer exists.')
+          setLoadError(tx('That SOP no longer exists.'))
         } else {
           setDepartmentId(row.departmentId)
           setSopNumber(row.sopNumber)
@@ -78,14 +80,14 @@ export function SopFormPage() {
 
       if (sopId) {
         await sopService.updateSop({ ...input, sopId })
-        toast.success('SOP updated.')
+        toast.success(tx('SOP updated.'))
       } else {
         await sopService.createSop(input)
-        toast.success('SOP added.')
+        toast.success(tx('SOP added.'))
       }
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -96,10 +98,10 @@ export function SopFormPage() {
     setSubmitting(true)
     try {
       await sopService.deleteSop(sopId)
-      toast.success('SOP deleted.')
+      toast.success(tx('SOP deleted.'))
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not delete. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Could not delete. Please try again.'))
       setSubmitting(false)
     }
   }
@@ -111,11 +113,11 @@ export function SopFormPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Super admin only"
-          description="Only a super admin can add or edit SOPs."
+          title={tx('Super admin only')}
+          description={tx('Only a super admin can add or edit SOPs.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to SOP Library
+              {tx('Back to SOP Library')}
             </Button>
           }
         />
@@ -130,11 +132,11 @@ export function SopFormPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
+          title={tx('Not found')}
           description={loadError}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to SOP Library
+              {tx('Back to SOP Library')}
             </Button>
           }
         />
@@ -145,16 +147,16 @@ export function SopFormPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>{isEdit ? 'Edit SOP' : 'Add SOP'}</CardTitle>
+        <CardTitle>{isEdit ? tx('Edit SOP') : tx('Add SOP')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Link to the SOP wherever it already lives — Google Drive or any https link. Nothing is uploaded here.
+          {tx('Link to the SOP wherever it already lives — Google Drive or any https link. Nothing is uploaded here.')}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sopDepartment">Department *</Label>
+          <Label htmlFor="sopDepartment">{tx('Department *')}</Label>
           <Select id="sopDepartment" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
-            <option value="">Select a department…</option>
+            <option value="">{tx('Select a department…')}</option>
             {DEPARTMENTS.map((department) => (
               <option key={department.id} value={department.id}>
                 {department.name}
@@ -164,37 +166,37 @@ export function SopFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sopNumber">SOP number *</Label>
+          <Label htmlFor="sopNumber">{tx('SOP number *')}</Label>
           <Input
             id="sopNumber"
             value={sopNumber}
             maxLength={40}
-            placeholder="e.g. SOP-KIT-001"
+            placeholder={tx('e.g. SOP-KIT-001')}
             onChange={(e) => setSopNumber(e.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sopTopic">SOP topic *</Label>
+          <Label htmlFor="sopTopic">{tx('SOP topic *')}</Label>
           <Input
             id="sopTopic"
             value={topic}
             maxLength={160}
-            placeholder="e.g. Opening & Closing Checklist"
+            placeholder={tx('e.g. Opening & Closing Checklist')}
             onChange={(e) => setTopic(e.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="sopDriveUrl">Google Drive link *</Label>
+          <Label htmlFor="sopDriveUrl">{tx('Google Drive link *')}</Label>
           <Input
             id="sopDriveUrl"
             type="url"
             value={driveUrl}
-            placeholder="https://drive.google.com/file/d/…"
+            placeholder={tx('https://drive.google.com/file/d/…')}
             onChange={(e) => setDriveUrl(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">Must start with http:// or https://.</p>
+          <p className="text-xs text-muted-foreground">{tx('Must start with http:// or https://.')}</p>
         </div>
 
         <div className="flex flex-wrap justify-between gap-2">
@@ -202,15 +204,15 @@ export function SopFormPage() {
             confirmingDelete ? (
               <div className="flex gap-2">
                 <Button variant="danger" onClick={handleDelete} loading={submitting}>
-                  Confirm delete
+                  {tx('Confirm delete')}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmingDelete(false)} disabled={submitting}>
-                  Keep
+                  {tx('Keep')}
                 </Button>
               </div>
             ) : (
               <Button variant="ghost" onClick={() => setConfirmingDelete(true)} disabled={submitting}>
-                Delete
+                {tx('Delete')}
               </Button>
             )
           ) : (
@@ -219,10 +221,10 @@ export function SopFormPage() {
 
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={submitting}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button onClick={handleSubmit} disabled={!canSubmit} loading={submitting}>
-              {isEdit ? 'Save changes' : 'Add SOP'}
+              {isEdit ? tx('Save changes') : tx('Add SOP')}
             </Button>
           </div>
         </div>

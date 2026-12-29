@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button, Label, Select } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 interface ReportEntryProps<T extends string> {
   slot: string
@@ -33,6 +34,7 @@ export function ReportEntry<T extends string>({
   removeDisabled,
   children,
 }: ReportEntryProps<T>) {
+  useLang()
   return (
     <div className="flex flex-col gap-3 rounded-md border border-border p-3">
       <div className="flex items-end gap-2">
@@ -53,7 +55,7 @@ export function ReportEntry<T extends string>({
             variant="ghost"
             size="icon"
             disabled={removeDisabled}
-            aria-label={`Remove ${value ? optionLabels[value] : label.toLowerCase()}`}
+            aria-label={tx('Remove {value}', { value: value ? optionLabels[value] : label.toLowerCase() })}
             onClick={onRemove}
           >
             <X className="h-4 w-4" aria-hidden="true" />

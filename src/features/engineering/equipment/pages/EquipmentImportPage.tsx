@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Spinner, Tabs, TabPan
 import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
 import { EQUIPMENT_CSV_COLUMNS } from '@/constants'
 import { useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { downloadCsv, parseCsv, toCsv, type CsvColumn } from '@/utils/csv'
 import * as equipmentService from '../equipmentService'
 import type {
@@ -21,31 +22,31 @@ const TEMPLATE_COLUMNS: CsvColumn<Record<string, string>>[] = EQUIPMENT_CSV_COLU
 }))
 
 const INSERT_COLUMNS: ReportTableColumn<EquipmentImportRow>[] = [
-  { header: 'Row', value: (r) => String(r.rowNumber) },
-  { header: 'Name', value: (r) => r.name },
-  { header: 'Category', value: (r) => r.category },
-  { header: 'Outlet', value: (r) => r.outletId },
-  { header: 'Area', value: (r) => r.area },
-  { header: 'Criticality', value: (r) => `${r.criticality}${r.criticalityOverridden ? ' (override)' : ''}` },
+  { get header() { return tx('Row') }, value: (r) => String(r.rowNumber) },
+  { get header() { return tx('Name') }, value: (r) => r.name },
+  { get header() { return tx('Category') }, value: (r) => r.category },
+  { get header() { return tx('Outlet') }, value: (r) => r.outletId },
+  { get header() { return tx('Area') }, value: (r) => r.area },
+  { get header() { return tx('Criticality') }, value: (r) => `${r.criticality}${r.criticalityOverridden ? ' (override)' : ''}` },
 ]
 
 const UPDATE_COLUMNS: ReportTableColumn<EquipmentImportUpdateRow>[] = [
-  { header: 'Row', value: (r) => String(r.rowNumber) },
-  { header: 'Asset code', value: (r) => r.assetCode },
-  { header: 'Name', value: (r) => r.name },
-  { header: 'Changed fields', value: (r) => (r.changedFields.length ? r.changedFields.join(', ') : 'none') },
+  { get header() { return tx('Row') }, value: (r) => String(r.rowNumber) },
+  { get header() { return tx('Asset code') }, value: (r) => r.assetCode },
+  { get header() { return tx('Name') }, value: (r) => r.name },
+  { get header() { return tx('Changed fields') }, value: (r) => (r.changedFields.length ? r.changedFields.join(', ') : 'none') },
 ]
 
 const ERROR_COLUMNS: ReportTableColumn<EquipmentImportError>[] = [
-  { header: 'Row', value: (r) => String(r.rowNumber) },
-  { header: 'Column', value: (r) => r.column },
-  { header: 'Value', value: (r) => r.value },
-  { header: 'Problem', value: (r) => r.message },
+  { get header() { return tx('Row') }, value: (r) => String(r.rowNumber) },
+  { get header() { return tx('Column') }, value: (r) => r.column },
+  { get header() { return tx('Value') }, value: (r) => r.value },
+  { get header() { return tx('Problem') }, value: (r) => r.message },
 ]
 
 const WARNING_COLUMNS: ReportTableColumn<EquipmentImportWarning>[] = [
-  { header: 'Row', value: (r) => String(r.rowNumber) },
-  { header: 'Warning', value: (r) => r.message },
+  { get header() { return tx('Row') }, value: (r) => String(r.rowNumber) },
+  { get header() { return tx('Warning') }, value: (r) => r.message },
 ]
 
 /**
@@ -54,6 +55,7 @@ const WARNING_COLUMNS: ReportTableColumn<EquipmentImportWarning>[] = [
  * the list page's Export always carries `assetCode` on every row.
  */
 export function EquipmentImportPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -82,11 +84,11 @@ export function EquipmentImportPage() {
       const text = await file.text()
       parsedRows = parseCsv(text)
       if (parsedRows.length === 0) {
-        setError('The file has no data rows below the header.')
+        setError(tx('The file has no data rows below the header.'))
         return
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not read the file.')
+      setError(cause instanceof Error ? cause.message : tx('Could not read the file.'))
       return
     }
 
@@ -98,7 +100,7 @@ export function EquipmentImportPage() {
       setPreview(result)
       setTab(result.errors.length > 0 ? 'errors' : result.updates.length > 0 ? 'updates' : 'inserts')
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Could not validate the file.')
+      toast.error(cause instanceof Error ? cause.message : tx('Could not validate the file.'))
       setRows(null)
     } finally {
       setPreviewing(false)
@@ -114,10 +116,10 @@ export function EquipmentImportPage() {
         rows,
         fileName: fileName ?? undefined,
       })
-      toast.success(`${result.insertCount} inserted, ${result.updateCount} updated.`)
+      toast.success(tx('{insertCount} inserted, {updateCount} updated.', { insertCount: result.insertCount, updateCount: result.updateCount }))
       navigate('/engineering/assets')
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Could not commit this import.')
+      toast.error(cause instanceof Error ? cause.message : tx('Could not commit this import.'))
     } finally {
       setCommitting(false)
     }
@@ -126,36 +128,35 @@ export function EquipmentImportPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/assets')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/assets')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Import equipment</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Import equipment')}</h1>
           <p className="text-sm text-muted-foreground">
-            Nothing is written until you commit — this is a dry-run preview against the live register.
+            {tx('Nothing is written until you commit — this is a dry-run preview against the live register.')}
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>1. Get the template</CardTitle>
+          <CardTitle>{tx('1. Get the template')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl text-sm text-muted-foreground">
-            Fill in one row per asset. Leave <code>assetCode</code> blank for a new asset — a re-import that includes it updates
-            the matching record instead (§4.6's safe re-import loop: export, edit, re-import).
+            {tx('Fill in one row per asset. Leave')}{' '}<code>{'assetCode'}</code>{' '}{tx("blank for a new asset — a re-import that includes it updates the matching record instead (§4.6's safe re-import loop: export, edit, re-import).")}
           </p>
           <Button variant="secondary" onClick={downloadTemplate}>
             <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Download template
+            {tx('Download template')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Upload the filled-in file</CardTitle>
+          <CardTitle>{tx('2. Upload the filled-in file')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <input
@@ -163,7 +164,7 @@ export function EquipmentImportPage() {
             accept=".csv"
             onChange={(event) => void handleFile(event)}
             disabled={previewing || committing}
-            aria-label="Equipment CSV file"
+            aria-label={tx('Equipment CSV file')}
             className="text-sm text-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-sunken file:px-3 file:py-2 file:text-sm file:font-medium"
           />
           {error && <p className="text-sm text-error">{error}</p>}
@@ -174,7 +175,7 @@ export function EquipmentImportPage() {
         <Card>
           <CardContent className="flex items-center gap-3 p-6">
             <Spinner />
-            <p className="text-sm text-muted-foreground">Validating every row against the live register…</p>
+            <p className="text-sm text-muted-foreground">{tx('Validating every row against the live register…')}</p>
           </CardContent>
         </Card>
       )}
@@ -183,27 +184,25 @@ export function EquipmentImportPage() {
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
             <div>
-              <CardTitle>3. Review, then commit</CardTitle>
+              <CardTitle>{tx('3. Review, then commit')}</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">{fileName}</p>
             </div>
             <Button onClick={() => void handleCommit()} loading={committing} disabled={!preview.canCommit}>
               <FileCheck2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Commit import
+              {tx('Commit import')}
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {!preview.canCommit && (
               <p className="flex items-start gap-2 text-sm text-error">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                {preview.errors.length} error(s) must be fixed in the source file before this can be committed. Nothing has
-                been written.
+                {tx('{errorsCount} error(s) must be fixed in the source file before this can be committed. Nothing has been written.', { errorsCount: preview.errors.length })}
               </p>
             )}
             {preview.warnings.length > 0 && (
               <p className="flex items-start gap-2 text-sm text-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                {preview.warnings.length} possible duplicate(s) flagged below — review before committing. These do not
-                block the import.
+                {tx('{warningsCount} possible duplicate(s) flagged below — review before committing. These do not block the import.', { warningsCount: preview.warnings.length })}
               </p>
             )}
 
@@ -211,15 +210,15 @@ export function EquipmentImportPage() {
               value={tab}
               onValueChange={(value) => setTab(value as typeof tab)}
               items={[
-                { value: 'inserts', label: `Inserts (${preview.inserts.length})` },
-                { value: 'updates', label: `Updates (${preview.updates.length})` },
-                { value: 'errors', label: `Errors (${preview.errors.length})` },
+                { value: 'inserts', label: tx('Inserts ({insertsCount})', { insertsCount: preview.inserts.length }) },
+                { value: 'updates', label: tx('Updates ({updatesCount})', { updatesCount: preview.updates.length }) },
+                { value: 'errors', label: tx('Errors ({errorsCount})', { errorsCount: preview.errors.length }) },
               ]}
             />
 
             <TabPanel value="inserts" activeValue={tab}>
               {preview.inserts.length === 0 ? (
-                <EmptyState title="No new assets" description="Every row in this file matched an existing record." />
+                <EmptyState title={tx('No new assets')} description={tx('Every row in this file matched an existing record.')} />
               ) : (
                 <ReportTable columns={INSERT_COLUMNS} rows={preview.inserts} rowKey={(r) => String(r.rowNumber)} />
               )}
@@ -231,14 +230,14 @@ export function EquipmentImportPage() {
             </TabPanel>
             <TabPanel value="updates" activeValue={tab}>
               {preview.updates.length === 0 ? (
-                <EmptyState title="No updates" description="No row in this file matched an existing asset code or serial number." />
+                <EmptyState title={tx('No updates')} description={tx('No row in this file matched an existing asset code or serial number.')} />
               ) : (
                 <ReportTable columns={UPDATE_COLUMNS} rows={preview.updates} rowKey={(r) => String(r.rowNumber)} />
               )}
             </TabPanel>
             <TabPanel value="errors" activeValue={tab}>
               {preview.errors.length === 0 ? (
-                <EmptyState title="No errors" description="Every row passed validation." />
+                <EmptyState title={tx('No errors')} description={tx('Every row passed validation.')} />
               ) : (
                 <ReportTable columns={ERROR_COLUMNS} rows={preview.errors} rowKey={(r) => `${r.rowNumber}-${r.column}`} />
               )}

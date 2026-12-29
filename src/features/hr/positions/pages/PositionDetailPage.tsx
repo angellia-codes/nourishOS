@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, Pencil, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner } from '@/components/ui'
@@ -36,9 +37,9 @@ export function PositionDetailPage() {
     setSavingScorer(true)
     try {
       await positionService.setAppraisalScorer(positionId, scorerDraft || null)
-      toast.success('Appraisal scorer updated.')
+      toast.success(tx('Appraisal scorer updated.'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update the scorer.')
+      toast.error(err instanceof Error ? err.message : tx('Could not update the scorer.'))
     } finally {
       setSavingScorer(false)
     }
@@ -48,7 +49,7 @@ export function PositionDetailPage() {
     if (!positionId) return
     if (
       !window.confirm(
-        'Archive this position? Its appraisal templates are archived too, so no new appraisals can be created for it. You can restore it later from the Archived tab.',
+        tx('Archive this position? Its appraisal templates are archived too, so no new appraisals can be created for it. You can restore it later from the Archived tab.'),
       )
     ) {
       return
@@ -56,10 +57,10 @@ export function PositionDetailPage() {
     setArchiving(true)
     try {
       await positionService.archivePosition(positionId)
-      toast.success('Position archived.')
+      toast.success(tx('Position archived.'))
       navigate('/positions')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not archive that position.')
+      toast.error(err instanceof Error ? err.message : tx('Could not archive that position.'))
     } finally {
       setArchiving(false)
     }
@@ -70,9 +71,9 @@ export function PositionDetailPage() {
     setArchiving(true)
     try {
       await positionService.restorePosition(positionId)
-      toast.success('Position restored. Its appraisal templates stay archived until you restore one.')
+      toast.success(tx('Position restored. Its appraisal templates stay archived until you restore one.'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not restore that position.')
+      toast.error(err instanceof Error ? err.message : tx('Could not restore that position.'))
     } finally {
       setArchiving(false)
     }
@@ -87,8 +88,8 @@ export function PositionDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Position unavailable"
-          description="That position may have been removed."
+          title={tx('Position unavailable')}
+          description={tx('That position may have been removed.')}
         />
       </div>
     )
@@ -100,7 +101,7 @@ export function PositionDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/positions')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Positions
+        {tx('Positions')}
       </Button>
 
       <Card>
@@ -108,10 +109,10 @@ export function PositionDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="neutral">{POSITION_LEVEL_LABELS[position.level]}</Badge>
             <Badge variant="neutral">{position.departmentId}</Badge>
-            <Badge variant={positionStatusVariant(position.positionStatus)}>{position.positionStatus}</Badge>
-            {!position.isActive && <Badge variant="error">Archived</Badge>}
-            {!position.isAppraisable && <Badge variant="neutral">Not appraisable</Badge>}
-            {isScorerUnassigned(position) && <Badge variant="warning">Scorer Unassigned</Badge>}
+            <Badge variant={positionStatusVariant(position.positionStatus)}>{codeLabel(position.positionStatus)}</Badge>
+            {!position.isActive && <Badge variant="error">{tx('Archived')}</Badge>}
+            {!position.isAppraisable && <Badge variant="neutral">{tx('Not appraisable')}</Badge>}
+            {isScorerUnassigned(position) && <Badge variant="warning">{tx('Scorer Unassigned')}</Badge>}
           </div>
           <CardTitle>{tOrEn(position.title, lang)}</CardTitle>
           {tOrEn(position.jobOverview, lang) && <p className="text-sm text-muted-foreground">{tOrEn(position.jobOverview, lang)}</p>}
@@ -122,12 +123,12 @@ export function PositionDetailPage() {
               <PermissionGuard permission={PERMISSIONS.POSITIONS_UPDATE}>
                 <Button variant="secondary" onClick={() => navigate(`/positions/${positionId}/edit`)}>
                   <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-                  Edit
+                  {tx('Edit')}
                 </Button>
               </PermissionGuard>
               <PermissionGuard permission={PERMISSIONS.POSITIONS_ARCHIVE}>
                 <Button variant="secondary" disabled={archiving} onClick={() => void handleArchive()}>
-                  {archiving ? <Spinner className="h-4 w-4" /> : 'Archive'}
+                  {archiving ? <Spinner className="h-4 w-4" /> : tx('Archive')}
                 </Button>
               </PermissionGuard>
             </>
@@ -139,7 +140,7 @@ export function PositionDetailPage() {
                 ) : (
                   <>
                     <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
-                    Restore
+                    {tx('Restore')}
                   </>
                 )}
               </Button>
@@ -150,12 +151,12 @@ export function PositionDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Key Responsibilities</CardTitle>
+          <CardTitle>{tx('Key Responsibilities')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {activeResponsibilities.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No key responsibilities recorded yet — this position is still a draft JD.
+              {tx('No key responsibilities recorded yet — this position is still a draft JD.')}
             </p>
           ) : (
             <ol className="list-decimal space-y-1.5 pl-5 text-sm text-foreground">
@@ -172,12 +173,12 @@ export function PositionDetailPage() {
       <PermissionGuard permission={PERMISSIONS.POSITIONS_SET_SCORER}>
         <Card>
           <CardHeader>
-            <CardTitle>Appraisal Scorer</CardTitle>
+            <CardTitle>{tx('Appraisal Scorer')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap items-end gap-3">
             <div className="flex min-w-48 flex-1 flex-col gap-1.5">
               <Select value={scorerDraft} onChange={(e) => setScorerDraft(e.target.value)}>
-                <option value="">Unassigned</option>
+                <option value="">{tx('Unassigned')}</option>
                 {allPositions
                   .filter((p) => p.positionId !== position.positionId)
                   .map((p) => (
@@ -188,7 +189,7 @@ export function PositionDetailPage() {
               </Select>
             </div>
             <Button disabled={savingScorer} onClick={() => void handleSetScorer()}>
-              {savingScorer ? <Spinner className="h-4 w-4" /> : 'Save'}
+              {savingScorer ? <Spinner className="h-4 w-4" /> : tx('Save')}
             </Button>
           </CardContent>
         </Card>

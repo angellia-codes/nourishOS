@@ -1,3 +1,4 @@
+import { txMap } from '@/lib/i18n'
 import type { EquipmentCategory, EquipmentCriticality, EquipmentStatus } from '@/types'
 import { ROLES, type Role } from './roles'
 
@@ -38,7 +39,7 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
   'utility',
 ]
 
-export const EQUIPMENT_CATEGORY_LABELS: Record<EquipmentCategory, string> = {
+export const EQUIPMENT_CATEGORY_LABELS: Record<EquipmentCategory, string> = txMap({
   refrigeration: 'Refrigeration',
   electrical: 'Electrical',
   cooking: 'Cooking',
@@ -48,7 +49,7 @@ export const EQUIPMENT_CATEGORY_LABELS: Record<EquipmentCategory, string> = {
   ventilation: 'Ventilation',
   plumbing: 'Plumbing',
   utility: 'Utility',
-}
+})
 
 export const EQUIPMENT_CATEGORY_CODES: Record<EquipmentCategory, string> = {
   refrigeration: 'CHL',
@@ -76,18 +77,18 @@ export const EQUIPMENT_CATEGORY_CRITICALITY_DEFAULTS: Record<EquipmentCategory, 
 
 export const EQUIPMENT_CRITICALITIES: EquipmentCriticality[] = ['critical', 'high', 'medium', 'low']
 
-export const EQUIPMENT_CRITICALITY_LABELS: Record<EquipmentCriticality, string> = {
+export const EQUIPMENT_CRITICALITY_LABELS: Record<EquipmentCriticality, string> = txMap({
   critical: 'Critical',
   high: 'High',
   medium: 'Medium',
   low: 'Low',
-}
+})
 
-export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {
+export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = txMap({
   active: 'Active',
   underRepair: 'Under Repair',
   decommissioned: 'Decommissioned',
-}
+})
 
 /** §4.1's CSV template column order. */
 export const EQUIPMENT_CSV_COLUMNS = [

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, useParams } from 'react-router-dom'
+import { txKey } from '@/lib/i18n'
 import { AuthLayout, DashboardLayout } from '@/layouts'
 import { ProtectedRoute } from './ProtectedRoute'
 import { RoleRoute } from './RoleRoute'
@@ -360,8 +361,8 @@ export const router = createBrowserRouter([
                 path: 'preventive-maintenance',
                 element: (
                   <ModulePlaceholder
-                    title="Preventive Maintenance"
-                    description="Scheduled equipment servicing and inspection rounds. Not built yet — raise ad-hoc work through Work Orders in the meantime."
+                    title={txKey('Preventive Maintenance')}
+                    description={txKey('Scheduled equipment servicing and inspection rounds. Not built yet — raise ad-hoc work through Work Orders in the meantime.')}
                   />
                 ),
               },

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Megaphone, ListChecks } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The Communications hub — communications.md §4. Direct Messages and File
@@ -26,25 +27,26 @@ const SUB_MODULES = [
   {
     to: '/communications/announcements',
     icon: Megaphone,
-    title: 'Announcements',
-    description: 'Company notices targeted by outlet, department and role.',
+    get title() { return tx('Announcements') },
+    get description() { return tx('Company notices targeted by outlet, department and role.') },
   },
   {
     to: '/communications/tasks',
     icon: ListChecks,
-    title: 'Tasks',
-    description: 'Work assigned to you, and what you have handed out.',
+    get title() { return tx('Tasks') },
+    get description() { return tx('Work assigned to you, and what you have handed out.') },
   },
 ]
 
 export function CommunicationsHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Communications</h1>
-        <p className="text-sm text-muted-foreground">Announcements and task assignments across the group.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Communications')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Announcements and task assignments across the group.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -58,7 +60,7 @@ export function CommunicationsHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

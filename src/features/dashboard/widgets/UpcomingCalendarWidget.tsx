@@ -3,6 +3,7 @@ import { CalendarDays } from 'lucide-react'
 import { useLoadState } from '@/hooks'
 import * as calendarService from '@/features/calendar/calendarService'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, formatEventDay, formatEventTime } from '@/features/calendar/calendarFormat'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { CalendarEvent } from '@/types'
 
@@ -14,6 +15,7 @@ const MAX_ROWS = 5
  * ordered), rules-scoped per viewer the same way /calendar is.
  */
 export function UpcomingCalendarWidget() {
+  useLang()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -47,10 +49,10 @@ export function UpcomingCalendarWidget() {
                   style={{ backgroundColor: EVENT_TYPE_COLORS[event.eventType] }}
                   aria-hidden="true"
                 />
-                <p className="truncate text-sm font-medium text-foreground">{event.title}</p>
+                <p className="truncate text-sm font-medium text-foreground">{txServer(event.title)}</p>
               </div>
               <p className="text-xs text-muted-foreground">
-                {formatEventDay(start)} · {event.allDay ? 'All day' : `${formatEventTime(start)}–${formatEventTime(end)}`}
+                {formatEventDay(start)} · {event.allDay ? tx('All day') : `${formatEventTime(start)}–${formatEventTime(end)}`}
                 {' · '}
                 {EVENT_TYPE_LABELS[event.eventType]}
               </p>

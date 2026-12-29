@@ -1,3 +1,5 @@
+import { txMap } from '@/lib/i18n'
+
 /**
  * HR: Employee Database enums.
  * Source: HR.md §5 (Employee Information) + HR_OPERATIONS.md §9.1 / §12.1.
@@ -21,14 +23,14 @@ export const EMPLOYMENT_STATUS = {
 
 export type EmploymentStatus = (typeof EMPLOYMENT_STATUS)[keyof typeof EMPLOYMENT_STATUS]
 
-export const EMPLOYMENT_STATUS_LABELS: Record<EmploymentStatus, string> = {
+export const EMPLOYMENT_STATUS_LABELS: Record<EmploymentStatus, string> = txMap({
   PKWT: 'Fixed-Term',
   PKWTT: 'Permanent',
   freelance: 'Freelance',
   bod: 'Board of Directors',
   dailyWorker: 'Daily Worker',
   ojt: 'On-the-Job Training',
-}
+})
 
 /**
  * Employee number prefix per employment status — HR_OPERATIONS.md 9.1-F02:
@@ -54,11 +56,11 @@ export const CONTRACT_TYPE = {
 
 export type ContractType = (typeof CONTRACT_TYPE)[keyof typeof CONTRACT_TYPE]
 
-export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = txMap({
   permanent: 'Permanent',
   fixedTerm: 'Fixed Term',
   daily: 'Daily',
-}
+})
 
 export const GENDERS = {
   MALE: 'male',
@@ -84,13 +86,13 @@ export const RELIGION = {
 
 export type Religion = (typeof RELIGION)[keyof typeof RELIGION]
 
-export const RELIGION_LABELS: Record<Religion, string> = {
+export const RELIGION_LABELS: Record<Religion, string> = txMap({
   hindu: 'Hindu',
   christian: 'Christian',
   catholic: 'Catholic',
   islam: 'Islam',
   other: 'Other',
-}
+})
 
 /** Source: HR_OPERATIONS.md §12.1 disciplinaryType — escalation ladder. */
 export const DISCIPLINARY_TYPE = {
@@ -104,14 +106,14 @@ export const DISCIPLINARY_TYPE = {
 
 export type DisciplinaryType = (typeof DISCIPLINARY_TYPE)[keyof typeof DISCIPLINARY_TYPE]
 
-export const DISCIPLINARY_TYPE_LABELS: Record<DisciplinaryType, string> = {
+export const DISCIPLINARY_TYPE_LABELS: Record<DisciplinaryType, string> = txMap({
   coaching: 'Coaching',
   verbalWarning: 'Verbal Warning',
   SP1: 'SP1 (First Warning Letter)',
   SP2: 'SP2 (Second Warning Letter)',
   SP3: 'SP3 (Final Warning Letter)',
   termination: 'Termination',
-}
+})
 
 /** Severity rank for sorting by disciplinary action (9.1-F06) — lower is less severe. */
 export const DISCIPLINARY_TYPE_RANK: Record<DisciplinaryType, number> = {
@@ -175,12 +177,12 @@ export const PROBATION_STATUS = {
 
 export type ProbationStatus = (typeof PROBATION_STATUS)[keyof typeof PROBATION_STATUS]
 
-export const PROBATION_STATUS_LABELS: Record<ProbationStatus, string> = {
+export const PROBATION_STATUS_LABELS: Record<ProbationStatus, string> = txMap({
   pending: 'Pending',
   passed: 'Passed',
   failed: 'Failed',
   extended: 'Extended',
-}
+})
 
 /** Indonesian PPh21 personal income tax status — HR_OPERATIONS.md §12.1 personalTaxStatus. Promoted out of employee.types.ts's PLANNED section, same as ProbationStatus above. */
 export const TAX_STATUS = {
@@ -221,11 +223,11 @@ export const MARITAL_STATUS = {
 
 export type MaritalStatus = (typeof MARITAL_STATUS)[keyof typeof MARITAL_STATUS]
 
-export const MARITAL_STATUS_LABELS: Record<MaritalStatus, string> = {
+export const MARITAL_STATUS_LABELS: Record<MaritalStatus, string> = txMap({
   single: 'Single',
   married: 'Married',
   widowed: 'Widowed',
-}
+})
 
 export const TSHIRT_SIZE = {
   XS: 'XS',
@@ -260,14 +262,14 @@ export const EMERGENCY_CONTACT_RELATIONSHIP = {
 export type EmergencyContactRelationship =
   (typeof EMERGENCY_CONTACT_RELATIONSHIP)[keyof typeof EMERGENCY_CONTACT_RELATIONSHIP]
 
-export const EMERGENCY_CONTACT_RELATIONSHIP_LABELS: Record<EmergencyContactRelationship, string> = {
+export const EMERGENCY_CONTACT_RELATIONSHIP_LABELS: Record<EmergencyContactRelationship, string> = txMap({
   spouse: 'Spouse',
   parents: 'Parents',
   siblings: 'Siblings',
   children: 'Children',
   friends: 'Friends',
   other: 'Other',
-}
+})
 
 /**
  * welcome-portal.md §3.4 — where a new hire is in the welcome-link flow.
@@ -284,12 +286,12 @@ export const ONBOARDING_STATUS = {
 
 export type OnboardingStatus = (typeof ONBOARDING_STATUS)[keyof typeof ONBOARDING_STATUS]
 
-export const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = {
+export const ONBOARDING_STATUS_LABELS: Record<OnboardingStatus, string> = txMap({
   invited: 'Link sent',
   submitted: 'Submitted',
   pendingVerification: 'Awaiting HR check',
   verified: 'Verified',
-}
+})
 
 export const TAX_STATUS_LABELS: Record<TaxStatus, string> = {
   TK0: 'TK0 — Single, 0 dependents',
@@ -314,11 +316,11 @@ export const TRAINING_TYPE = {
 
 export type TrainingType = (typeof TRAINING_TYPE)[keyof typeof TRAINING_TYPE]
 
-export const TRAINING_TYPE_LABELS: Record<TrainingType, string> = {
+export const TRAINING_TYPE_LABELS: Record<TrainingType, string> = txMap({
   sop: 'SOP',
   safety: 'Safety',
   foodSafety: 'Food Safety',
   customerService: 'Customer Service',
   leadership: 'Leadership',
   technical: 'Technical Skills',
-}
+})

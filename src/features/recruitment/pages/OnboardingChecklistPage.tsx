@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import * as recruitmentService from '../recruitmentService'
 import type { DocumentChecklistItem, OnboardingChecklist } from '@/types'
 
@@ -26,17 +27,17 @@ const LIST_ROUTE = '/recruitment/onboarding'
  */
 
 const TIER_SECTIONS: Array<{ tier: DocumentChecklistItem['tier']; title: string; description: string }> = [
-  { tier: 'mandatory', title: 'Required', description: 'All of these must be received before onboarding can close.' },
-  { tier: 'followUp', title: 'May follow later', description: 'Outstanding but not blocking — chase these up.' },
-  { tier: 'optional', title: 'Optional', description: 'Collected if available. Never blocks, never chased.' },
-  { tier: 'process', title: 'Process steps', description: 'Checkboxes — no document to collect.' },
+  { tier: 'mandatory', get title() { return tx('Required') }, get description() { return tx('All of these must be received before onboarding can close.') } },
+  { tier: 'followUp', get title() { return tx('May follow later') }, get description() { return tx('Outstanding but not blocking — chase these up.') } },
+  { tier: 'optional', get title() { return tx('Optional') }, get description() { return tx('Collected if available. Never blocks, never chased.') } },
+  { tier: 'process', get title() { return tx('Process steps') }, get description() { return tx('Checkboxes — no document to collect.') } },
 ]
 
-const ITEM_STATUS_LABELS: Record<DocumentChecklistItem['status'], string> = {
+const ITEM_STATUS_LABELS: Record<DocumentChecklistItem['status'], string> = txMap({
   pending: 'Pending',
   received: 'Received',
   notApplicable: 'N/A',
-}
+})
 
 const ITEM_STATUS_ICON: Record<DocumentChecklistItem['status'], LucideIcon> = {
   pending: Circle,
@@ -45,6 +46,7 @@ const ITEM_STATUS_ICON: Record<DocumentChecklistItem['status'], LucideIcon> = {
 }
 
 export function OnboardingChecklistPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -73,11 +75,11 @@ export function OnboardingChecklistPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That onboarding checklist no longer exists."
+          title={tx('Not found')}
+          description={tx('That onboarding checklist no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to onboarding
+              {tx('Back to onboarding')}
             </Button>
           }
         />
@@ -97,7 +99,7 @@ export function OnboardingChecklistPage() {
       await recruitmentService.updateOnboardingItem({ checklistId: id, itemNumber, itemStatus })
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not update that item.')
+      toast.error(error instanceof Error ? error.message : tx('Could not update that item.'))
     } finally {
       setBusy(false)
     }
@@ -107,10 +109,10 @@ export function OnboardingChecklistPage() {
     setBusy(true)
     try {
       await recruitmentService.completeOnboarding(id)
-      toast.success('Onboarding complete.')
+      toast.success(tx('Onboarding complete.'))
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not close the checklist.')
+      toast.error(error instanceof Error ? error.message : tx('Could not close the checklist.'))
     } finally {
       setBusy(false)
     }
@@ -120,14 +122,14 @@ export function OnboardingChecklistPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back to onboarding">
+          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back to onboarding')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-xl font-semibold text-foreground">{row.candidateName}</h1>
             <p className="text-sm text-muted-foreground">
-              {row.joinDate ? `Joins ${row.joinDate}` : 'No join date'} ·{' '}
-              {row.status === 'completed' ? 'Complete' : `${outstanding.length} required outstanding`}
+              {row.joinDate ? tx('Joins {joinDate}', { joinDate: row.joinDate }) : tx('No join date')} ·{' '}
+              {row.status === 'completed' ? tx('Complete') : tx('{outstandingCount} required outstanding', { outstandingCount: outstanding.length })}
             </p>
           </div>
         </div>
@@ -136,19 +138,19 @@ export function OnboardingChecklistPage() {
           {!row.employeeId && canManage && (
             <Button onClick={() => navigate(`/hr/employees/new?candidateId=${row.candidateId}`)}>
               <UserPlus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Create employee record
+              {tx('Create employee record')}
             </Button>
           )}
           {row.employeeId && (
             <Button variant="secondary" onClick={() => navigate(`/hr/employees/${row.employeeId}`)}>
-              View employee
+              {tx('View employee')}
             </Button>
           )}
         </div>
       </div>
 
       <p className="rounded-md bg-sunken p-3 text-xs text-muted-foreground">
-        Upload scans, not originals — HR photocopies and returns the original document straight away.
+        {tx('Upload scans, not originals — HR photocopies and returns the original document straight away.')}
       </p>
 
       {TIER_SECTIONS.map((section) => {
@@ -168,11 +170,11 @@ export function OnboardingChecklistPage() {
                   <div className="min-w-0">
                     <p className="text-sm text-foreground">
                       <span className="font-mono text-xs text-muted-foreground">{item.itemNumber}. </span>
-                      {item.label}
+                      {tx(item.label)}
                     </p>
                     {item.treatment === 'verify' && (
                       <p className="text-xs text-muted-foreground">
-                        Already on file — confirm rather than re-collect.
+                        {tx('Already on file — confirm rather than re-collect.')}
                       </p>
                     )}
                   </div>
@@ -185,13 +187,13 @@ export function OnboardingChecklistPage() {
                     />
                     {canManage && row.status !== 'completed' && (
                       <Select
-                        aria-label={`Status for item ${item.itemNumber}`}
+                        aria-label={tx('Status for item {itemNumber}', { itemNumber: item.itemNumber })}
                         value={item.status}
                         disabled={busy}
                         onChange={(e) => handleItemChange(item.itemNumber, e.target.value as DocumentChecklistItem['status'])}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="received">Received</option>
+                        <option value="pending">{tx('Pending')}</option>
+                        <option value="received">{tx('Received')}</option>
                         <option value="notApplicable">N/A</option>
                       </Select>
                     )}
@@ -206,7 +208,7 @@ export function OnboardingChecklistPage() {
       {canManage && row.status !== 'completed' && (
         <div className="flex justify-end">
           <Button onClick={handleComplete} disabled={outstanding.length > 0} loading={busy}>
-            {outstanding.length > 0 ? `${outstanding.length} required outstanding` : 'Close onboarding'}
+            {outstanding.length > 0 ? tx('{outstandingCount} required outstanding', { outstandingCount: outstanding.length }) : tx('Close onboarding')}
           </Button>
         </div>
       )}

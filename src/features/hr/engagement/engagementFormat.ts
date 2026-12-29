@@ -1,12 +1,13 @@
 import { CalendarClock, CheckCircle2, XCircle, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { txMap } from '@/lib/i18n'
 import type { EngagementStatus } from '@/types'
 
-export const ENGAGEMENT_STATUS_LABELS: Record<EngagementStatus, string> = {
+export const ENGAGEMENT_STATUS_LABELS: Record<EngagementStatus, string> = txMap({
   planned: 'Planned',
   completed: 'Completed',
   cancelled: 'Cancelled',
-}
+})
 
 export const ENGAGEMENT_STATUS_TONE: Record<EngagementStatus, StatusTone> = {
   planned: 'info',

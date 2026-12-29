@@ -1,4 +1,5 @@
 import { httpsCallable } from 'firebase/functions'
+import { tx } from '@/lib/i18n'
 import { functions } from '@/services/firebase'
 import { ApiError, toApiError } from './errors'
 import { API_ERROR_CODE } from '@/constants/statuses'
@@ -33,7 +34,7 @@ export async function callFunction<TResponse = void, TRequest = Record<string, u
     if (!result.data?.success) {
       // Defensive — our functions should never resolve with success:false,
       // but don't silently treat it as a valid response if they do.
-      throw new ApiError(API_ERROR_CODE.INTERNAL, 'Function returned an unexpected response shape.')
+      throw new ApiError(API_ERROR_CODE.INTERNAL, tx('Function returned an unexpected response shape.'))
     }
 
     return result.data.data

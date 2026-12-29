@@ -5,6 +5,8 @@ import { useLoadState } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import * as recruitmentService from '@/features/recruitment/recruitmentService'
 import { URGENCY_ICON, URGENCY_TONE } from '@/features/recruitment/recruitmentFormat'
+import { tx, useLang } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Requisition } from '@/types'
 
@@ -18,6 +20,7 @@ const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) 
  * live, sorted by target join date (most urgent first).
  */
 export function OpenPositionsWidget() {
+  useLang()
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -55,13 +58,13 @@ export function OpenPositionsWidget() {
                 {requisition.openings - requisition.filledCount} × {requisition.position}
               </p>
               <p className="text-xs text-muted-foreground">
-                {OUTLET_NAMES[requisition.outletId] ?? requisition.outletId} · Target {requisition.targetJoinDate}
+                {tx('{outletId} · Target {targetJoinDate}', { outletId: OUTLET_NAMES[requisition.outletId] ?? requisition.outletId, targetJoinDate: requisition.targetJoinDate })}
               </p>
             </div>
             <StatusPill
               tone={URGENCY_TONE[requisition.urgency]}
               icon={URGENCY_ICON[requisition.urgency]}
-              label={requisition.urgency}
+              label={codeLabel(requisition.urgency)}
             />
           </WidgetRow>
         ))}

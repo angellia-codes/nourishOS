@@ -13,9 +13,10 @@ import {
 } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
 import type { TaskStatus, TaskType, Priority } from '@/constants/statuses'
+import { txMap } from '@/lib/i18n'
 
 /** TASK_ENGINE.md §8. The engine only ever writes assigned/completed/cancelled today; the rest are mapped so an older or future row still renders. */
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = txMap({
   draft: 'Draft',
   assigned: 'Assigned',
   accepted: 'Accepted',
@@ -27,7 +28,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   cancelled: 'Cancelled',
   overdue: 'Overdue',
   archived: 'Archived',
-}
+})
 
 export const TASK_STATUS_TONE: Record<TaskStatus, StatusTone> = {
   draft: 'draft',
@@ -58,7 +59,7 @@ export const TASK_STATUS_ICON: Record<TaskStatus, LucideIcon> = {
 }
 
 /** TASK_ENGINE.md §4. */
-export const TASK_TYPE_LABELS: Record<TaskType, string> = {
+export const TASK_TYPE_LABELS: Record<TaskType, string> = txMap({
   approval: 'Approval',
   checklist: 'Checklist',
   reminder: 'Reminder',
@@ -71,7 +72,7 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   performanceReview: 'Performance Review',
   assetAssignment: 'Asset Assignment',
   custom: 'Custom',
-}
+})
 
 export const TASK_PRIORITY_VARIANT: Record<Priority, 'neutral' | 'success' | 'warning' | 'error' | 'info'> = {
   critical: 'error',

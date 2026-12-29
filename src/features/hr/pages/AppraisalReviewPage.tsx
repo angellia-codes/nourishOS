@@ -12,10 +12,13 @@ import {
 import { useAppraisalReview } from '@/features/hr/hooks/useAppraisalReview'
 import { toLoadFailure, useAuth, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
+import { REVIEW_TYPE_LABELS } from '@/features/hr/appraisal/templateStatus'
 import { where, orderBy } from '@/services/firestore'
 import type { FileMetadata, AppraisalV1 } from '@/types'
 
 export function AppraisalReviewPage() {
+  useLang()
   const { appraisalId } = useParams<{ appraisalId: string }>()
   const { profile } = useAuth()
   const { can } = usePermissions()
@@ -60,7 +63,7 @@ export function AppraisalReviewPage() {
   if (!appraisal) {
     return (
       <div className="mx-auto max-w-2xl">
-        <EmptyState title="Appraisal not found" description="That appraisal may have been removed." />
+        <EmptyState title={tx('Appraisal not found')} description={tx('That appraisal may have been removed.')} />
       </div>
     )
   }
@@ -72,7 +75,7 @@ export function AppraisalReviewPage() {
     const v1Appraisal = appraisal as unknown as AppraisalV1
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
-        <Badge variant="neutral">Legacy 1-5 scale (v1) — historical record</Badge>
+        <Badge variant="neutral">{tx('Legacy 1-5 scale (v1) — historical record')}</Badge>
         <AppraisalReviewForm
           employeeName={v1Appraisal.employeeId}
           positionLabel={v1Appraisal.positionId}
@@ -83,7 +86,7 @@ export function AppraisalReviewPage() {
           initialScores={v1Appraisal.subjectScores}
           initialOverallComment={v1Appraisal.overallComment}
           aiInsights={v1Appraisal.aiInsights}
-          onSubmit={() => toast.error('v1 appraisals are read-only.')}
+          onSubmit={() => toast.error(tx('v1 appraisals are read-only.'))}
           onGenerateInsights={() => void handleGenerateInsights()}
           isGeneratingInsights={isGeneratingInsights}
         />
@@ -96,7 +99,7 @@ export function AppraisalReviewPage() {
   if (template === null) {
     return (
       <div className="mx-auto max-w-2xl">
-        <EmptyState title="Template not found" description="The template this appraisal was created from no longer exists." />
+        <EmptyState title={tx('Template not found')} description={tx('The template this appraisal was created from no longer exists.')} />
       </div>
     )
   }
@@ -104,36 +107,36 @@ export function AppraisalReviewPage() {
   async function handleSubmitPrimary(scores: { criterionId: string; score: number; note?: string }[], comment?: string) {
     try {
       await submitPrimary(scores, comment)
-      toast.success(appraisal!.scorerModel === 'soloScorer' ? 'Scoring closed.' : 'Submitted — awaiting HR scoring.')
+      toast.success(appraisal!.scorerModel === 'soloScorer' ? tx('Scoring closed.') : tx('Submitted — awaiting HR scoring.'))
     } catch {
-      toast.error('Failed to submit. Please try again.')
+      toast.error(tx('Failed to submit. Please try again.'))
     }
   }
 
   async function handleSubmitSecondary(scores: { criterionId: string; score: number; note?: string }[]) {
     try {
       await submitSecondary(scores)
-      toast.success('Submitted for GM approval.')
+      toast.success(tx('Submitted for GM approval.'))
     } catch {
-      toast.error('Failed to submit. Please try again.')
+      toast.error(tx('Failed to submit. Please try again.'))
     }
   }
 
   async function handleAcknowledge(signatureFileId?: string, witnessedByUid?: string) {
     try {
       await acknowledge(signatureFileId, witnessedByUid)
-      toast.success('Appraisal acknowledged.')
+      toast.success(tx('Appraisal acknowledged.'))
     } catch {
-      toast.error('Failed to acknowledge. Please try again.')
+      toast.error(tx('Failed to acknowledge. Please try again.'))
     }
   }
 
   async function handleGenerateInsights() {
     try {
       await generateInsights()
-      toast.success('AI insights generated.')
+      toast.success(tx('AI insights generated.'))
     } catch {
-      toast.error('Failed to generate AI insights. Please try again.')
+      toast.error(tx('Failed to generate AI insights. Please try again.'))
     }
   }
 
@@ -155,9 +158,9 @@ export function AppraisalReviewPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">{appraisal.employeeName ?? appraisal.employeeId}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {template.positionId} &middot; {appraisal.reviewType} &middot; {appraisal.periodLabel} &middot;{' '}
-            {appraisal.scorerModel === 'dualScorer' ? 'Dept Head 60% + HR 40%' : 'GM 100%'}
-            {appraisal.dueDate && <> &middot; Due {appraisal.dueDate}</>}
+            {template.positionId} &middot; {REVIEW_TYPE_LABELS[appraisal.reviewType]} &middot; {appraisal.periodLabel} &middot;{' '}
+            {appraisal.scorerModel === 'dualScorer' ? tx('Dept Head 60% + HR 40%') : 'GM 100%'}
+            {appraisal.dueDate && <>{' '}{tx('· Due {dueDate}', { dueDate: appraisal.dueDate })}</>}
           </p>
         </div>
         <AppraisalStatusBadge status={appraisal.status} />
@@ -195,8 +198,8 @@ export function AppraisalReviewPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Supporting Documents</CardTitle>
-          <CardDescription>Signed forms, photos, or other evidence for this review. Optional.</CardDescription>
+          <CardTitle className="text-base">{tx('Supporting Documents')}</CardTitle>
+          <CardDescription>{tx('Signed forms, photos, or other evidence for this review. Optional.')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {mode !== 'readonly' && <FileUpload module="hr" resourceType="appraisal" resourceId={appraisal.id} />}

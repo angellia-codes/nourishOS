@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label } fro
 import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { ROLES, ROLE_LABELS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as jobDescriptionService from '../jobDescriptionService'
 import type { Role } from '@/constants/roles'
 
@@ -26,6 +27,7 @@ const ALWAYS_ALLOWED: Role[] = [ROLES.SUPER_ADMIN, ROLES.DIRECTOR, ROLES.GENERAL
 const SELECTABLE_ROLES = (Object.values(ROLES) as Role[]).filter((role) => !ALWAYS_ALLOWED.includes(role))
 
 export function JobDescriptionAccessPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { isRole } = useRole()
@@ -68,10 +70,10 @@ export function JobDescriptionAccessPage() {
     setSaving(true)
     try {
       await jobDescriptionService.setJobDescriptionAccess(selected)
-      toast.success('Module access updated.')
+      toast.success(tx('Module access updated.'))
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save access settings.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save access settings.'))
       setSaving(false)
     }
   }
@@ -81,11 +83,11 @@ export function JobDescriptionAccessPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Super admin only"
-          description="Only a super admin can change who has access to job descriptions."
+          title={tx('Super admin only')}
+          description={tx('Only a super admin can change who has access to job descriptions.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to Job Descriptions
+              {tx('Back to Job Descriptions')}
             </Button>
           }
         />
@@ -99,9 +101,9 @@ export function JobDescriptionAccessPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>Job Descriptions — Module Access</CardTitle>
+        <CardTitle>{tx('Job Descriptions — Module Access')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Tick the roles that may open this module. Anyone not ticked sees an access-restricted message.
+          {tx('Tick the roles that may open this module. Anyone not ticked sees an access-restricted message.')}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -110,7 +112,7 @@ export function JobDescriptionAccessPage() {
             <div key={role} className="flex items-center gap-3 rounded-md bg-sunken px-3 py-2 opacity-70">
               <Checkbox id={`role-${role}`} checked disabled readOnly />
               <Label htmlFor={`role-${role}`}>{ROLE_LABELS[role]}</Label>
-              <span className="ml-auto text-xs text-muted-foreground">Always allowed</span>
+              <span className="ml-auto text-xs text-muted-foreground">{tx('Always allowed')}</span>
             </div>
           ))}
 
@@ -128,10 +130,10 @@ export function JobDescriptionAccessPage() {
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={saving}>
-            Cancel
+            {tx('Cancel')}
           </Button>
           <Button onClick={handleSave} loading={saving}>
-            Save access
+            {tx('Save access')}
           </Button>
         </div>
       </CardContent>

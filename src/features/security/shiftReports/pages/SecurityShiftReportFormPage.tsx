@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Inpu
 import { useAuth, useStampedPhotos, useToast } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
 import { EXTINGUISHER_TYPE_LABELS } from '@/features/security/fireExtinguishers/fireExtinguisherFormat'
+import { tx, useLang } from '@/lib/i18n'
 import type { ExtinguisherType, SecurityArea, SecurityShift, SecurityVendor } from '@/types'
 import { ReportEntry } from '../components/ReportEntry'
 import { ReportSectionFields } from '../components/ReportSectionFields'
@@ -44,6 +45,7 @@ const MAX_ENTRIES = 10
 
 /** security-shift-report.md §3: the guard's report for one shift. Built for a phone, camera only. */
 export function SecurityShiftReportFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -124,26 +126,26 @@ export function SecurityShiftReportFormPage() {
 
   // Mirrors validateReportFields on the server; says what is missing instead of only disabling the button.
   function firstProblem(): string | null {
-    if (!outletId) return 'Select an outlet.'
-    if (!shift) return 'Select a shift.'
-    if (filledAreas.length === 0) return 'Report on at least one area.'
-    if (filledAreas.some((row) => !row.area)) return 'Select which area each entry is about.'
+    if (!outletId) return tx('Select an outlet.')
+    if (!shift) return tx('Select a shift.')
+    if (filledAreas.length === 0) return tx('Report on at least one area.')
+    if (filledAreas.some((row) => !row.area)) return tx('Select which area each entry is about.')
     const emptyArea = filledAreas.find(isEmpty)
-    if (emptyArea?.area) return `Add a photo or a note for ${AREA_LABELS[emptyArea.area]}.`
-    if (filledVendors.some((row) => !row.vendor)) return 'Select which vendor or supplier each entry is about.'
+    if (emptyArea?.area) return tx('Add a photo or a note for {area}.', { area: AREA_LABELS[emptyArea.area] })
+    if (filledVendors.some((row) => !row.vendor)) return tx('Select which vendor or supplier each entry is about.')
     if (filledVendors.some((row) => row.vendor === 'other' && !row.otherVendor.trim())) {
-      return 'Write which vendor or supplier it was.'
+      return tx('Write which vendor or supplier it was.')
     }
     const emptyVendor = filledVendors.find(isEmpty)
     if (emptyVendor?.vendor) {
-      return `Add a photo or a note for ${vendorName({ vendor: emptyVendor.vendor, otherVendor: emptyVendor.otherVendor })}.`
+      return tx('Add a photo or a note for {value}.', { value: vendorName({ vendor: emptyVendor.vendor, otherVendor: emptyVendor.otherVendor }) })
     }
-    if (filledExtinguishers.some((row) => !row.extinguisherType)) return 'Select the type of each fire extinguisher.'
+    if (filledExtinguishers.some((row) => !row.extinguisherType)) return tx('Select the type of each fire extinguisher.')
     const emptyExtinguisher = filledExtinguishers.find(isEmpty)
     if (emptyExtinguisher?.extinguisherType) {
-      return `Add a photo or a note for the ${EXTINGUISHER_TYPE_LABELS[emptyExtinguisher.extinguisherType]} fire extinguisher.`
+      return tx('Add a photo or a note for the {extinguisherType} fire extinguisher.', { extinguisherType: EXTINGUISHER_TYPE_LABELS[emptyExtinguisher.extinguisherType] })
     }
-    if (isEmpty({ slot: EMPLOYEE_SLOT, notes: employeeNotes })) return 'Add a photo or a note for the employee check.'
+    if (isEmpty({ slot: EMPLOYEE_SLOT, notes: employeeNotes })) return tx('Add a photo or a note for the employee check.')
     return null
   }
   const problem = firstProblem()
@@ -175,10 +177,10 @@ export function SecurityShiftReportFormPage() {
         })),
         employeeCheck: { notes: employeeNotes, photoFileIds: fileIds[EMPLOYEE_SLOT] ?? [] },
       })
-      toast.success('Shift report submitted.')
+      toast.success(tx('Shift report submitted.'))
       navigate(LIST_ROUTE)
     } catch {
-      toast.error('The report was not submitted. Your photos and notes are still here, so please try again.')
+      toast.error(tx('The report was not submitted. Your photos and notes are still here, so please try again.'))
       setSubmitting(false)
     }
   }
@@ -186,32 +188,32 @@ export function SecurityShiftReportFormPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">New shift report</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('New shift report')}</h1>
           <p className="text-sm text-muted-foreground">
-            The time, outlet, your name and position are stamped on every photo.
+            {tx('The time, outlet, your name and position are stamped on every photo.')}
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Report information</CardTitle>
+          <CardTitle>{tx('Report information')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="outlet">Outlet *</Label>
+              <Label htmlFor="outlet">{tx('Outlet *')}</Label>
               <Select
                 id="outlet"
                 value={outletId}
                 disabled={outletLocked || submitting}
                 onChange={(e) => setOutletId(e.target.value)}
               >
-                <option value="">Select an outlet…</option>
+                <option value="">{tx('Select an outlet…')}</option>
                 {REPORT_OUTLETS.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.name}
@@ -220,14 +222,14 @@ export function SecurityShiftReportFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="shift">Shift *</Label>
+              <Label htmlFor="shift">{tx('Shift *')}</Label>
               <Select
                 id="shift"
                 value={shift}
                 disabled={submitting}
                 onChange={(e) => setShift(e.target.value as SecurityShift | '')}
               >
-                <option value="">Select a shift…</option>
+                <option value="">{tx('Select a shift…')}</option>
                 {SHIFTS.map((option) => (
                   <option key={option} value={option}>
                     {SHIFT_LABELS[option]}
@@ -238,25 +240,25 @@ export function SecurityShiftReportFormPage() {
           </div>
           {outletLocked && (
             <p className="text-xs text-muted-foreground">
-              The photos are stamped with this outlet. Remove them to change it.
+              {tx('The photos are stamped with this outlet. Remove them to change it.')}
             </p>
           )}
-          {!outletId && <p className="text-xs text-muted-foreground">Select an outlet to turn on the camera.</p>}
+          {!outletId && <p className="text-xs text-muted-foreground">{tx('Select an outlet to turn on the camera.')}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Area situation *</CardTitle>
-          <CardDescription>Add each area you checked, with a photo or a note.</CardDescription>
+          <CardTitle>{tx('Area situation *')}</CardTitle>
+          <CardDescription>{tx('Add each area you checked, with a photo or a note.')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {areas.map((row) => (
             <ReportEntry
               key={row.slot}
               slot={row.slot}
-              label="Area"
-              placeholder="Select an area…"
+              label={tx('Area')}
+              placeholder={tx('Select an area…')}
               value={row.area}
               options={AREAS.filter((area) => area === row.area || !areas.some((other) => other.area === area))}
               optionLabels={AREA_LABELS}
@@ -268,7 +270,7 @@ export function SecurityShiftReportFormPage() {
               <ReportSectionFields
                 photos={photos}
                 slot={row.slot}
-                label={row.area ? AREA_LABELS[row.area] : 'Area'}
+                label={row.area ? AREA_LABELS[row.area] : tx('Area')}
                 outlet={outlet}
                 notes={row.notes}
                 onNotesChange={(notes) => patchArea(row.slot, { notes })}
@@ -286,7 +288,7 @@ export function SecurityShiftReportFormPage() {
               onClick={addArea}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add another area
+              {tx('Add another area')}
             </Button>
           )}
         </CardContent>
@@ -294,16 +296,16 @@ export function SecurityShiftReportFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Vendor / supplier assist</CardTitle>
-          <CardDescription>Leave this empty if no vendor came during your shift.</CardDescription>
+          <CardTitle>{tx('Vendor / supplier assist')}</CardTitle>
+          <CardDescription>{tx('Leave this empty if no vendor came during your shift.')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {vendors.map((row) => (
             <ReportEntry
               key={row.slot}
               slot={row.slot}
-              label="Vendor / supplier"
-              placeholder="Select a vendor…"
+              label={tx('Vendor / supplier')}
+              placeholder={tx('Select a vendor…')}
               value={row.vendor}
               options={VENDORS}
               optionLabels={VENDOR_LABELS}
@@ -314,7 +316,7 @@ export function SecurityShiftReportFormPage() {
             >
               {row.vendor === 'other' && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${row.slot}-other`}>Which vendor or supplier? *</Label>
+                  <Label htmlFor={`${row.slot}-other`}>{tx('Which vendor or supplier? *')}</Label>
                   <Input
                     id={`${row.slot}-other`}
                     value={row.otherVendor}
@@ -327,7 +329,7 @@ export function SecurityShiftReportFormPage() {
               <ReportSectionFields
                 photos={photos}
                 slot={row.slot}
-                label={row.vendor ? `Vendor: ${vendorName({ vendor: row.vendor, otherVendor: row.otherVendor })}` : 'Vendor'}
+                label={row.vendor ? tx('Vendor: {value}', { value: vendorName({ vendor: row.vendor, otherVendor: row.otherVendor }) }) : tx('Vendor')}
                 outlet={outlet}
                 notes={row.notes}
                 onNotesChange={(notes) => patchVendor(row.slot, { notes })}
@@ -345,7 +347,7 @@ export function SecurityShiftReportFormPage() {
               onClick={addVendor}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add another vendor
+              {tx('Add another vendor')}
             </Button>
           )}
         </CardContent>
@@ -353,16 +355,16 @@ export function SecurityShiftReportFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Fire extinguisher condition</CardTitle>
-          <CardDescription>Add each extinguisher you checked, by type.</CardDescription>
+          <CardTitle>{tx('Fire extinguisher condition')}</CardTitle>
+          <CardDescription>{tx('Add each extinguisher you checked, by type.')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {extinguishers.map((row) => (
             <ReportEntry
               key={row.slot}
               slot={row.slot}
-              label="Type"
-              placeholder="Select a type…"
+              label={tx('Type')}
+              placeholder={tx('Select a type…')}
               value={row.extinguisherType}
               options={EXTINGUISHER_TYPES}
               optionLabels={EXTINGUISHER_TYPE_LABELS}
@@ -376,8 +378,8 @@ export function SecurityShiftReportFormPage() {
                 slot={row.slot}
                 label={
                   row.extinguisherType
-                    ? `Fire extinguisher: ${EXTINGUISHER_TYPE_LABELS[row.extinguisherType]}`
-                    : 'Fire extinguisher'
+                    ? tx('Fire extinguisher: {extinguisherType}', { extinguisherType: EXTINGUISHER_TYPE_LABELS[row.extinguisherType] })
+                    : tx('Fire extinguisher')
                 }
                 outlet={outlet}
                 notes={row.notes}
@@ -396,7 +398,7 @@ export function SecurityShiftReportFormPage() {
               onClick={addExtinguisher}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add another extinguisher
+              {tx('Add another extinguisher')}
             </Button>
           )}
         </CardContent>
@@ -404,14 +406,14 @@ export function SecurityShiftReportFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Employee check *</CardTitle>
-          <CardDescription>Add a photo or a note.</CardDescription>
+          <CardTitle>{tx('Employee check *')}</CardTitle>
+          <CardDescription>{tx('Add a photo or a note.')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ReportSectionFields
             photos={photos}
             slot={EMPLOYEE_SLOT}
-            label="Employee check"
+            label={tx('Employee check')}
             outlet={outlet}
             notes={employeeNotes}
             onNotesChange={setEmployeeNotes}
@@ -425,10 +427,10 @@ export function SecurityShiftReportFormPage() {
         {problem && <p className="text-right text-sm text-muted-foreground">{problem}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={submitting}>
-            Cancel
+            {tx('Cancel')}
           </Button>
           <Button onClick={() => void handleSubmit()} disabled={problem !== null || stamping} loading={submitting}>
-            Submit report
+            {tx('Submit report')}
           </Button>
         </div>
       </div>

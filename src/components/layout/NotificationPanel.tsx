@@ -1,5 +1,6 @@
 import { CheckCheck } from 'lucide-react'
 import { EmptyState } from '@/components/shared'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import { notificationService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,7 @@ interface NotificationPanelProps {
 }
 
 export function NotificationPanel({ notifications }: NotificationPanelProps) {
+  useLang()
   async function handleMarkAllRead() {
     await notificationService.markAllNotificationsRead()
   }
@@ -23,21 +25,21 @@ export function NotificationPanel({ notifications }: NotificationPanelProps) {
   return (
     <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-xl border border-border bg-surface shadow-dialog">
       <div className="flex items-center justify-between border-b border-border p-3">
-        <p className="text-sm font-semibold text-foreground">Notifications</p>
+        <p className="text-sm font-semibold text-foreground">{tx('Notifications')}</p>
         <button
           type="button"
           onClick={() => void handleMarkAllRead()}
           className="flex items-center gap-1 text-xs text-primary hover:underline"
         >
           <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Mark all read
+          {tx('Mark all read')}
         </button>
       </div>
 
       <div className="max-h-96 overflow-y-auto">
         {notifications.length === 0 ? (
           <div className="p-6">
-            <EmptyState title="No notifications yet" />
+            <EmptyState title={tx('No notifications yet')} />
           </div>
         ) : (
           notifications.map((notification) => (
@@ -52,9 +54,9 @@ export function NotificationPanel({ notifications }: NotificationPanelProps) {
             >
               <div className="flex items-center gap-2">
                 {!notification.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
-                <p className="text-sm font-medium text-foreground">{notification.title}</p>
+                <p className="text-sm font-medium text-foreground">{txServer(notification.title)}</p>
               </div>
-              <p className="text-xs text-muted-foreground">{notification.message}</p>
+              <p className="text-xs text-muted-foreground">{txServer(notification.message)}</p>
               <p className="text-[11px] text-muted-foreground">{formatRelativeTime(notification.createdAt)}</p>
             </button>
           ))

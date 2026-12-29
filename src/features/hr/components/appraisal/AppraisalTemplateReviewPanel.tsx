@@ -1,5 +1,5 @@
 import { Badge, Card, CardContent } from '@/components/ui'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
 import type { AppraisalCriterion, PositionResponsibility } from '@/types'
 
 interface AppraisalTemplateReviewPanelProps {
@@ -33,17 +33,17 @@ export function AppraisalTemplateReviewPanel({ criteria, responsibilities }: App
                 <div className="mb-1 flex items-center gap-2">
                   <span className="text-xs font-semibold text-muted-foreground">{i + 1}</span>
                   <p className="font-medium text-foreground">{tOrEn(c.label, lang)}</p>
-                  {c.isLeadershipCriterion && <Badge variant="accent">Leadership</Badge>}
+                  {c.isLeadershipCriterion && <Badge variant="accent">{tx('Leadership')}</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">{tOrEn(c.description, lang)}</p>
               </div>
               <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Source Key Responsibilit{c.sourceResponsibilityIds.length === 1 ? 'y' : 'ies'}
+                  {tx('Source Key Responsibilit{value}', { value: c.sourceResponsibilityIds.length === 1 ? 'y' : 'ies' })}
                 </p>
                 <ul className="list-disc space-y-1 pl-4 text-sm text-foreground">
                   {c.sourceResponsibilityIds.map((id) => (
-                    <li key={id}>{responsibilityById.get(id) ?? `(removed responsibility: ${id})`}</li>
+                    <li key={id}>{responsibilityById.get(id) ?? tx('(removed responsibility: {id})', { id })}</li>
                   ))}
                 </ul>
               </div>

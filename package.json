@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:emulator": "vite --mode emulator",
     "build": "tsc && vite build",
-    "check": "node functions/test/invariants.mjs",
+    "check": "node functions/test/invariants.mjs && node functions/test/i18n.mjs",
     "test": "npm --prefix functions run build && node --test \"functions/test/*.test.mjs\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-nourishos \"node --test functions/test/rules.mjs\"",
     "preview": "vite preview",

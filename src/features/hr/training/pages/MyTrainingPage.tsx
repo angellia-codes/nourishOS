@@ -13,7 +13,7 @@ import {
   formatDuration,
   lockReason,
 } from '../trainingFormat'
-import { useLang } from '@/lib/i18n'
+import { useLang, tx } from '@/lib/i18n'
 import type { TrainingAssignment, TrainingBinding, TrainingTopic } from '@/types'
 
 /**
@@ -53,13 +53,14 @@ export function MyTrainingPage() {
   const locked = rows.filter((row) => row.status === 'locked')
   const done = rows.filter((row) => row.status === 'completed')
 
-  if (!user) return <EmptyState title="Sign in to see your training" description="" />
+  if (!user) return <EmptyState title={tx('Sign in to see your training')} description="" />
   function titleFor(topicId: string): string {
     const topic = topicById.get(topicId)
     return topic ? bilingual(topic.title, lang) : topicId
   }
 
   function Row({ assignment }: { assignment: TrainingAssignment }) {
+  useLang()
     const topic = assignment.topicId ? topicById.get(assignment.topicId) : undefined
     const binding = assignment.bindingId ? bindingById.get(assignment.bindingId) : undefined
     return (
@@ -75,24 +76,24 @@ export function MyTrainingPage() {
           </div>
           <p className="text-xs text-muted-foreground">
             {topic ? `${PHASE_LABELS[topic.phase]} · ${formatDuration(topic.durationMinutes)}` : ''}
-            {binding?.suggestedTrainer ? ` · Trainer: ${binding.suggestedTrainer}` : ''}
+            {binding?.suggestedTrainer ? ` ${tx('· Trainer: {suggestedTrainer}', { suggestedTrainer: binding.suggestedTrainer })}` : ''}
           </p>
           {assignment.status === 'assigned' && assignment.dueAt && (
-            <p className="text-xs text-muted-foreground">Due {formatDate(assignment.dueAt)}</p>
+            <p className="text-xs text-muted-foreground">{tx('Due {dueAt}', { dueAt: formatDate(assignment.dueAt) })}</p>
           )}
           {assignment.status === 'locked' && (
             <p className="text-xs text-muted-foreground">{lockReason(binding, titleFor, completedTopicIds)}</p>
           )}
           {assignment.status === 'completed' && (
             <p className="text-xs text-muted-foreground">
-              {assignment.assessmentResult?.passed === false ? 'Assessed — not yet passed' : 'Signed off'}
-              {assignment.verifiedByName ? ` by ${assignment.verifiedByName}` : ''}
+              {assignment.assessmentResult?.passed === false ? tx('Assessed — not yet passed') : tx('Signed off')}
+              {assignment.verifiedByName ? ` ${tx('by {verifiedByName}', { verifiedByName: assignment.verifiedByName })}` : ''}
               {assignment.completedAt ? ` · ${formatDate(assignment.completedAt)}` : ''}
               {assignment.assessmentResult?.score ? ` · ${assignment.assessmentResult.score}/10` : ''}
             </p>
           )}
           {assignment.overrideReason && (
-            <p className="text-xs text-muted-foreground">Gate overridden: {assignment.overrideReason}</p>
+            <p className="text-xs text-muted-foreground">{tx('Gate overridden: {overrideReason}', { overrideReason: assignment.overrideReason })}</p>
           )}
         </CardContent>
       </Card>
@@ -102,10 +103,10 @@ export function MyTrainingPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">My Training</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('My Training')}</h1>
         <p className="text-sm text-muted-foreground">
           <LoadedCount ready={assignments !== null} failure={failure}>
-            {done.length} of {rows.length} topics complete.
+            {tx('{doneCount} of {rowsCount} topics complete.', { doneCount: done.length, rowsCount: rows.length })}
           </LoadedCount>
         </p>
       </div>
@@ -116,22 +117,22 @@ export function MyTrainingPage() {
         <ListSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No training assigned"
-          description="Topics are issued when you join a department. Ask HR if you expected something here."
+          title={tx('No training assigned')}
+          description={tx('Topics are issued when you join a department. Ask HR if you expected something here.')}
         />
       ) : (
         <>
-          <Section title="To do" count={open.length}>
+          <Section title={tx('To do')} count={open.length}>
             {open.map((assignment) => (
               <Row key={assignment.id} assignment={assignment} />
             ))}
           </Section>
-          <Section title="Locked" count={locked.length}>
+          <Section title={tx('Locked')} count={locked.length}>
             {locked.map((assignment) => (
               <Row key={assignment.id} assignment={assignment} />
             ))}
           </Section>
-          <Section title="Completed" count={done.length}>
+          <Section title={tx('Completed')} count={done.length}>
             {done.map((assignment) => (
               <Row key={assignment.id} assignment={assignment} />
             ))}

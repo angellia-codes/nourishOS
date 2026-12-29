@@ -1,3 +1,4 @@
+import { APPROVAL_ACTION_LABELS } from '@/constants/statuses'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Clock, FileCheck, FileText, X } from 'lucide-react'
@@ -16,6 +17,7 @@ import { DetailSkeleton, EmptyState, LoadError, SignaturePad } from '@/component
 import { COLLECTIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
 import { useAuth, useLoadState, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { getDocument } from '@/services/firestore'
 import { approvalService, fileService, userService } from '@/services/shared'
 import * as contractService from '@/features/hr/contracts/contractService'
@@ -42,6 +44,7 @@ const HISTORY_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'error
  * (functions/src/hr/contracts/index.ts) is unchanged.
  */
 export function ContractSigningPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -174,11 +177,11 @@ export function ContractSigningPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That contract no longer exists."
+          title={tx('Not found')}
+          description={tx('That contract no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate(-1)}>
-              Back
+              {tx('Back')}
             </Button>
           }
         />
@@ -225,9 +228,9 @@ export function ContractSigningPage() {
       // actual response is {fileId} (a pre-existing type/runtime mismatch in
       // fileService.ts, not introduced here — see AppraisalAcknowledgementView.tsx).
       setSignatureFileId((result as unknown as { fileId: string }).fileId)
-      toast.success('Signature captured.')
+      toast.success(tx('Signature captured.'))
     } catch {
-      toast.error('Could not save the signature. Please try again.')
+      toast.error(tx('Could not save the signature. Please try again.'))
     } finally {
       setUploadingSignature(false)
     }
@@ -243,13 +246,13 @@ export function ContractSigningPage() {
         comments: decisionComment.trim() || undefined,
         signatureFileId: signatureFileId ?? undefined,
       })
-      toast.success(needsSignature ? 'Signed and approved.' : 'Approved.')
+      toast.success(needsSignature ? tx('Signed and approved.') : tx('Approved.'))
       setDecisionComment('')
       setSignatureFileId(null)
       setRejecting(false)
       loadApprovalHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not submit.')
+      toast.error(error instanceof Error ? error.message : tx('Could not submit.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -260,13 +263,13 @@ export function ContractSigningPage() {
     setDecisionBusy(true)
     try {
       await approvalService.rejectStep({ approvalRequestId, comments: decisionComment.trim() })
-      toast.success('Rejected.')
+      toast.success(tx('Rejected.'))
       setDecisionComment('')
       setSignatureFileId(null)
       setRejecting(false)
       loadApprovalHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject.')
+      toast.error(error instanceof Error ? error.message : tx('Could not reject.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -274,24 +277,24 @@ export function ContractSigningPage() {
 
   const statusPill =
     contract.signingStatus === 'signed'
-      ? { tone: 'success' as const, icon: FileCheck, label: 'Signed' }
+      ? { tone: 'success' as const, icon: FileCheck, label: tx('Signed') }
       : contract.signingStatus === 'pending'
-        ? { tone: 'warning' as const, icon: Clock, label: 'Out for signing' }
-        : { tone: 'neutral' as const, icon: FileText, label: 'Unsigned' }
+        ? { tone: 'warning' as const, icon: Clock, label: tx('Out for signing') }
+        : { tone: 'neutral' as const, icon: FileText, label: tx('Unsigned') }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label="Back">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} aria-label={tx('Back')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <p className="font-mono text-xs text-muted-foreground">
-              {employee ? `${employee.employeeNumber} · ${employee.fullName}` : 'Contract'}
+              {employee ? `${employee.employeeNumber} · ${employee.fullName}` : tx('Contract')}
             </p>
             <h1 className="text-xl font-semibold text-foreground">
-              v{contract.version} · {CONTRACT_TYPE_LABELS[contract.contractType]}
+              {tx('v{version} · {contractType}', { version: contract.version, contractType: CONTRACT_TYPE_LABELS[contract.contractType] })}
             </h1>
           </div>
         </div>
@@ -301,12 +304,12 @@ export function ContractSigningPage() {
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
-            <p className="text-sm text-foreground">Contract PDF</p>
-            <p className="text-xs text-muted-foreground">Opens in a new tab — review it before signing.</p>
+            <p className="text-sm text-foreground">{tx('Contract PDF')}</p>
+            <p className="text-xs text-muted-foreground">{tx('Opens in a new tab — review it before signing.')}</p>
           </div>
           <Button variant="secondary" disabled={!signedFile} onClick={() => void handleViewPdf()}>
             <FileText className="mr-1 h-4 w-4" aria-hidden="true" />
-            View Contract PDF
+            {tx('View Contract PDF')}
           </Button>
         </CardContent>
       </Card>
@@ -315,16 +318,16 @@ export function ContractSigningPage() {
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
-              <p className="text-sm text-foreground">Fully Signed PDF</p>
+              <p className="text-sm text-foreground">{tx('Fully Signed PDF')}</p>
               <p className="text-xs text-muted-foreground">
                 {fullySignedFile
-                  ? "The GM's and Director's signatures, stamped into the original document."
-                  : 'Being generated — check back shortly, or ask HR if this persists.'}
+                  ? tx("The GM's and Director's signatures, stamped into the original document.")
+                  : tx('Being generated — check back shortly, or ask HR if this persists.')}
               </p>
             </div>
             <Button variant="secondary" disabled={!fullySignedFile} onClick={() => void handleViewFullySignedPdf()}>
               <FileCheck className="mr-1 h-4 w-4" aria-hidden="true" />
-              Download Fully Signed PDF
+              {tx('Download Fully Signed PDF')}
             </Button>
           </CardContent>
         </Card>
@@ -333,15 +336,15 @@ export function ContractSigningPage() {
       {approvalRequest && (
         <Card>
           <CardHeader>
-            <CardTitle>Approval</CardTitle>
+            <CardTitle>{tx('Approval')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {canDecide && (
               <div className="flex flex-col gap-3 rounded-md border border-border p-3">
                 <p className="text-sm text-foreground">
                   {needsSignature
-                    ? 'This contract is waiting on your signature.'
-                    : 'This contract is waiting on your decision.'}
+                    ? tx('This contract is waiting on your signature.')
+                    : tx('This contract is waiting on your decision.')}
                 </p>
 
                 {needsSignature && !rejecting && (
@@ -350,14 +353,14 @@ export function ContractSigningPage() {
                       onCapture={(blob) => void handleSignatureCapture(blob)}
                       disabled={uploadingSignature || decisionBusy}
                     />
-                    {signatureFileId && <p className="text-xs text-success">Signature captured.</p>}
+                    {signatureFileId && <p className="text-xs text-success">{tx('Signature captured.')}</p>}
                   </div>
                 )}
 
                 <Textarea
-                  aria-label="Decision comment"
+                  aria-label={tx('Decision comment')}
                   rows={2}
-                  placeholder={rejecting ? 'Reason for rejecting (required)' : 'Comment (optional)'}
+                  placeholder={rejecting ? tx('Reason for rejecting (required)') : tx('Comment (optional)')}
                   value={decisionComment}
                   onChange={(e) => setDecisionComment(e.target.value)}
                 />
@@ -370,10 +373,10 @@ export function ContractSigningPage() {
                         onClick={() => void handleReject()}
                       >
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Confirm reject
+                        {tx('Confirm reject')}
                       </Button>
                       <Button variant="ghost" disabled={decisionBusy} onClick={() => setRejecting(false)}>
-                        Back
+                        {tx('Back')}
                       </Button>
                     </>
                   ) : (
@@ -383,11 +386,11 @@ export function ContractSigningPage() {
                         onClick={() => void handleApprove()}
                       >
                         <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                        {needsSignature ? 'Sign & Approve' : 'Approve'}
+                        {needsSignature ? tx('Sign & Approve') : tx('Approve')}
                       </Button>
                       <Button variant="secondary" disabled={decisionBusy} onClick={() => setRejecting(true)}>
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Reject
+                        {tx('Reject')}
                       </Button>
                     </>
                   )}
@@ -403,14 +406,14 @@ export function ContractSigningPage() {
                     title={
                       <span className="flex flex-col gap-1">
                         <span>
-                          <span className="font-medium">{names[entry.approverUid] ?? 'Approver'}</span> —{' '}
-                          {entry.action}
+                          <span className="font-medium">{names[entry.approverUid] ?? tx('Approver')}</span> —{' '}
+                          {APPROVAL_ACTION_LABELS[entry.action] ?? entry.action}
                           {entry.comments ? `: "${entry.comments}"` : ''}
                         </span>
                         {entry.signatureFileId && signaturePreviewUrls[entry.signatureFileId] && (
                           <img
                             src={signaturePreviewUrls[entry.signatureFileId]}
-                            alt={`Signature — ${names[entry.approverUid] ?? 'Approver'}`}
+                            alt={tx('Signature — {approverUid}', { approverUid: names[entry.approverUid] ?? tx('Approver') })}
                             className="h-16 w-auto rounded border border-border bg-white"
                           />
                         )}
@@ -428,10 +431,10 @@ export function ContractSigningPage() {
       <Card>
         <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Period</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Period')}</p>
             <p className="text-sm text-foreground">
               {formatDate(contract.contractStartDate)} –{' '}
-              {contract.contractEndDate ? formatDate(contract.contractEndDate) : 'No end date'}
+              {contract.contractEndDate ? formatDate(contract.contractEndDate) : tx('No end date')}
             </p>
           </div>
         </CardContent>

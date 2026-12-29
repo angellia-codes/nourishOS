@@ -5,6 +5,7 @@ import { FormSkeleton, LoadError, PermissionGuard, RecordPhotos, StampedPhotoFie
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
 import { useAuth, useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
+import { tx, useLang } from '@/lib/i18n'
 import * as aparService from '../fireExtinguisherService'
 import { EXTINGUISHER_TYPE_LABELS } from '../fireExtinguisherFormat'
 import type { ExtinguisherType } from '@/types'
@@ -21,6 +22,7 @@ const TYPES = Object.keys(EXTINGUISHER_TYPE_LABELS) as ExtinguisherType[]
  * immutable (§4.2), so relocating a cylinder is a retire-and-re-register.
  */
 export function ExtinguisherFormPage() {
+  useLang()
   const { extinguisherId } = useParams<{ extinguisherId: string }>()
   const isEdit = Boolean(extinguisherId)
   const navigate = useNavigate()
@@ -126,7 +128,7 @@ export function ExtinguisherFormPage() {
         saved = await aparService.registerFireExtinguisher(payload)
       }
     } catch {
-      toast.error('Failed to save this unit. Please try again.')
+      toast.error(tx('Failed to save this unit. Please try again.'))
       setSubmitting(false)
       return
     }
@@ -134,9 +136,9 @@ export function ExtinguisherFormPage() {
     // detail page takes photos too, so a failed upload is redone there.
     try {
       await photos.uploadAll('fireExtinguisher', saved.extinguisherId)
-      toast.success(extinguisherId ? `${saved.assetCode} updated.` : `Registered ${saved.assetCode}.`)
+      toast.success(extinguisherId ? tx('{assetCode} updated.', { assetCode: saved.assetCode }) : tx('Registered {assetCode}.', { assetCode: saved.assetCode }))
     } catch {
-      toast.warning(`${saved.assetCode} is saved, but a photo did not upload. Please take it again here.`)
+      toast.warning(tx('{assetCode} is saved, but a photo did not upload. Please take it again here.', { assetCode: saved.assetCode }))
     }
     navigate(`${LIST_ROUTE}/${saved.extinguisherId}`)
   }
@@ -146,10 +148,10 @@ export function ExtinguisherFormPage() {
     setRetiring(true)
     try {
       await aparService.retireFireExtinguisher(extinguisherId, retireReason.trim())
-      toast.success(`${assetCode} retired.`)
+      toast.success(tx('{assetCode} retired.', { assetCode }))
       navigate(LIST_ROUTE)
     } catch {
-      toast.error('Failed to retire this unit. Please try again.')
+      toast.error(tx('Failed to retire this unit. Please try again.'))
     } finally {
       setRetiring(false)
     }
@@ -161,13 +163,13 @@ export function ExtinguisherFormPage() {
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
       <h1 className="text-xl font-semibold text-foreground">
-        {isEdit ? <span className="font-mono">{assetCode}</span> : 'Register Extinguisher'}
+        {isEdit ? <span className="font-mono">{assetCode}</span> : tx('Register Extinguisher')}
       </h1>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-outlet">Outlet *</Label>
+            <Label htmlFor="apar-outlet">{tx('Outlet *')}</Label>
             <Select
               id="apar-outlet"
               value={outletId}
@@ -175,7 +177,7 @@ export function ExtinguisherFormPage() {
               disabled={isEdit || outletLocked}
               onChange={(event) => handleOutletChange(event.target.value)}
             >
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -184,20 +186,20 @@ export function ExtinguisherFormPage() {
             </Select>
             {!isEdit && outletLocked && (
               <p className="text-xs text-muted-foreground">
-                The photos are stamped with this outlet. Remove them to change it.
+                {tx('The photos are stamped with this outlet. Remove them to change it.')}
               </p>
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-department">Area / Department *</Label>
+            <Label htmlFor="apar-department">{tx('Area / Department *')}</Label>
             <Select
               id="apar-department"
               value={departmentId}
               disabled={!outletId}
               onChange={(event) => setDepartmentId(event.target.value)}
             >
-              <option value="">Select a department…</option>
+              <option value="">{tx('Select a department…')}</option>
               {departmentOptions.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -207,18 +209,18 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-location">Location *</Label>
+            <Label htmlFor="apar-location">{tx('Location *')}</Label>
             <Input
               id="apar-location"
               value={locationLabel}
-              placeholder="Kitchen — beside the walk-in chiller"
+              placeholder={tx('Kitchen — beside the walk-in chiller')}
               onChange={(event) => setLocationLabel(event.target.value)}
             />
           </div>
 
           <div className="flex gap-3">
             <div className="flex flex-1 flex-col gap-1.5">
-              <Label htmlFor="apar-type">Type *</Label>
+              <Label htmlFor="apar-type">{tx('Type *')}</Label>
               <Select
                 id="apar-type"
                 value={extinguisherType}
@@ -232,7 +234,7 @@ export function ExtinguisherFormPage() {
               </Select>
             </div>
             <div className="flex w-28 flex-col gap-1.5">
-              <Label htmlFor="apar-weight">Size (kg) *</Label>
+              <Label htmlFor="apar-weight">{tx('Size (kg) *')}</Label>
               <Input
                 id="apar-weight"
                 type="number"
@@ -245,12 +247,12 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-serial">Serial number</Label>
+            <Label htmlFor="apar-serial">{tx('Serial number')}</Label>
             <Input id="apar-serial" value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-installed">Installed on *</Label>
+            <Label htmlFor="apar-installed">{tx('Installed on *')}</Label>
             <Input
               id="apar-installed"
               type="date"
@@ -260,7 +262,7 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-expiry">Expiry date *</Label>
+            <Label htmlFor="apar-expiry">{tx('Expiry date *')}</Label>
             <Input
               id="apar-expiry"
               type="date"
@@ -268,12 +270,12 @@ export function ExtinguisherFormPage() {
               onChange={(event) => setExpiryDate(event.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Alerts fire at 90, 30 and 7 days; the unit stops counting as coverage on the day it expires.
+              {tx('Alerts fire at 90, 30 and 7 days; the unit stops counting as coverage on the day it expires.')}
             </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-manufacture">Manufactured on</Label>
+            <Label htmlFor="apar-manufacture">{tx('Manufactured on')}</Label>
             <Input
               id="apar-manufacture"
               type="date"
@@ -283,7 +285,7 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-refill">Last refilled on</Label>
+            <Label htmlFor="apar-refill">{tx('Last refilled on')}</Label>
             <Input
               id="apar-refill"
               type="date"
@@ -293,7 +295,7 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apar-hydrostatic">Next hydrostatic test</Label>
+            <Label htmlFor="apar-hydrostatic">{tx('Next hydrostatic test')}</Label>
             <Input
               id="apar-hydrostatic"
               type="date"
@@ -303,11 +305,11 @@ export function ExtinguisherFormPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-foreground">Photo of the extinguisher</p>
+            <p className="text-sm font-medium text-foreground">{tx('Photo of the extinguisher')}</p>
             <p className="text-xs text-muted-foreground">
               {outletId
-                ? 'Outlet, date and time, your name and position are stamped on it automatically.'
-                : 'Select an outlet first.'}
+                ? tx('Outlet, date and time, your name and position are stamped on it automatically.')
+                : tx('Select an outlet first.')}
             </p>
             {extinguisherId && (
               <RecordPhotos resourceType="fireExtinguisher" resourceId={extinguisherId} label={assetCode} canRemove />
@@ -315,7 +317,7 @@ export function ExtinguisherFormPage() {
             <StampedPhotoField
               photos={photos}
               slot="extinguisher"
-              label="Fire extinguisher"
+              label={tx('Fire extinguisher')}
               stampLines={[outletName(outletId), ...(assetCode ? [assetCode] : [])]}
               disabled={!outletId || submitting}
             />
@@ -323,10 +325,10 @@ export function ExtinguisherFormPage() {
 
           <div className="flex gap-2">
             <Button onClick={() => void handleSubmit()} disabled={!canSubmit || submitting}>
-              {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Register unit'}
+              {submitting ? tx('Saving…') : isEdit ? tx('Save changes') : tx('Register unit')}
             </Button>
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
           </div>
         </CardContent>
@@ -337,16 +339,15 @@ export function ExtinguisherFormPage() {
           <Card>
             <CardContent className="flex flex-col gap-3 p-4">
               <div>
-                <h2 className="text-sm font-medium text-foreground">Retire this unit</h2>
+                <h2 className="text-sm font-medium text-foreground">{tx('Retire this unit')}</h2>
                 <p className="text-xs text-muted-foreground">
-                  Drops it out of the register, the monthly rounds and the expiry sweep. Its inspection history stays
-                  readable for audit.
+                  {tx('Drops it out of the register, the monthly rounds and the expiry sweep. Its inspection history stays readable for audit.')}
                 </p>
               </div>
               <Textarea
-                aria-label="Reason for retiring"
+                aria-label={tx('Reason for retiring')}
                 value={retireReason}
-                placeholder="Replaced after hydrostatic test failure"
+                placeholder={tx('Replaced after hydrostatic test failure')}
                 onChange={(event) => setRetireReason(event.target.value)}
               />
               <Button
@@ -354,7 +355,7 @@ export function ExtinguisherFormPage() {
                 disabled={!retireReason.trim() || retiring}
                 onClick={() => void handleRetire()}
               >
-                {retiring ? 'Retiring…' : 'Retire unit'}
+                {retiring ? tx('Retiring…') : tx('Retire unit')}
               </Button>
             </CardContent>
           </Card>

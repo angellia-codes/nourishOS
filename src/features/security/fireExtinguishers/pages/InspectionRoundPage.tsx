@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill, Textarea } from '@/components/ui'
 import { DetailSkeleton, EmptyState, LoadError, StampedPhotoField } from '@/components/shared'
 import { useLoadState, useStampedPhotos, useToast } from '@/hooks'
+import { tx, useLang, t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { outletName } from '@/features/security/securityFormat'
 import * as aparService from '../fireExtinguisherService'
@@ -43,6 +44,7 @@ const EMPTY_DRAFT: Record<string, DraftItem> = Object.fromEntries(
  * immediately when one fails instead of walking away from a silent void.
  */
 export function InspectionRoundPage() {
+  const lang = useLang()
   const { taskId } = useParams<{ taskId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -137,7 +139,7 @@ export function InspectionRoundPage() {
       })
 
       toast.success(
-        result.workOrderId ? `${unit.assetCode} recorded — work order raised.` : `${unit.assetCode} recorded.`,
+        result.workOrderId ? tx('{assetCode} recorded — work order raised.', { assetCode: unit.assetCode }) : tx('{assetCode} recorded.', { assetCode: unit.assetCode }),
       )
       setOpenUnitId(null)
       setDraft(EMPTY_DRAFT)
@@ -145,11 +147,11 @@ export function InspectionRoundPage() {
       photos.clear()
       await loadUnits(round.outletId, round.periodMonth)
       if (result.roundCompleted) {
-        toast.success('Round complete — every unit is recorded.')
+        toast.success(tx('Round complete — every unit is recorded.'))
         navigate('/security/fire-extinguishers')
       }
     } catch {
-      toast.error(`Failed to record ${unit.assetCode}. Nothing was saved — try again.`)
+      toast.error(tx('Failed to record {assetCode}. Nothing was saved — try again.', { assetCode: unit.assetCode }))
     } finally {
       setSubmitting(false)
     }
@@ -158,23 +160,23 @@ export function InspectionRoundPage() {
   if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
   if (round === undefined) return <DetailSkeleton className="max-w-2xl" />
   if (!round) {
-    return <EmptyState title="Round not found" description="This task is not a fire extinguisher inspection round." />
+    return <EmptyState title={tx('Round not found')} description={tx('This task is not a fire extinguisher inspection round.')} />
   }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-3">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">{formatPeriodMonth(round.periodMonth)} Round</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('{periodMonth} Round', { periodMonth: formatPeriodMonth(round.periodMonth) })}</h1>
         <p className="text-sm text-muted-foreground">{outletName(round.outletId)}</p>
       </div>
 
       {/* §9.1 — persistent progress, so the guard always knows what is left. */}
       <div className="sticky top-0 z-10 rounded-lg border border-border bg-background p-3 text-sm font-medium text-foreground">
-        {recordedIds.size} of {units.length} recorded
+        {tx('{size} of {unitsCount} recorded', { size: recordedIds.size, unitsCount: units.length })}
       </div>
 
       {units.length === 0 ? (
-        <EmptyState title="No units at this outlet" description="Register the cylinders before running a round." />
+        <EmptyState title={tx('No units at this outlet')} description={tx('Register the cylinders before running a round.')} />
       ) : (
         units.map((unit) => {
           const isRecorded = recordedIds.has(unit.id)
@@ -194,7 +196,7 @@ export function InspectionRoundPage() {
                     <p className="text-xs text-muted-foreground">{formatUnitSpec(unit)}</p>
                   </div>
                   {isRecorded ? (
-                    <StatusPill tone="success" icon={Check} label="Recorded" />
+                    <StatusPill tone="success" icon={Check} label={tx('Recorded')} />
                   ) : isOpen ? (
                     <ChevronUp className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                   ) : (
@@ -209,10 +211,7 @@ export function InspectionRoundPage() {
                       const forced = FORCED_SERVICE_ITEMS.includes(key)
                       return (
                         <div key={key} className="flex flex-col gap-2">
-                          <div>
-                            <p className="text-sm font-medium text-foreground">{en}</p>
-                            <p className="text-xs text-muted-foreground">{id}</p>
-                          </div>
+                          <p className="text-sm font-medium text-foreground">{t({ en, id }, lang)}</p>
 
                           {/* Three ≥44px targets — gloved or wet hands, outdoor glare. */}
                           <div className="flex gap-2">
@@ -244,8 +243,8 @@ export function InspectionRoundPage() {
                           {item.result === 'fail' && (
                             <div className="flex flex-col gap-2 rounded-lg border border-status-rejected/40 p-3">
                               <Textarea
-                                aria-label={`What is wrong with ${en}`}
-                                placeholder="What is wrong with it?"
+                                aria-label={tx('What is wrong with {en}', { en: t({ en, id }, lang) })}
+                                placeholder={tx('What is wrong with it?')}
                                 value={item.note}
                                 onChange={(event) => setItem(key, { note: event.target.value })}
                               />
@@ -253,7 +252,7 @@ export function InspectionRoundPage() {
                               <StampedPhotoField
                                 photos={photos}
                                 slot={key}
-                                label={en}
+                                label={t({ en, id }, lang)}
                                 stampLines={[outletName(unit.outletId), `${unit.assetCode} · ${en}`]}
                                 max={1}
                                 disabled={submitting}
@@ -263,7 +262,7 @@ export function InspectionRoundPage() {
                                 // §4.6 — a failed gauge or seal/pin means the
                                 // cylinder will not discharge. Not a choice.
                                 <p className="text-xs text-muted-foreground">
-                                  Service required — this one cannot be resolved on the spot.
+                                  {tx('Service required — this one cannot be resolved on the spot.')}
                                 </p>
                               ) : (
                                 <div className="flex gap-2">
@@ -280,7 +279,7 @@ export function InspectionRoundPage() {
                                           : 'border-border text-foreground hover:border-primary/50',
                                       )}
                                     >
-                                      {resolution === 'resolvedOnSpot' ? 'Fixed on the spot' : 'Needs service'}
+                                      {resolution === 'resolvedOnSpot' ? tx('Fixed on the spot') : tx('Needs service')}
                                     </button>
                                   ))}
                                 </div>
@@ -292,31 +291,28 @@ export function InspectionRoundPage() {
                     })}
 
                     <div className="flex flex-col gap-2">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">Condition photo</p>
-                        <p className="text-xs text-muted-foreground">Foto Kondisi APAR</p>
-                      </div>
+                      <p className="text-sm font-medium text-foreground">{tx('Condition photo')}</p>
                       <StampedPhotoField
                         photos={photos}
                         slot={CONDITION_SLOT}
-                        label={`${unit.assetCode} condition`}
+                        label={tx('{assetCode} condition', { assetCode: unit.assetCode })}
                         stampLines={[outletName(unit.outletId), unit.assetCode]}
                         disabled={submitting}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Outlet, date and time, your name and position are stamped on every photo.
+                        {tx('Outlet, date and time, your name and position are stamped on every photo.')}
                       </p>
                     </div>
 
                     <Textarea
-                      aria-label="Remarks"
-                      placeholder="Remarks (optional)"
+                      aria-label={tx('Remarks')}
+                      placeholder={tx('Remarks (optional)')}
                       value={remarks}
                       onChange={(event) => setRemarks(event.target.value)}
                     />
 
                     <Button disabled={!draftComplete || submitting || photos.stampingSlot !== null} onClick={() => void handleSubmit(unit)}>
-                      {submitting ? 'Saving…' : `Record ${unit.assetCode}`}
+                      {submitting ? tx('Saving…') : tx('Record {assetCode}', { assetCode: unit.assetCode })}
                     </Button>
                   </div>
                 )}

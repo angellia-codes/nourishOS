@@ -15,6 +15,7 @@ import {
 } from '@/components/ui'
 import { useLoadState, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
+import { tx, useLang } from '@/lib/i18n'
 import * as engagementService from '../engagementService'
 import { ENGAGEMENT_STATUS_LABELS } from '../engagementFormat'
 import type { Employee, EngagementStatus } from '@/types'
@@ -31,6 +32,7 @@ const STATUSES: EngagementStatus[] = ['planned', 'completed', 'cancelled']
  * account, so keying off uid would silently exclude them.
  */
 export function EngagementFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { engagementId } = useParams<{ engagementId: string }>()
@@ -61,7 +63,7 @@ export function EngagementFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That record no longer exists.')
+          toast.error(tx('That record no longer exists.'))
           navigate('/hr/engagement')
           return
         }
@@ -114,15 +116,15 @@ export function EngagementFormPage() {
 
       if (engagementId) {
         await engagementService.updateEngagement({ ...input, engagementId, status })
-        toast.success('Record updated.')
+        toast.success(tx('Record updated.'))
         navigate(`/hr/engagement/${engagementId}`)
       } else {
         const { engagementId: newId } = await engagementService.createEngagement(input)
-        toast.success('Event recorded.')
+        toast.success(tx('Event recorded.'))
         navigate(`/hr/engagement/${newId}`)
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save that record.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save that record.'))
     } finally {
       setSubmitting(false)
     }
@@ -135,29 +137,29 @@ export function EngagementFormPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>{isEdit ? 'Edit event' : 'New event'}</CardTitle>
+        <CardTitle>{isEdit ? tx('Edit event') : tx('New event')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="engName">Event / activity name *</Label>
+            <Label htmlFor="engName">{tx('Event / activity name *')}</Label>
             <Input id="engName" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="engDate">Event date *</Label>
+            <Label htmlFor="engDate">{tx('Event date *')}</Label>
             <Input id="engDate" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="engLocation">Location</Label>
+            <Label htmlFor="engLocation">{tx('Location')}</Label>
             <Input id="engLocation" value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="engCost">Cost (IDR) *</Label>
+            <Label htmlFor="engCost">{tx('Cost (IDR) *')}</Label>
             <Input id="engCost" type="number" min={0} step={1} value={cost} onChange={(e) => setCost(e.target.value)} />
           </div>
           {isEdit && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="engStatus">Status</Label>
+              <Label htmlFor="engStatus">{tx('Status')}</Label>
               <Select id="engStatus" value={status} onChange={(e) => setStatus(e.target.value as EngagementStatus)}>
                 {STATUSES.map((value) => (
                   <option key={value} value={value}>
@@ -170,7 +172,7 @@ export function EngagementFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="engDescription">Description</Label>
+          <Label htmlFor="engDescription">{tx('Description')}</Label>
           <Textarea
             id="engDescription"
             rows={3}
@@ -181,10 +183,10 @@ export function EngagementFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="engParticipantSearch">Participants ({participantEmployeeIds.length})</Label>
+          <Label htmlFor="engParticipantSearch">{tx('Participants ({participantEmployeeIdsCount})', { participantEmployeeIdsCount: participantEmployeeIds.length })}</Label>
           <Input
             id="engParticipantSearch"
-            placeholder="Search by name…"
+            placeholder={tx('Search by name…')}
             value={participantSearch}
             onChange={(e) => setParticipantSearch(e.target.value)}
           />
@@ -199,7 +201,7 @@ export function EngagementFormPage() {
               </label>
             ))}
             {filteredEmployees.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nobody matches that search.</p>
+              <p className="text-sm text-muted-foreground">{tx('Nobody matches that search.')}</p>
             )}
           </div>
         </div>
@@ -207,10 +209,10 @@ export function EngagementFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2 p-4 pt-0">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSave()} disabled={!canSubmit}>
-          {isEdit ? 'Save changes' : 'Save event'}
+          {isEdit ? tx('Save changes') : tx('Save event')}
         </Button>
       </div>
     </Card>

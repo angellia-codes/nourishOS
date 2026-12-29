@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { UserSearch } from 'lucide-react'
 import { useLoadState } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import { formatDateTime } from '@/utils'
 import * as calendarService from '@/features/calendar/calendarService'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -18,6 +19,7 @@ const MAX_ROWS = 5
  * and the calendar range subscription already exists (no new index).
  */
 export function InterviewsTodayWidget() {
+  useLang()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -53,12 +55,12 @@ export function InterviewsTodayWidget() {
     >
       <div className="flex flex-col gap-2">
         <p className="text-xs text-muted-foreground">
-          {todayCount === 0 ? 'None today' : `${todayCount} today`}
+          {todayCount === 0 ? tx('None today') : tx('{todayCount} today', { todayCount })}
         </p>
         {interviews.slice(0, MAX_ROWS).map((event) => (
           <WidgetRow key={event.id} to="/calendar">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">{event.title}</p>
+              <p className="truncate text-sm font-medium text-foreground">{txServer(event.title)}</p>
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(event.startAt)}
                 {event.location ? ` · ${event.location}` : ''}

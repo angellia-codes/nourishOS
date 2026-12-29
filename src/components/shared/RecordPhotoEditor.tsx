@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui'
 import { useStampedPhotos, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { RecordPhotos } from './RecordPhotos'
 import { StampedPhotoField } from './StampedPhotoField'
 
@@ -16,6 +17,7 @@ interface RecordPhotoEditorProps {
 
 /** A saved record's photos, plus adding stamped ones from the camera or a file. */
 export function RecordPhotoEditor({ module, resourceType, resourceId, label, stampLines, max }: RecordPhotoEditorProps) {
+  useLang()
   const toast = useToast()
   const photos = useStampedPhotos(module)
   const [saving, setSaving] = useState(false)
@@ -25,9 +27,9 @@ export function RecordPhotoEditor({ module, resourceType, resourceId, label, sta
     try {
       await photos.uploadAll(resourceType, resourceId)
       photos.clear()
-      toast.success('Photo saved.')
+      toast.success(tx('Photo saved.'))
     } catch {
-      toast.error('A photo did not upload. Check the connection and save again.')
+      toast.error(tx('A photo did not upload. Check the connection and save again.'))
     } finally {
       setSaving(false)
     }
@@ -53,7 +55,7 @@ export function RecordPhotoEditor({ module, resourceType, resourceId, label, sta
           disabled={photos.stampingSlot !== null}
           onClick={() => void handleSave()}
         >
-          {photos.photos.length === 1 ? 'Save photo' : 'Save photos'}
+          {photos.photos.length === 1 ? tx('Save photo') : tx('Save photos')}
         </Button>
       )}
     </div>

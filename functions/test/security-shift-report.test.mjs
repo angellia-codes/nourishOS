@@ -96,7 +96,7 @@ test('every option the server accepts has a label in the client mirror', () => {
   const listed = (name) =>
     [...client.match(new RegExp(`${name}[^=]*= \\[([^\\]]*)`))[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
   const labelKeys = (name, source = client) => [
-    ...source.match(new RegExp(`${name}[^=]*= \\{([^}]*)\\}`))[1].matchAll(/^\s*(\w+):/gm),
+    ...source.match(new RegExp(`${name}[^=]*= (?:txMap\\()?\\{([^}]*)\\}`))[1].matchAll(/^\s*(\w+):/gm),
   ].map((m) => m[1])
   assert.deepEqual(listed('REPORT_OUTLET_IDS'), [...REPORT_OUTLETS])
   assert.deepEqual(labelKeys('SHIFT_LABELS'), [...REPORT_SHIFTS])

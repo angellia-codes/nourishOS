@@ -15,6 +15,7 @@ import { useLoadState } from '@/hooks'
 import { Card, CardContent, CardHeader, CardTitle, Select } from '@/components/ui'
 import { BarDiagram, DetailSkeleton, DonutChart, LoadError, MetricTile, TrendLine } from '@/components/shared'
 import { OUTLETS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCompactCurrency } from '@/utils'
 import * as employeeService from '@/features/hr/services/employeeService'
 import * as attendanceService from '@/features/hr/attendance/attendanceService'
@@ -66,6 +67,7 @@ function percent(value: number): string {
 const APPROVED_PERIOD_STATUSES = ['approved', 'closed']
 
 export function HrOverviewDashboardPage() {
+  const lang = useLang()
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [outletFilter, setOutletFilter] = useState('')
 
@@ -133,18 +135,18 @@ export function HrOverviewDashboardPage() {
   )
   const active = useMemo(() => scoped.filter((employee) => employee.status === 'active'), [scoped])
 
-  const summary = useMemo(() => buildWorkforceSummary(scoped, today), [scoped, today])
-  const departments = useMemo(() => departmentSlices(active), [active])
-  const outlets = useMemo(() => outletSlices(active), [active])
-  const genders = useMemo(() => genderSlices(active), [active])
-  const types = useMemo(() => employmentTypeSlices(active), [active])
-  const ages = useMemo(() => ageBands(active, today), [active, today])
-  const trend = useMemo(() => headcountTrend(scoped, today), [scoped, today])
-  const disciplinary = useMemo(() => disciplinarySlices(active), [active])
+  const summary = useMemo(() => buildWorkforceSummary(scoped, today), [scoped, today, lang])
+  const departments = useMemo(() => departmentSlices(active), [active, lang])
+  const outlets = useMemo(() => outletSlices(active), [active, lang])
+  const genders = useMemo(() => genderSlices(active), [active, lang])
+  const types = useMemo(() => employmentTypeSlices(active), [active, lang])
+  const ages = useMemo(() => ageBands(active, today), [active, today, lang])
+  const trend = useMemo(() => headcountTrend(scoped, today), [scoped, today, lang])
+  const disciplinary = useMemo(() => disciplinarySlices(active), [active, lang])
 
   const costTrend = useMemo(
     () => buildCostRevenueTrend(costSummary, revenue, outletFilter, today),
-    [costSummary, revenue, outletFilter, today],
+    [costSummary, revenue, outletFilter, today, lang],
   )
 
   /** Attendance is company-wide: the outlet filter only scopes the register. */
@@ -154,7 +156,7 @@ export function HrOverviewDashboardPage() {
     const totalWD = rows.reduce((sum, row) => sum + row.totalWD, 0)
     const totalUL = rows.reduce((sum, row) => sum + row.totalUL, 0)
     return totalWD + totalUL === 0 ? null : totalWD / (totalWD + totalUL)
-  }, [attendance])
+  }, [attendance, lang])
 
   const trainingCompletion = useMemo(() => {
     if (assignments === null) return null
@@ -166,13 +168,13 @@ export function HrOverviewDashboardPage() {
   if (failure || employees === null) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <h1 className="text-xl font-semibold text-foreground">HR Overview</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('HR Overview')}</h1>
         {failure ? (
           <LoadError failure={failure} onRetry={retry} />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-              {['Total Employees', 'Male', 'Female', 'New Hires (YTD)', 'Exited (YTD)', 'Departments'].map((label) => (
+              {[tx('Total Employees'), tx('Male'), tx('Female'), tx('New Hires (YTD)'), tx('Exited (YTD)'), tx('Departments')].map((label) => (
                 <MetricTile key={label} label={label} value={null} />
               ))}
             </div>
@@ -187,18 +189,18 @@ export function HrOverviewDashboardPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">HR Overview</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('HR Overview')}</h1>
           <p className="text-sm text-muted-foreground">
-            Headcount, composition and key rates across the register. Year to date, as of {today}.
+            {tx('Headcount, composition and key rates across the register. Year to date, as of {today}.', { today })}
           </p>
         </div>
         <Select
-          aria-label="Outlet"
+          aria-label={tx('Outlet')}
           value={outletFilter}
           onChange={(event) => setOutletFilter(event.target.value)}
           className="w-56"
         >
-          <option value="">All outlets</option>
+          <option value="">{tx('All outlets')}</option>
           {OUTLETS.map((outlet) => (
             <option key={outlet.id} value={outlet.id}>
               {outlet.name}
@@ -208,42 +210,42 @@ export function HrOverviewDashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <MetricTile label="Total Employees" value={summary.total} icon={Users} to="/hr/reports/active-employees" />
+        <MetricTile label={tx('Total Employees')} value={summary.total} icon={Users} to="/hr/reports/active-employees" />
         <MetricTile
-          label={`Male${summary.total ? ` · ${percent(summary.male / summary.total)}` : ''}`}
+          label={tx('Male{value}', { value: summary.total ? ` · ${percent(summary.male / summary.total)}` : '' })}
           value={summary.male}
           icon={User}
         />
         <MetricTile
-          label={`Female${summary.total ? ` · ${percent(summary.female / summary.total)}` : ''}`}
+          label={tx('Female{value}', { value: summary.total ? ` · ${percent(summary.female / summary.total)}` : '' })}
           value={summary.female}
           icon={UserRound}
         />
-        <MetricTile label="New Hires (YTD)" value={summary.hiresYtd} icon={UserPlus} />
+        <MetricTile label={tx('New Hires (YTD)')} value={summary.hiresYtd} icon={UserPlus} />
         <MetricTile
-          label="Exited (YTD)"
+          label={tx('Exited (YTD)')}
           value={summary.exitsYtd}
           icon={UserMinus}
           to="/hr/reports/resigned-employees"
         />
-        <MetricTile label="Departments" value={summary.departments} icon={Building2} />
+        <MetricTile label={tx('Departments')} value={summary.departments} icon={Building2} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Employee Distribution by Department</CardTitle>
+            <CardTitle className="text-base">{tx('Employee Distribution by Department')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <DonutChart slices={departments} centerLabel="Total" total={active.length} />
+            <DonutChart slices={departments} centerLabel={tx('Total')} total={active.length} />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Employee Trend</CardTitle>
+            <CardTitle className="text-base">{tx('Employee Trend')}</CardTitle>
             <p className="text-xs text-muted-foreground">
-              Headcount at each month end, reconstructed from join and resignation dates.
+              {tx('Headcount at each month end, reconstructed from join and resignation dates.')}
             </p>
           </CardHeader>
           <CardContent>
@@ -255,19 +257,19 @@ export function HrOverviewDashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Employment Type</CardTitle>
+            <CardTitle className="text-base">{tx('Employment Type')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <DonutChart slices={types} centerLabel="Active" total={active.length} size={150} />
+            <DonutChart slices={types} centerLabel={tx('Active')} total={active.length} size={150} />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Age Group</CardTitle>
+            <CardTitle className="text-base">{tx('Age Group')}</CardTitle>
             {ages.unknown > 0 && (
               <p className="text-xs text-muted-foreground">
-                {ages.unknown} with no usable birth date, excluded from the bands.
+                {tx('{unknown} with no usable birth date, excluded from the bands.', { unknown: ages.unknown })}
               </p>
             )}
           </CardHeader>
@@ -278,10 +280,10 @@ export function HrOverviewDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Gender</CardTitle>
+            <CardTitle className="text-base">{tx('Gender')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <DonutChart slices={genders} centerLabel="Active" total={active.length} size={150} />
+            <DonutChart slices={genders} centerLabel={tx('Active')} total={active.length} size={150} />
           </CardContent>
         </Card>
       </div>
@@ -289,7 +291,7 @@ export function HrOverviewDashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Headcount by Outlet</CardTitle>
+            <CardTitle className="text-base">{tx('Headcount by Outlet')}</CardTitle>
           </CardHeader>
           <CardContent>
             <BarDiagram items={outlets.map((slice) => ({ label: slice.label, value: slice.value }))} maxBars={12} />
@@ -298,10 +300,9 @@ export function HrOverviewDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Active Employees by Disciplinary Action</CardTitle>
+            <CardTitle className="text-base">{tx('Active Employees by Disciplinary Action')}</CardTitle>
             <p className="text-xs text-muted-foreground">
-              {disciplinary.none} of {active.length} active with nothing on file. This is the standing flag on the
-              employee record, which HR sets by hand — not a count of filed communication records.
+              {tx('{none} of {activeCount} active with nothing on file. This is the standing flag on the employee record, which HR sets by hand — not a count of filed communication records.', { none: disciplinary.none, activeCount: active.length })}
             </p>
           </CardHeader>
           <CardContent>
@@ -312,11 +313,9 @@ export function HrOverviewDashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Manning Cost vs Revenue</CardTitle>
+          <CardTitle className="text-base">{tx('Manning Cost vs Revenue')}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            Payroll net against recorded monthly revenue, last six months
-            {outletFilter ? ', for the selected outlet' : ''}. A month with no payroll imported or no revenue entered
-            reads as zero.
+            {tx('Payroll net against recorded monthly revenue, last six months{value}. A month with no payroll imported or no revenue entered reads as zero.', { value: outletFilter ? tx(', for the selected outlet') : '' })}
           </p>
         </CardHeader>
         <CardContent>
@@ -324,13 +323,13 @@ export function HrOverviewDashboardPage() {
             <LoadError
               failure={costFailure}
               onRetry={retryCost}
-              deniedText="Manning cost and revenue are limited to HR Manager, Finance, General Manager, Director and Super Admin."
+              deniedText={tx('Manning cost and revenue are limited to HR Manager, Finance, General Manager, Director and Super Admin.')}
             />
           ) : (
             <TrendLine
               series={[
-                { label: 'Manning Cost (Net)', points: costTrend.map((p) => ({ label: p.label, value: p.manningCost })) },
-                { label: 'Revenue', points: costTrend.map((p) => ({ label: p.label, value: p.revenue })) },
+                { label: tx('Manning Cost (Net)'), points: costTrend.map((p) => ({ label: p.label, value: p.manningCost })) },
+                { label: tx('Revenue'), points: costTrend.map((p) => ({ label: p.label, value: p.revenue })) },
               ]}
               valueFormatter={formatCompactCurrency}
             />
@@ -340,34 +339,32 @@ export function HrOverviewDashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Key HR Metrics</CardTitle>
+          <CardTitle className="text-base">{tx('Key HR Metrics')}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            Recruitment and retention are year to date over average headcount. Attendance is the latest approved period
-            {latestApprovedPeriod ? ` (${latestApprovedPeriod.period})` : ''}; training is the whole assignment ledger.
-            Both are company-wide and ignore the outlet filter.
+            {tx('Recruitment and retention are year to date over average headcount. Attendance is the latest approved period{value}; training is the whole assignment ledger. Both are company-wide and ignore the outlet filter.', { value: latestApprovedPeriod ? ` (${latestApprovedPeriod.period})` : '' })}
           </p>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <MetricTile
-            label="Attendance Rate"
+            label={tx('Attendance Rate')}
             value={attendanceRate === null ? '—' : percent(attendanceRate)}
             icon={CalendarCheck}
             to="/hr/reports/attendance"
           />
           <MetricTile
-            label="Recruitment Rate (YTD)"
+            label={tx('Recruitment Rate (YTD)')}
             value={percent(summary.recruitmentRateYtd)}
             icon={Filter}
             to="/hr/reports/recruitment-funnel"
           />
           <MetricTile
-            label="Training Completion"
+            label={tx('Training Completion')}
             value={trainingCompletion === null ? '—' : percent(trainingCompletion)}
             icon={GraduationCap}
             to="/hr/reports/training-hours"
           />
           <MetricTile
-            label="Retention Rate (YTD)"
+            label={tx('Retention Rate (YTD)')}
             value={percent(summary.retentionRateYtd)}
             icon={TrendingUp}
             to="/hr/reports/turnover"

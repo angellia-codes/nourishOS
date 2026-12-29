@@ -15,6 +15,7 @@ import {
 import { FormSkeleton, LoadError } from '@/components/shared'
 import { useAuth, useLoadState, useToast } from '@/hooks'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as expenseService from '../expenseService'
 import {
   EXPENSE_APPROVAL_THRESHOLD_IDR,
@@ -45,6 +46,7 @@ const EMPTY_ITEM: DraftItem = { description: '', amount: '' }
  * submit.
  */
 export function ExpenseFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -81,12 +83,12 @@ export function ExpenseFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That expense request no longer exists.')
+          toast.error(tx('That expense request no longer exists.'))
           navigate('/finance')
           return
         }
         if (row.status !== 'draft') {
-          toast.error('Only a draft can be edited.')
+          toast.error(tx('Only a draft can be edited.'))
           navigate(`/finance/expenses/${expenseRequestId}`)
           return
         }
@@ -154,16 +156,16 @@ export function ExpenseFormPage() {
 
       if (expenseRequestId) {
         await expenseService.updateExpenseRequest({ ...input, expenseRequestId })
-        toast.success('Draft updated.')
+        toast.success(tx('Draft updated.'))
         navigate(`/finance/expenses/${expenseRequestId}`)
         return
       }
 
       const { expenseRequestId: newId } = await expenseService.createExpenseRequest(input)
-      toast.success('Draft saved. Attach a receipt, then submit.')
+      toast.success(tx('Draft saved. Attach a receipt, then submit.'))
       navigate(`/finance/expenses/${newId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the expense request.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save the expense request.'))
     } finally {
       setSubmitting(false)
     }
@@ -174,16 +176,16 @@ export function ExpenseFormPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">{isEdit ? 'Edit Expense Request' : 'New Expense Request'}</h1>
+      <h1 className="text-xl font-semibold text-foreground">{isEdit ? tx('Edit Expense Request') : tx('New Expense Request')}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Request details</CardTitle>
+          <CardTitle>{tx('Request details')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="outletId">Outlet</Label>
+              <Label htmlFor="outletId">{tx('Outlet')}</Label>
               <Select
                 id="outletId"
                 value={outletId}
@@ -192,7 +194,7 @@ export function ExpenseFormPage() {
                   setDepartmentId('')
                 }}
               >
-                <option value="">Select an outlet…</option>
+                <option value="">{tx('Select an outlet…')}</option>
                 {OUTLETS.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
                     {outlet.name}
@@ -201,9 +203,9 @@ export function ExpenseFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="departmentId">Department</Label>
+              <Label htmlFor="departmentId">{tx('Department')}</Label>
               <Select id="departmentId" value={departmentId} disabled={outletId === ''} onChange={(e) => setDepartmentId(e.target.value)}>
-                <option value="">{outletId === '' ? 'Select an outlet first' : 'Select a department…'}</option>
+                <option value="">{outletId === '' ? tx('Select an outlet first') : tx('Select a department…')}</option>
                 {departmentOptions.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
@@ -213,13 +215,13 @@ export function ExpenseFormPage() {
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="purpose">Purpose / justification</Label>
+            <Label htmlFor="purpose">{tx('Purpose / justification')}</Label>
             <Textarea id="purpose" rows={4} value={purpose} maxLength={2000} onChange={(e) => setPurpose(e.target.value)} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category">{tx('Category')}</Label>
               <Select id="category" value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
                 {Object.entries(EXPENSE_CATEGORY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -229,13 +231,13 @@ export function ExpenseFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="paymentCategory">Payment Category</Label>
+              <Label htmlFor="paymentCategory">{tx('Payment Category')}</Label>
               <Select
                 id="paymentCategory"
                 value={paymentCategory}
                 onChange={(e) => setPaymentCategory(e.target.value as ExpensePaymentCategory)}
               >
-                <option value="">Select…</option>
+                <option value="">{tx('Select…')}</option>
                 {Object.entries(PAYMENT_CATEGORY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -244,7 +246,7 @@ export function ExpenseFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="expenseDate">Expense date</Label>
+              <Label htmlFor="expenseDate">{tx('Expense date')}</Label>
               <Input
                 id="expenseDate"
                 type="date"
@@ -256,13 +258,13 @@ export function ExpenseFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">{tx('Notes (optional)')}</Label>
             <Textarea
               id="notes"
               rows={3}
               value={notes}
               maxLength={1000}
-              placeholder="Anything an approver should know that isn't the justification itself."
+              placeholder={tx("Anything an approver should know that isn't the justification itself.")}
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
@@ -271,13 +273,13 @@ export function ExpenseFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Items</CardTitle>
+          <CardTitle>{tx('Items')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {items.map((item, index) => (
             <div key={index} className="flex flex-wrap items-end gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <Label htmlFor={`item-${index}-description`}>Description</Label>
+                <Label htmlFor={`item-${index}-description`}>{tx('Description')}</Label>
                 <Input
                   id={`item-${index}-description`}
                   value={item.description}
@@ -286,7 +288,7 @@ export function ExpenseFormPage() {
                 />
               </div>
               <div className="flex w-40 flex-col gap-1.5">
-                <Label htmlFor={`item-${index}-amount`}>Amount (IDR)</Label>
+                <Label htmlFor={`item-${index}-amount`}>{tx('Amount (IDR)')}</Label>
                 <Input
                   id={`item-${index}-amount`}
                   type="number"
@@ -301,7 +303,7 @@ export function ExpenseFormPage() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`Remove item ${index + 1}`}
+                aria-label={tx('Remove item {value}', { value: index + 1 })}
                 disabled={items.length === 1}
                 onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
               >
@@ -317,19 +319,19 @@ export function ExpenseFormPage() {
             onClick={() => setItems((current) => [...current, { ...EMPTY_ITEM }])}
           >
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Add item
+            {tx('Add item')}
           </Button>
 
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-3">
             <span className="text-sm text-muted-foreground">
-              Total is recomputed on the server when you submit.
+              {tx('Total is recomputed on the server when you submit.')}
             </span>
             <span className="font-mono text-lg font-semibold tabular-nums text-foreground">{formatIdr(total)}</span>
           </div>
 
           {total > EXPENSE_APPROVAL_THRESHOLD_IDR && (
             <p className="text-xs text-muted-foreground">
-              Above {formatIdr(EXPENSE_APPROVAL_THRESHOLD_IDR)}, this also needs the General Manager and the Director.
+              {tx('Above {value}, this also needs the General Manager and the Director.', { value: formatIdr(EXPENSE_APPROVAL_THRESHOLD_IDR) })}
             </p>
           )}
         </CardContent>
@@ -337,10 +339,10 @@ export function ExpenseFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSave()} disabled={!canSubmit}>
-          {isEdit ? 'Save changes' : 'Save draft'}
+          {isEdit ? tx('Save changes') : tx('Save draft')}
         </Button>
       </div>
     </div>

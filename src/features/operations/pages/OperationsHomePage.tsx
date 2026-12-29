@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ClipboardCheck, KanbanSquare, LayoutList, PackageSearch, ShieldAlert } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The Operations hub — same "index becomes a hub once a module has 2+
@@ -16,43 +17,44 @@ const SUB_MODULES = [
   {
     to: '/operations/daily-updates',
     icon: LayoutList,
-    title: 'Daily Updates',
-    description: 'Head-of-Department reports across all outlets.',
+    get title() { return tx('Daily Updates') },
+    get description() { return tx('Head-of-Department reports across all outlets.') },
   },
   {
     to: '/operations/lost-found',
     icon: PackageSearch,
-    title: 'Lost & Found',
-    description: 'Items found on-site, claimed or disposed.',
+    get title() { return tx('Lost & Found') },
+    get description() { return tx('Items found on-site, claimed or disposed.') },
   },
   {
     to: '/operations/incidents',
     icon: ShieldAlert,
-    title: 'Incident Reports',
-    description: 'Logging, investigation and resolution.',
+    get title() { return tx('Incident Reports') },
+    get description() { return tx('Logging, investigation and resolution.') },
   },
   {
     to: '/operations/projects',
     icon: KanbanSquare,
-    title: 'Projects',
-    description: 'Company-wide projects across the five-column board.',
+    get title() { return tx('Projects') },
+    get description() { return tx('Company-wide projects across the five-column board.') },
   },
   {
     to: '/operations/shift-reports',
     icon: ClipboardCheck,
-    title: 'Shift Reports',
-    description: 'Opening and closing reports, including the shift checklist.',
+    get title() { return tx('Shift Reports') },
+    get description() { return tx('Opening and closing reports, including the shift checklist.') },
   },
 ]
 
 export function OperationsHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Operations</h1>
-        <p className="text-sm text-muted-foreground">Daily running of every outlet.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Operations')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Daily running of every outlet.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -66,7 +68,7 @@ export function OperationsHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

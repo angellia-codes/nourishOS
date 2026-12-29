@@ -1,3 +1,4 @@
+import { txMap } from '@/lib/i18n'
 import type { BaseDocument } from './firestore.types'
 import type { ContractType } from '@/constants/hr'
 
@@ -97,7 +98,7 @@ export interface RequisitionCompensation {
 export const CANDIDATE_STAGES = ['ST-01', 'ST-02', 'ST-03', 'ST-04', 'ST-04B', 'ST-05', 'ST-06', 'ST-07', 'ST-08'] as const
 export type CandidateStage = (typeof CANDIDATE_STAGES)[number]
 
-export const CANDIDATE_STAGE_LABELS: Record<CandidateStage, string> = {
+export const CANDIDATE_STAGE_LABELS: Record<CandidateStage, string> = txMap({
   'ST-01': 'Applied',
   'ST-02': 'Screening',
   'ST-03': 'HR Interview',
@@ -107,7 +108,7 @@ export const CANDIDATE_STAGE_LABELS: Record<CandidateStage, string> = {
   'ST-06': 'Hired',
   'ST-07': 'Rejected',
   'ST-08': 'Withdrawn',
-}
+})
 
 /**
  * The recruitment source superset from employment-application-form.md §2 —
@@ -244,12 +245,12 @@ export interface ApplicationFormSensitive {
 export const DISC_DIMENSIONS = ['D', 'I', 'S', 'C'] as const
 export type DiscDimension = (typeof DISC_DIMENSIONS)[number]
 
-export const DISC_STYLE_LABELS: Record<DiscDimension, string> = {
+export const DISC_STYLE_LABELS: Record<DiscDimension, string> = txMap({
   D: 'Dominance',
   I: 'Influence',
   S: 'Steadiness',
   C: 'Conscientiousness',
-}
+})
 
 /** discResults/{candidateId} — candidate_portal.md §10.3, scored server-side only. */
 export interface DiscResult {
@@ -302,14 +303,14 @@ export const SCORECARD_CRITERIA = [
 ] as const
 export type ScorecardCriterion = (typeof SCORECARD_CRITERIA)[number]
 
-export const SCORECARD_CRITERION_LABELS: Record<ScorecardCriterion, string> = {
+export const SCORECARD_CRITERION_LABELS: Record<ScorecardCriterion, string> = txMap({
   communication: 'Communication',
   attitude: 'Attitude',
   technicalKnowledge: 'Technical knowledge',
   teamwork: 'Teamwork',
   problemSolving: 'Problem solving',
   cultureFit: 'Culture fit',
-}
+})
 
 export const INTERVIEW_RECOMMENDATIONS = ['proceed', 'hold', 'reject'] as const
 export type InterviewRecommendation = (typeof INTERVIEW_RECOMMENDATIONS)[number]

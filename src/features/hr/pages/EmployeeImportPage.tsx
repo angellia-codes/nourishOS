@@ -23,6 +23,7 @@ import {
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
 import { useLoadState, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
+import { tx, txMap, useLang, inEnglish } from '@/lib/i18n'
 import { toCsv, downloadCsv, parseCsv, type CsvColumn } from '@/utils/csv'
 import type { Employee } from '@/types'
 import type {
@@ -124,7 +125,7 @@ function findOrgOption(raw: string, options: OrgOption[]): string | null {
 function resolveEnum<T extends string>(raw: string, values: readonly T[], labels: Record<T, string>): T | null {
   const trimmed = raw.trim().toLowerCase()
   if (!trimmed) return null
-  return values.find((v) => v.toLowerCase() === trimmed || labels[v].toLowerCase() === trimmed) ?? null
+  return values.find((v) => v.toLowerCase() === trimmed || labels[v].toLowerCase() === trimmed || inEnglish(labels)[v].toLowerCase() === trimmed) ?? null
 }
 
 interface ParsedRow {
@@ -138,7 +139,7 @@ function parseOptionalNonNegativeNumber(raw: string, field: string, errors: stri
   if (!raw) return undefined
   const n = Number(raw)
   if (Number.isNaN(n) || n < 0) {
-    errors.push(`${field} must be a non-negative number`)
+    errors.push(tx('{field} must be a non-negative number', { field }))
     return undefined
   }
   return n
@@ -162,79 +163,79 @@ function buildRow(raw: Record<string, string>, index: number, employeeIdByNumber
   for (const header of DIGIT_STRING_HEADERS) {
     const value = get(header)
     if (SCIENTIFIC_NOTATION_RE.test(value)) {
-      errors.push(`${header} lost digits to Excel's number format ("${value}") — format that column as Text and re-enter it`)
+      errors.push(tx('{header} lost digits to Excel\'s number format ("{value}") — format that column as Text and re-enter it', { header, value }))
     }
   }
 
   const fullName = get('Full Name')
-  if (!fullName) errors.push('Full Name is required')
+  if (!fullName) errors.push(tx('Full Name is required'))
 
   const gender = resolveEnum(get('Gender'), Object.values(GENDERS) as Gender[], { male: 'Male', female: 'Female' })
-  if (!gender) errors.push('Gender must be Male or Female')
+  if (!gender) errors.push(tx('Gender must be Male or Female'))
 
   const birthDate = get('Birth Date')
-  if (!ISO_DATE_RE.test(birthDate)) errors.push('Birth Date must be YYYY-MM-DD')
+  if (!ISO_DATE_RE.test(birthDate)) errors.push(tx('Birth Date must be YYYY-MM-DD'))
 
   const phone = get('Phone')
-  if (!phone) errors.push('Phone is required')
+  if (!phone) errors.push(tx('Phone is required'))
 
   const email = get('Email')
-  if (!email) errors.push('Email is required')
+  if (!email) errors.push(tx('Email is required'))
 
   const outletId = findOrgOption(get('Outlet'), [...OUTLETS])
-  if (!outletId) errors.push('Outlet not recognized')
+  if (!outletId) errors.push(tx('Outlet not recognized'))
   const departmentId = outletId ? findOrgOption(get('Department'), optionsFor(OUTLET_DEPARTMENTS[outletId] ?? [], DEPARTMENTS)) : null
-  if (outletId && !departmentId) errors.push('Department not recognized for this outlet')
+  if (outletId && !departmentId) errors.push(tx('Department not recognized for this outlet'))
 
   // Position is scoped to department + outlet (POSITIONS.md §3 catalog) —
   // resolved after both so the allow-list is known.
   const positionRaw = get('Position')
   const positionIds = departmentId && outletId ? positionsFor(outletId, departmentId) : []
   const position = departmentId && outletId ? resolveEnum(positionRaw, positionIds as PositionId[], POSITION_LABELS) : null
-  if (!positionRaw) errors.push('Position is required')
-  else if (departmentId && outletId && !position) errors.push('Position not recognized for this department and outlet')
+  if (!positionRaw) errors.push(tx('Position is required'))
+  else if (departmentId && outletId && !position) errors.push(tx('Position not recognized for this department and outlet'))
 
   const employmentStatus = resolveEnum(
     get('Employment Status'),
     Object.values(EMPLOYMENT_STATUS) as EmploymentStatus[],
     EMPLOYMENT_STATUS_LABELS,
   )
-  if (!employmentStatus) errors.push('Employment Status not recognized')
+  if (!employmentStatus) errors.push(tx('Employment Status not recognized'))
 
   const joinDate = get('Join Date')
-  if (!ISO_DATE_RE.test(joinDate)) errors.push('Join Date must be YYYY-MM-DD')
+  if (!ISO_DATE_RE.test(joinDate)) errors.push(tx('Join Date must be YYYY-MM-DD'))
 
   const contractType = resolveEnum(get('Contract Type'), Object.values(CONTRACT_TYPE) as ContractType[], CONTRACT_TYPE_LABELS)
-  if (!contractType) errors.push('Contract Type not recognized')
+  if (!contractType) errors.push(tx('Contract Type not recognized'))
 
   // Optional — unlike the other resolveEnum calls above, a blank cell is fine,
   // but a non-blank cell that doesn't match the enum is still an error.
   const religionRaw = get('Religion')
   const religion = religionRaw ? resolveEnum(religionRaw, Object.values(RELIGION) as Religion[], RELIGION_LABELS) : null
-  if (religionRaw && !religion) errors.push('Religion not recognized')
+  if (religionRaw && !religion) errors.push(tx('Religion not recognized'))
 
   const managerNumber = get('Manager Employee Number')
   const managerId = managerNumber ? employeeIdByNumber.get(managerNumber) : undefined
-  if (managerNumber && !managerId) errors.push('Manager Employee Number not found')
+  if (managerNumber && !managerId) errors.push(tx('Manager Employee Number not found'))
 
   const disciplinaryTypeRaw = get('Disciplinary Action')
   const disciplinaryType = disciplinaryTypeRaw
     ? resolveEnum(disciplinaryTypeRaw, Object.values(DISCIPLINARY_TYPE) as DisciplinaryType[], DISCIPLINARY_TYPE_LABELS)
     : null
-  if (disciplinaryTypeRaw && !disciplinaryType) errors.push('Disciplinary Action not recognized')
+  if (disciplinaryTypeRaw && !disciplinaryType) errors.push(tx('Disciplinary Action not recognized'))
 
   const disciplinaryStartPeriod = get('Disciplinary Period Start')
   if (disciplinaryStartPeriod && !ISO_DATE_RE.test(disciplinaryStartPeriod)) {
-    errors.push('Disciplinary Period Start must be YYYY-MM-DD')
+    errors.push(tx('Disciplinary Period Start must be YYYY-MM-DD'))
   }
 
   const disciplinaryEndPeriod = get('Disciplinary Period End')
   if (disciplinaryEndPeriod && !ISO_DATE_RE.test(disciplinaryEndPeriod)) {
-    errors.push('Disciplinary Period End must be YYYY-MM-DD')
+    errors.push(tx('Disciplinary Period End must be YYYY-MM-DD'))
   }
 
   const recognitionPeriod = get('Recognition Period')
-  if (recognitionPeriod && !ISO_DATE_RE.test(recognitionPeriod)) errors.push('Recognition Period must be YYYY-MM-DD')
+  if (recognitionPeriod && !ISO_DATE_RE.test(recognitionPeriod)) errors.push(tx('Recognition Period must be YYYY-MM-DD'))
 
   // Basic Salary is the anchor: a blank cell means "no compensation for this
   // row" and the other 5 compensation cells are ignored entirely, matching
@@ -243,12 +244,12 @@ function buildRow(raw: Record<string, string>, index: number, employeeIdByNumber
   const basicSalaryRaw = get('Basic Salary')
   let compensation: UpdateEmployeeCompensationInput | undefined
   if (basicSalaryRaw) {
-    const basicSalary = parseOptionalNonNegativeNumber(basicSalaryRaw, 'Basic Salary', errors)
-    const positionAllowance = parseOptionalNonNegativeNumber(get('Position Allowance'), 'Position Allowance', errors)
-    const phoneAllowance = parseOptionalNonNegativeNumber(get('Phone Allowance'), 'Phone Allowance', errors)
+    const basicSalary = parseOptionalNonNegativeNumber(basicSalaryRaw, tx('Basic Salary'), errors)
+    const positionAllowance = parseOptionalNonNegativeNumber(get('Position Allowance'), tx('Position Allowance'), errors)
+    const phoneAllowance = parseOptionalNonNegativeNumber(get('Phone Allowance'), tx('Phone Allowance'), errors)
     const transportationAllowance = parseOptionalNonNegativeNumber(
       get('Transportation Allowance'),
-      'Transportation Allowance',
+      tx('Transportation Allowance'),
       errors,
     )
     if (basicSalary !== undefined) {
@@ -315,22 +316,23 @@ interface DisplayRow {
   message: string
 }
 
-const STATUS_LABEL: Record<DisplayRow['status'], string> = {
+const STATUS_LABEL: Record<DisplayRow['status'], string> = txMap({
   ready: 'Ready',
   error: 'Fix and re-upload',
   success: 'Created',
   failed: 'Failed',
-}
+})
 
 const COLUMNS: ReportTableColumn<DisplayRow>[] = [
-  { header: 'Row', value: (r) => String(r.index + 2) },
-  { header: 'Name', value: (r) => r.fullName },
-  { header: 'Status', value: (r) => STATUS_LABEL[r.status] },
-  { header: 'Detail', value: (r) => r.message },
+  { get header() { return tx('Row') }, value: (r) => String(r.index + 2) },
+  { get header() { return tx('Name') }, value: (r) => r.fullName },
+  { get header() { return tx('Status') }, value: (r) => STATUS_LABEL[r.status] },
+  { get header() { return tx('Detail') }, value: (r) => r.message },
 ]
 
 /** hr.md §5 / HR_OPERATIONS.md §9.1-F12 — bulk-create employees from a CSV template. */
 export function EmployeeImportPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -371,12 +373,12 @@ export function EmployeeImportPage() {
       setResults(response.results)
       const succeeded = response.results.filter((r) => r.success).length
       if (succeeded === response.results.length) {
-        toast.success(`Imported ${succeeded} of ${response.results.length} employees.`)
+        toast.success(tx('Imported {succeeded} of {resultsCount} employees.', { succeeded, resultsCount: response.results.length }))
       } else {
-        toast.warning(`Imported ${succeeded} of ${response.results.length} employees — see failed rows below.`)
+        toast.warning(tx('Imported {succeeded} of {resultsCount} employees — see failed rows below.', { succeeded, resultsCount: response.results.length }))
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Import failed.')
+      toast.error(error instanceof Error ? error.message : tx('Import failed.'))
     } finally {
       setSubmitting(false)
     }
@@ -387,12 +389,12 @@ export function EmployeeImportPage() {
     const failed = results.filter((r) => !r.success)
     if (failed.length === 0) return
     const rows = failed.map((r) => ({ ...validRows[r.index].raw, Error: r.error ?? '' }))
-    const columns: CsvColumn<Record<string, string>>[] = [...TEMPLATE_COLUMNS, { header: 'Error', value: (row) => row.Error ?? '' }]
+    const columns: CsvColumn<Record<string, string>>[] = [...TEMPLATE_COLUMNS, { header: tx('Error'), value: (row) => row.Error ?? '' }]
     downloadCsv(toCsv(rows, columns), 'employee-import-failed-rows.csv')
   }
 
   const displayRows: DisplayRow[] = (parsedRows ?? []).map((row) => {
-    const fullName = row.raw['Full Name'] || `Row ${row.index + 2}`
+    const fullName = row.raw['Full Name'] || tx('Row {value}', { value: row.index + 2 })
     if (row.input === null) {
       return { index: row.index, fullName, status: 'error', message: row.clientErrors.join('; ') }
     }
@@ -405,12 +407,12 @@ export function EmployeeImportPage() {
             fullName,
             status: 'success',
             message: result.compensationError
-              ? `${result.employeeNumber} — employee created, but compensation not saved: ${result.compensationError}`
+              ? tx('{employeeNumber} — employee created, but compensation not saved: {compensationError}', { employeeNumber: result.employeeNumber, compensationError: result.compensationError })
               : (result.employeeNumber ?? ''),
           }
         : { index: row.index, fullName, status: 'failed', message: result?.error ?? '' }
     }
-    return { index: row.index, fullName, status: 'ready', message: 'Ready to import' }
+    return { index: row.index, fullName, status: 'ready', message: tx('Ready to import') }
   })
 
   const hasFailures = results ? results.some((r) => !r.success) : false
@@ -418,36 +420,33 @@ export function EmployeeImportPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/employees')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/employees')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Import Employees</h1>
-          <p className="text-sm text-muted-foreground">Bulk-create employee records from a CSV file.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Import Employees')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Bulk-create employee records from a CSV file.')}</p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>1. Get the template</CardTitle>
+          <CardTitle>{tx('1. Get the template')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Department and Outlet accept either the display name or the id. Employment Status and Contract Type
-            accept either their label or raw value. Basic Salary, allowances and bank details are only saved if you
-            hold compensation access — if you don't, those columns are ignored and the employee is still created
-            without them.
+            {tx("Department and Outlet accept either the display name or the id. Employment Status and Contract Type accept either their label or raw value. Basic Salary, allowances and bank details are only saved if you hold compensation access — if you don't, those columns are ignored and the employee is still created without them.")}
           </p>
           <Button variant="secondary" onClick={downloadTemplate}>
             <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Download template
+            {tx('Download template')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>2. Upload the filled-in file</CardTitle>
+          <CardTitle>{tx('2. Upload the filled-in file')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <input
@@ -460,7 +459,7 @@ export function EmployeeImportPage() {
           {failure ? (
             <LoadError failure={failure} onRetry={retry} />
           ) : (
-            employees === null && <p className="text-xs text-muted-foreground">Loading the current roster…</p>
+            employees === null && <p className="text-xs text-muted-foreground">{tx('Loading the current roster…')}</p>
           )}
         </CardContent>
       </Card>
@@ -468,23 +467,23 @@ export function EmployeeImportPage() {
       {parsedRows && (
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-            <CardTitle>3. Review and import</CardTitle>
+            <CardTitle>{tx('3. Review and import')}</CardTitle>
             <div className="flex gap-2">
               {hasFailures && (
                 <Button variant="secondary" onClick={downloadFailedRows}>
                   <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Download failed rows
+                  {tx('Download failed rows')}
                 </Button>
               )}
               <Button onClick={handleSubmit} loading={submitting} disabled={validRows.length === 0 || results !== null}>
                 <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Import {validRows.length} row{validRows.length === 1 ? '' : 's'}
+                {tx('Import {validRowsCount} row{s}', { validRowsCount: validRows.length, s: validRows.length === 1 ? '' : 's' })}
               </Button>
             </div>
           </CardHeader>
           <CardContent>
             {displayRows.length === 0 ? (
-              <EmptyState title="No rows found" description="The file has no data rows below the header." />
+              <EmptyState title={tx('No rows found')} description={tx('The file has no data rows below the header.')} />
             ) : (
               <ReportTable columns={COLUMNS} rows={displayRows} rowKey={(r) => String(r.index)} />
             )}

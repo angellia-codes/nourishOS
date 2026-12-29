@@ -4,6 +4,8 @@ import { ArrowLeft, Lock, Pin, Send, Archive as ArchiveIcon, Pencil } from 'luci
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@/components/ui'
 import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, ROLE_LABELS, PERMISSIONS } from '@/constants'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { where, orderBy } from '@/services/firestore'
 import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { formatDateTime } from '@/utils'
@@ -39,6 +41,7 @@ function labelFor(kind: 'outlet' | 'department' | 'role', id: string): string {
  * needs an existing resourceId: the flow is create draft → attach → publish.
  */
 export function AnnouncementDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { announcementId } = useParams<{ announcementId: string }>()
@@ -75,7 +78,7 @@ export function AnnouncementDetailPage() {
       <LoadError
         failure={toLoadFailure(error)}
         onRetry={retry}
-        deniedText="It may have been archived, or it was never published to you."
+        deniedText={tx('It may have been archived, or it was never published to you.')}
         className="max-w-2xl"
       />
     )
@@ -87,8 +90,8 @@ export function AnnouncementDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Announcement unavailable"
-          description="It may have been archived, or it was never published to you."
+          title={tx('Announcement unavailable')}
+          description={tx('It may have been archived, or it was never published to you.')}
         />
       </div>
     )
@@ -107,7 +110,7 @@ export function AnnouncementDetailPage() {
       await action()
       toast.success(success)
     } catch (actionError) {
-      toast.error(actionError instanceof Error ? actionError.message : 'That did not work.')
+      toast.error(actionError instanceof Error ? actionError.message : tx('That did not work.'))
     } finally {
       setBusy(false)
     }
@@ -117,7 +120,7 @@ export function AnnouncementDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/communications/announcements')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Announcements
+        {tx('Announcements')}
       </Button>
 
       <Card className={milestoneType ? 'relative overflow-hidden' : undefined}>
@@ -131,22 +134,22 @@ export function AnnouncementDetailPage() {
               label={ANNOUNCEMENT_STATUS_LABELS[announcement.announcementStatus]}
             />
             <Badge variant="neutral">{ANNOUNCEMENT_CATEGORY_LABELS[announcement.category]}</Badge>
-            <Badge variant={PRIORITY_VARIANT[announcement.priority]}>{announcement.priority}</Badge>
+            <Badge variant={PRIORITY_VARIANT[announcement.priority]}>{codeLabel(announcement.priority)}</Badge>
             {announcement.isPinned && (
-              <Pin className="h-4 w-4 text-muted-foreground" aria-label="Pinned" />
+              <Pin className="h-4 w-4 text-muted-foreground" aria-label={tx('Pinned')} />
             )}
           </div>
-          <CardTitle>{announcement.title}</CardTitle>
+          <CardTitle>{milestoneType ? txServer(announcement.title) : announcement.title}</CardTitle>
           <p className="text-xs text-muted-foreground">
             {announcement.publishedAt
-              ? `Published ${formatDateTime(announcement.publishedAt)}`
-              : `Drafted ${formatDateTime(announcement.createdAt)}`}
+              ? tx('Published {publishedAt}', { publishedAt: formatDateTime(announcement.publishedAt) })
+              : tx('Drafted {createdAt}', { createdAt: formatDateTime(announcement.createdAt) })}
             {announcement.announcementStatus === 'published' &&
-              ` · ${announcement.audienceUids.length} recipient(s)`}
+              ` ${tx('· {audienceUidsCount} recipient(s)', { audienceUidsCount: announcement.audienceUids.length })}`}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="whitespace-pre-wrap text-sm text-foreground">{announcement.body}</p>
+          <p className="whitespace-pre-wrap text-sm text-foreground">{milestoneType ? txServer(announcement.body) : announcement.body}</p>
           <p className="text-xs text-muted-foreground">{describeAudience(announcement, labelFor)}</p>
         </CardContent>
       </Card>
@@ -157,11 +160,11 @@ export function AnnouncementDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Attachments</CardTitle>
+          <CardTitle>{tx('Attachments')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {attachments.length === 0 && !canEdit ? (
-            <p className="text-sm text-muted-foreground">No attachments.</p>
+            <p className="text-sm text-muted-foreground">{tx('No attachments.')}</p>
           ) : (
             <FileList files={attachments} />
           )}
@@ -180,7 +183,7 @@ export function AnnouncementDetailPage() {
               onClick={() => navigate(`/communications/announcements/${announcementId}/edit`)}
             >
               <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-              Edit
+              {tx('Edit')}
             </Button>
           )}
           {isDraft && canPublish && (
@@ -190,11 +193,11 @@ export function AnnouncementDetailPage() {
                 void run(async () => {
                   const { recipientCount } = await announcementService.publishAnnouncement(announcementId)
                   return recipientCount
-                }, 'Announcement published.')
+                }, tx('Announcement published.'))
               }
             >
               <Send className="mr-1 h-4 w-4" aria-hidden="true" />
-              Publish
+              {tx('Publish')}
             </Button>
           )}
           {!isDraft && canPublish && announcement.announcementStatus !== 'archived' && (
@@ -205,11 +208,11 @@ export function AnnouncementDetailPage() {
                 void run(async () => {
                   await announcementService.archiveAnnouncement(announcementId)
                   navigate('/communications/announcements')
-                }, 'Announcement archived.')
+                }, tx('Announcement archived.'))
               }
             >
               <ArchiveIcon className="mr-1 h-4 w-4" aria-hidden="true" />
-              Archive
+              {tx('Archive')}
             </Button>
           )}
         </div>

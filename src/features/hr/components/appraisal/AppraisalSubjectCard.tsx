@@ -1,4 +1,5 @@
 import { Card, Textarea } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { ScoreSelector } from './ScoreSelector'
 import type { AppraisalSubject, AppraisalScore } from '@/types'
 
@@ -23,6 +24,7 @@ export function AppraisalSubjectCard({
   onNoteChange,
   disabled,
 }: AppraisalSubjectCardProps) {
+  useLang()
   const needsNote = score !== null && score <= LOW_SCORE_THRESHOLD
 
   return (
@@ -45,7 +47,7 @@ export function AppraisalSubjectCard({
       {needsNote && (
         <div className="mt-4 pl-9">
           <Textarea
-            placeholder="What would help here? This feeds directly into the AI training suggestions."
+            placeholder={tx('What would help here? This feeds directly into the AI training suggestions.')}
             value={note ?? ''}
             onChange={(e) => onNoteChange(e.target.value)}
             disabled={disabled}

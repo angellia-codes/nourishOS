@@ -6,6 +6,7 @@ import { formatRelativeTime } from '@/utils'
 import { DashboardWidget } from './DashboardWidget'
 import * as activityService from '@/features/communications/activity/activityService'
 import type { ActivityFeedEntry } from '@/types'
+import { txServer } from '@/lib/i18n'
 
 const MAX_ROWS = 5
 
@@ -38,7 +39,7 @@ export function TeamActivityWidget() {
     >
       <Timeline>
         {(entries ?? []).map((entry) => (
-          <TimelineItem key={entry.id} title={entry.title} timestamp={formatRelativeTime(entry.createdAt)} />
+          <TimelineItem key={entry.id} title={txServer(entry.title)} timestamp={formatRelativeTime(entry.createdAt)} />
         ))}
       </Timeline>
     </DashboardWidget>

@@ -12,6 +12,7 @@ import {
 } from '@/components/shared'
 import { OUTLETS } from '@/constants'
 import * as employeeService from '@/features/hr/services/employeeService'
+import { tx, useLang } from '@/lib/i18n'
 import { buildTurnoverRows, type TurnoverRow } from '../utils/turnover'
 import type { Employee } from '@/types'
 
@@ -24,17 +25,18 @@ function todayIsoLocal(): string {
 }
 
 const COLUMNS: ReportTableColumn<TurnoverRow>[] = [
-  { header: 'Outlet', value: (r) => r.outletName },
-  { header: 'Department', value: (r) => r.departmentName },
-  { header: 'Active', value: (r) => String(r.activeCount), align: 'right' },
-  { header: 'Resigned (MTD)', value: (r) => String(r.resignedMtd), align: 'right' },
-  { header: 'Rate (MTD)', value: (r) => `${(r.turnoverRateMtd * 100).toFixed(1)}%`, align: 'right' },
-  { header: 'Resigned (YTD)', value: (r) => String(r.resignedYtd), align: 'right' },
-  { header: 'Rate (YTD)', value: (r) => `${(r.turnoverRateYtd * 100).toFixed(1)}%`, align: 'right' },
+  { get header() { return tx('Outlet') }, value: (r) => r.outletName },
+  { get header() { return tx('Department') }, value: (r) => r.departmentName },
+  { get header() { return tx('Active') }, value: (r) => String(r.activeCount), align: 'right' },
+  { get header() { return tx('Resigned (MTD)') }, value: (r) => String(r.resignedMtd), align: 'right' },
+  { get header() { return tx('Rate (MTD)') }, value: (r) => `${(r.turnoverRateMtd * 100).toFixed(1)}%`, align: 'right' },
+  { get header() { return tx('Resigned (YTD)') }, value: (r) => String(r.resignedYtd), align: 'right' },
+  { get header() { return tx('Rate (YTD)') }, value: (r) => `${(r.turnoverRateYtd * 100).toFixed(1)}%`, align: 'right' },
 ]
 
 /** hr.md §16 "Employee Turn Over" — active/resigned totals plus MTD/YTD turnover, by outlet and department. */
 export function EmployeeTurnoverReportPage() {
+  useLang()
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [outletFilter, setOutletFilter] = useState('')
   const { failure, attempt, fail, retry } = useLoadState()
@@ -62,14 +64,14 @@ export function EmployeeTurnoverReportPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Employee Turnover Report</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Employee Turnover Report')}</h1>
         <p className="text-sm text-muted-foreground">
-          Total active and resigned, plus month-to-date and year-to-date turnover, by outlet and department.
+          {tx('Total active and resigned, plus month-to-date and year-to-date turnover, by outlet and department.')}
         </p>
       </div>
 
-      <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label="Filter by outlet">
-        <option value="">All outlets</option>
+      <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label={tx('Filter by outlet')}>
+        <option value="">{tx('All outlets')}</option>
         {outletIds.map((id) => (
           <option key={id} value={id}>
             {OUTLET_NAMES[id] ?? id}
@@ -78,8 +80,8 @@ export function EmployeeTurnoverReportPage() {
       </Select>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <MetricTile label="Total Active" value={failure ? '—' : employees && totalActive} icon={UserCheck} />
-        <MetricTile label="Total Resigned" value={failure ? '—' : employees && totalResigned} icon={UserMinus} />
+        <MetricTile label={tx('Total Active')} value={failure ? '—' : employees && totalActive} icon={UserCheck} />
+        <MetricTile label={tx('Total Resigned')} value={failure ? '—' : employees && totalResigned} icon={UserMinus} />
       </div>
 
       {failure ? (
@@ -87,7 +89,7 @@ export function EmployeeTurnoverReportPage() {
       ) : employees === null ? (
         <TableSkeleton columns={6} />
       ) : employees.length === 0 ? (
-        <EmptyState title="No employees yet" description="Turnover is worked out from the employee database once it has records." />
+        <EmptyState title={tx('No employees yet')} description={tx('Turnover is worked out from the employee database once it has records.')} />
       ) : (
         <ReportTable columns={COLUMNS} rows={rows} rowKey={(r) => `${r.outletId}::${r.departmentId}`} />
       )}

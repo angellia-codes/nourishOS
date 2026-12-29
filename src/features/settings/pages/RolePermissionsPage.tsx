@@ -5,7 +5,9 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Sele
 import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
 import { ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as settingsService from '../settingsService'
+import { ACTION_LABELS, MODULE_LABELS } from '../permissionLabels'
 import type { Role } from '@/constants/roles'
 
 const ACRONYMS: Record<string, string> = { hr: 'HR', sops: 'SOPs' }
@@ -22,7 +24,7 @@ function humanize(id: string): string {
 interface PermissionGroup {
   moduleId: string
   moduleLabel: string
-  entries: { key: string; value: string; label: string }[]
+  entries: { key: string; value: string; action: string; label: string }[]
 }
 
 /** Grouped from PERMISSIONS itself (module.action strings) rather than a hand-maintained map, so it never drifts as permissions are added. */
@@ -35,7 +37,8 @@ const PERMISSION_GROUPS: PermissionGroup[] = (() => {
       group = { moduleId, moduleLabel: humanize(moduleId), entries: [] }
       groups.set(moduleId, group)
     }
-    group.entries.push({ key, value, label: humanize(actionParts.join('.')) })
+    const action = actionParts.join('.')
+    group.entries.push({ key, value, action, label: humanize(action) })
   }
   return Array.from(groups.values()).sort((a, b) => a.moduleLabel.localeCompare(b.moduleLabel))
 })()
@@ -52,6 +55,7 @@ function sameSet(a: Set<string>, b: string[]): boolean {
  * editing permissions would live inside the system it edits.
  */
 export function RolePermissionsPage() {
+  useLang()
   const navigate = useNavigate()
   const { isRole } = useRole()
   const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
@@ -103,9 +107,9 @@ export function RolePermissionsPage() {
       await settingsService.updateRolePermissions(roleId, permissions)
       setOriginal(permissions)
       setExists(true)
-      toast.success('Role permissions updated.')
+      toast.success(tx('Role permissions updated.'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save permissions.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save permissions.'))
     } finally {
       setSaving(false)
     }
@@ -120,12 +124,12 @@ export function RolePermissionsPage() {
         <div className="flex min-w-0 items-center gap-3">
           <SlidersHorizontal className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-medium text-foreground">Communication Settings</p>
-            <p className="text-sm text-muted-foreground">Notification preferences and muted channels.</p>
+            <p className="font-medium text-foreground">{tx('Communication Settings')}</p>
+            <p className="text-sm text-muted-foreground">{tx('Notification preferences and muted channels.')}</p>
           </div>
         </div>
         <Button variant="secondary" onClick={() => navigate('/settings/communications')}>
-          Open
+          {tx('Open::verb')}
         </Button>
       </CardContent>
     </Card>
@@ -137,8 +141,8 @@ export function RolePermissionsPage() {
         {communicationSettingsCard}
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Super admin only"
-          description="Only a super admin can view or change role permissions."
+          title={tx('Super admin only')}
+          description={tx('Only a super admin can view or change role permissions.')}
         />
       </div>
     )
@@ -149,11 +153,11 @@ export function RolePermissionsPage() {
       {communicationSettingsCard}
 
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Roles & Permissions</h1>
-        <p className="text-sm text-muted-foreground">Pick a role, then toggle which permissions it grants.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Roles & Permissions')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Pick a role, then toggle which permissions it grants.')}</p>
       </div>
 
-      <Select value={roleId} onChange={(e) => setRoleId(e.target.value as Role)} aria-label="Select role">
+      <Select value={roleId} onChange={(e) => setRoleId(e.target.value as Role)} aria-label={tx('Select role')}>
         {(Object.values(ROLES) as Role[]).map((role) => (
           <option key={role} value={role}>
             {ROLE_LABELS[role]}
@@ -169,14 +173,13 @@ export function RolePermissionsPage() {
         <>
           {!exists && (
             <p className="text-sm text-muted-foreground">
-              This role hasn't been claimed yet — saving will create its permission set.
+              {tx("This role hasn't been claimed yet — saving will create its permission set.")}
             </p>
           )}
 
           {isEditingSuperAdmin && (
             <p className="text-sm text-muted-foreground">
-              superAdmin bypasses every permission check at runtime — this list is for visibility and audit only.
-              Editing it has no effect on what a super admin can do.
+              {tx('superAdmin bypasses every permission check at runtime — this list is for visibility and audit only. Editing it has no effect on what a super admin can do.')}
             </p>
           )}
 
@@ -184,7 +187,7 @@ export function RolePermissionsPage() {
             {PERMISSION_GROUPS.map((group) => (
               <Card key={group.moduleId}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{group.moduleLabel}</CardTitle>
+                  <CardTitle className="text-base">{MODULE_LABELS[group.moduleId] ?? group.moduleLabel}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2 pt-0">
                   {group.entries.map((entry) => (
@@ -195,7 +198,7 @@ export function RolePermissionsPage() {
                         disabled={isEditingSuperAdmin}
                         onChange={() => toggle(entry.value)}
                       />
-                      <Label htmlFor={`perm-${entry.value}`}>{entry.label}</Label>
+                      <Label htmlFor={`perm-${entry.value}`}>{ACTION_LABELS[entry.action] ?? entry.label}</Label>
                     </div>
                   ))}
                 </CardContent>
@@ -205,7 +208,7 @@ export function RolePermissionsPage() {
 
           <div className="flex justify-end">
             <Button onClick={handleSave} loading={saving} disabled={!dirty || isEditingSuperAdmin}>
-              Save permissions
+              {tx('Save permissions')}
             </Button>
           </div>
         </>

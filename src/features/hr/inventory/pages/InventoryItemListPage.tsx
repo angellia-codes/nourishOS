@@ -5,12 +5,14 @@ import { Boxes, Plus } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as inventoryService from '../inventoryService'
 import { INVENTORY_CATEGORY_LABELS, formatIdr } from '../inventoryFormat'
 import type { InventoryItem, StockLevel } from '@/types'
 
 /** hr.md §12 — the HR Inventory catalog: uniforms and simple assets as a stock ledger. */
 export function InventoryItemListPage() {
+  useLang()
   const navigate = useNavigate()
 
   const [items, setItems] = useState<InventoryItem[] | null>(null)
@@ -34,13 +36,13 @@ export function InventoryItemListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">Uniform and asset stock, movements and cost.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Inventory')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Uniform and asset stock, movements and cost.')}</p>
         </div>
         <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
           <Button onClick={() => navigate('/hr/inventory/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Item
+            {tx('New Item')}
           </Button>
         </PermissionGuard>
       </div>
@@ -52,12 +54,12 @@ export function InventoryItemListPage() {
       ) : active.length === 0 ? (
         <EmptyState
           icon={<Boxes className="h-8 w-8" aria-hidden="true" />}
-          title="No items yet"
-          description="Add a uniform or asset to start tracking its stock."
+          title={tx('No items yet')}
+          description={tx('Add a uniform or asset to start tracking its stock.')}
           action={
             <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
               <Button variant="secondary" onClick={() => navigate('/hr/inventory/new')}>
-                Add an item
+                {tx('Add an item')}
               </Button>
             </PermissionGuard>
           }
@@ -74,14 +76,14 @@ export function InventoryItemListPage() {
                 >
                   <p className="truncate font-medium text-foreground">{item.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {INVENTORY_CATEGORY_LABELS[item.category]} · {formatIdr(item.unitCost)} each
+                    {tx('{category} · {unitCost} each', { category: INVENTORY_CATEGORY_LABELS[item.category], unitCost: formatIdr(item.unitCost) })}
                   </p>
                 </button>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   <span className="font-mono text-sm font-medium tabular-nums text-foreground">
-                    {onHandByItem[item.id] ?? 0} on hand
+                    {tx('{id} on hand', { id: onHandByItem[item.id] ?? 0 })}
                   </span>
-                  <Badge variant="neutral">{item.hasSizes ? `${item.sizes.length} sizes` : 'No sizes'}</Badge>
+                  <Badge variant="neutral">{item.hasSizes ? tx('{sizesCount} sizes', { sizesCount: item.sizes.length }) : tx('No sizes')}</Badge>
                 </div>
               </CardContent>
             </Card>

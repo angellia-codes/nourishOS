@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx } from '@/lib/i18n'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -40,11 +41,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="flex min-h-screen items-center justify-center bg-background p-6">
           <Card className="w-full max-w-sm">
             <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
-              <h1 className="text-xl font-semibold text-foreground">Something went wrong</h1>
+              <h1 className="text-xl font-semibold text-foreground">{tx('Something went wrong')}</h1>
               <p className="text-sm text-muted-foreground">
-                An unexpected error occurred. Reloading usually fixes it.
+                {tx('An unexpected error occurred. Reloading usually fixes it.')}
               </p>
-              <Button onClick={this.handleReload}>Reload</Button>
+              <Button onClick={this.handleReload}>{tx('Reload')}</Button>
             </CardContent>
           </Card>
         </div>

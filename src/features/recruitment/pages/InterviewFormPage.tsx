@@ -1,9 +1,11 @@
+import { ApiError } from '@/services/api'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
 import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { COLLECTIONS, INTERVIEWER_ROLES, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { queryDocuments, where } from '@/services/firestore'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
 import * as recruitmentService from '../recruitmentService'
@@ -18,6 +20,7 @@ import { CANDIDATE_STAGE_LABELS, type Candidate, type CandidateStage, type UserP
  * reason, the same two-step the Calendar form uses.
  */
 export function InterviewFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -84,11 +87,11 @@ export function InterviewFormPage() {
         location: location.trim(),
         overrideReason,
       })
-      toast.success('Interview scheduled.')
+      toast.success(tx('Interview scheduled.'))
       navigate(`/recruitment/candidates/${candidateId}`)
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not schedule the interview.'
-      if (!overrideReason && message.includes('overlapping commitment')) {
+      const message = error instanceof Error ? error.message : tx('Could not schedule the interview.')
+      if (!overrideReason && error instanceof ApiError && error.serverMessage.includes('overlapping commitment')) {
         setConflict(message)
       } else {
         toast.error(message)
@@ -103,11 +106,11 @@ export function InterviewFormPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="No access"
-          description="Your role can't schedule interviews."
+          title={tx('No access')}
+          description={tx("Your role can't schedule interviews.")}
           action={
             <Button variant="secondary" onClick={() => navigate('/recruitment/candidates')}>
-              Back to candidates
+              {tx('Back to candidates')}
             </Button>
           }
         />
@@ -123,11 +126,11 @@ export function InterviewFormPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That candidate no longer exists."
+          title={tx('Not found')}
+          description={tx('That candidate no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate('/recruitment/candidates')}>
-              Back to candidates
+              {tx('Back to candidates')}
             </Button>
           }
         />
@@ -138,16 +141,15 @@ export function InterviewFormPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>Schedule interview — {candidate.fullName}</CardTitle>
+        <CardTitle>{tx('Schedule interview — {fullName}', { fullName: candidate.fullName })}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Adds a calendar event for the interviewer and a task to record the score afterwards. The candidate is
-          contacted separately — automated WhatsApp invitations aren't wired up.
+          {tx("Adds a calendar event for the interviewer and a task to record the score afterwards. The candidate is contacted separately — automated WhatsApp invitations aren't wired up.")}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="interviewStage">Stage *</Label>
+            <Label htmlFor="interviewStage">{tx('Stage *')}</Label>
             <Select id="interviewStage" value={stage} onChange={(e) => setStage(e.target.value as CandidateStage)}>
               <option value="ST-03">{CANDIDATE_STAGE_LABELS['ST-03']}</option>
               <option value="ST-04">{CANDIDATE_STAGE_LABELS['ST-04']}</option>
@@ -156,9 +158,9 @@ export function InterviewFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="interviewer">Interviewer *</Label>
+            <Label htmlFor="interviewer">{tx('Interviewer *')}</Label>
             <Select id="interviewer" value={interviewerUid} onChange={(e) => setInterviewerUid(e.target.value)}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {interviewers.map((user) => (
                 <option key={user.id} value={user.id}>
                   {user.displayName || user.email}
@@ -168,7 +170,7 @@ export function InterviewFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="interviewAt">Date & time *</Label>
+            <Label htmlFor="interviewAt">{tx('Date & time *')}</Label>
             <Input
               id="interviewAt"
               type="datetime-local"
@@ -181,7 +183,7 @@ export function InterviewFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="interviewDuration">Duration (minutes) *</Label>
+            <Label htmlFor="interviewDuration">{tx('Duration (minutes) *')}</Label>
             <Input
               id="interviewDuration"
               type="number"
@@ -195,12 +197,12 @@ export function InterviewFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="interviewLocation">Location *</Label>
+          <Label htmlFor="interviewLocation">{tx('Location *')}</Label>
           <Input
             id="interviewLocation"
             value={location}
             maxLength={200}
-            placeholder="e.g. BOH meeting room, or a video link"
+            placeholder={tx('e.g. BOH meeting room, or a video link')}
             onChange={(e) => setLocation(e.target.value)}
           />
         </div>
@@ -209,11 +211,11 @@ export function InterviewFormPage() {
           <div className="rounded-md border border-status-pending bg-sunken p-3 text-sm text-foreground">
             <p>{conflict}</p>
             <div className="mt-2 flex gap-2">
-              <Button variant="secondary" onClick={() => handleSchedule('Scheduled over an existing commitment.')} loading={submitting}>
-                Schedule anyway
+              <Button variant="secondary" onClick={() => handleSchedule(tx('Scheduled over an existing commitment.'))} loading={submitting}>
+                {tx('Schedule anyway')}
               </Button>
               <Button variant="ghost" onClick={() => setConflict(null)} disabled={submitting}>
-                Pick another time
+                {tx('Pick another time')}
               </Button>
             </div>
           </div>
@@ -221,10 +223,10 @@ export function InterviewFormPage() {
 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => navigate(`/recruitment/candidates/${candidateId}`)} disabled={submitting}>
-            Cancel
+            {tx('Cancel')}
           </Button>
           <Button onClick={() => handleSchedule()} disabled={!canSubmit} loading={submitting}>
-            Schedule
+            {tx('Schedule')}
           </Button>
         </div>
       </CardContent>

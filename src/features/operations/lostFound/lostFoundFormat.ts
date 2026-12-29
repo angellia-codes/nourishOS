@@ -1,5 +1,6 @@
 import { Inbox, Clock, Check, AlertTriangle, Trash2, Gift, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { txMap } from '@/lib/i18n'
 import type { LostFoundCategory, LostFoundStatus, LostFoundValueTier } from '@/types'
 
 export { formatReportDate as formatLostFoundDate } from '@/features/operations/dailyUpdates/dailyUpdateFormat'
@@ -25,7 +26,7 @@ export const RETENTION_DAYS: Record<LostFoundCategory, number> = {
 export const LOST_FOUND_PHOTO_ITEM = 'lostFoundItem'
 export const LOST_FOUND_PHOTO_CLAIM = 'lostFoundClaim'
 
-export const LOST_FOUND_CATEGORY_LABELS: Record<LostFoundCategory, string> = {
+export const LOST_FOUND_CATEGORY_LABELS: Record<LostFoundCategory, string> = txMap({
   electronics: 'Electronics',
   wallet: 'Wallet',
   bag: 'Bag',
@@ -35,16 +36,16 @@ export const LOST_FOUND_CATEGORY_LABELS: Record<LostFoundCategory, string> = {
   keys: 'Keys',
   eyewear: 'Eyewear',
   other: 'Other',
-}
+})
 
-export const LOST_FOUND_STATUS_LABELS: Record<LostFoundStatus, string> = {
+export const LOST_FOUND_STATUS_LABELS: Record<LostFoundStatus, string> = txMap({
   logged: 'Logged',
   claimPending: 'Claim Pending',
   returned: 'Returned',
   unclaimed: 'Unclaimed',
   disposed: 'Disposed',
   donated: 'Donated',
-}
+})
 
 /** STYLE_GUIDE.md § Shared components — StatusPill tone/icon mapping for the status Badge. */
 export const LOST_FOUND_STATUS_TONE: Record<LostFoundStatus, StatusTone> = {
@@ -65,11 +66,11 @@ export const LOST_FOUND_STATUS_ICON: Record<LostFoundStatus, LucideIcon> = {
   donated: Gift,
 }
 
-export const VALUE_TIER_LABELS: Record<LostFoundValueTier, string> = {
+export const VALUE_TIER_LABELS: Record<LostFoundValueTier, string> = txMap({
   low: 'Low value',
   medium: 'Medium value',
   high: 'High value',
-}
+})
 
 export const VALUE_TIER_VARIANT: Record<LostFoundValueTier, 'neutral' | 'success' | 'warning' | 'error' | 'info'> = {
   low: 'neutral',

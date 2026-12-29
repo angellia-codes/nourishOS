@@ -5,6 +5,7 @@ import { taskService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Task } from '@/types'
+import { txServer } from '@/lib/i18n'
 
 const MAX_ROWS = 5
 
@@ -44,7 +45,7 @@ export function RecentlyCompletedTasksWidget() {
         {recent.map((task) => (
           <WidgetRow key={task.id} to={`/communications/tasks/${task.id}`}>
             <div className="min-w-0">
-              <p className="truncate text-sm text-foreground">{task.title}</p>
+              <p className="truncate text-sm text-foreground">{txServer(task.title)}</p>
               <p className="text-xs text-muted-foreground">
                 {task.completedAt ? formatRelativeTime(task.completedAt) : ''}
               </p>

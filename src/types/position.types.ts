@@ -1,3 +1,4 @@
+import { txMap } from '@/lib/i18n'
 import type { BaseDocument } from './firestore.types'
 import type { PositionId } from '@/constants/positions'
 
@@ -84,7 +85,7 @@ export const LEVEL_TO_SCORER_MODEL: Record<PositionLevel, ScorerModel> = {
   VIII: 'dualScorer',
 }
 
-export const POSITION_LEVEL_LABELS: Record<PositionLevel, string> = {
+export const POSITION_LEVEL_LABELS: Record<PositionLevel, string> = txMap({
   '0': 'Level 0 — Executive Board',
   I: 'Level I — Executive Committee / Division Head',
   II: 'Level II — Department Head / Senior Manager',
@@ -94,4 +95,4 @@ export const POSITION_LEVEL_LABELS: Record<PositionLevel, string> = {
   VI: 'Level VI — Supervisor II / Junior Supervisor',
   VII: 'Level VII — Rank & File I / Senior Staff',
   VIII: 'Level VIII — Rank & File II / Junior Staff',
-}
+})

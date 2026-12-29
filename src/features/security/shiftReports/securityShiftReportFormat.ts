@@ -1,4 +1,5 @@
 import { OUTLETS } from '@/constants'
+import { txMap } from '@/lib/i18n'
 import type { SecurityArea, SecurityShift, SecurityShiftReport, SecurityVendor } from '@/types'
 
 /**
@@ -10,26 +11,26 @@ const REPORT_OUTLET_IDS = ['nourish_ungasan', 'nourish_uluwatu', 'nourish_berawa
 
 export const REPORT_OUTLETS = OUTLETS.filter((outlet) => REPORT_OUTLET_IDS.includes(outlet.id))
 
-export const SHIFT_LABELS: Record<SecurityShift, string> = {
+export const SHIFT_LABELS: Record<SecurityShift, string> = txMap({
   morning: 'Morning',
   middle: 'Middle',
   afternoon: 'Afternoon',
   night: 'Night',
-}
+})
 
-export const AREA_LABELS: Record<SecurityArea, string> = {
+export const AREA_LABELS: Record<SecurityArea, string> = txMap({
   restaurant: 'Restaurant',
   parking: 'Parking',
   waterTank: 'Water Tank',
-}
+})
 
-export const VENDOR_LABELS: Record<SecurityVendor, string> = {
+export const VENDOR_LABELS: Record<SecurityVendor, string> = txMap({
   water: 'Water',
   gas: 'Gas',
   waste: 'Waste',
   pestControl: 'Pest Control',
   other: 'Other',
-}
+})
 
 /** Per area, vendor visit or check. */
 export const MAX_SECTION_PHOTOS = 3

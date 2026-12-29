@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { txMap, tx, txKey, dateLocale } from '@/lib/i18n'
 import type {
   Candidate,
   CandidateStage,
@@ -46,14 +47,14 @@ export const REQUISITION_STATUS_ICON: Record<RequisitionStatus, LucideIcon> = {
   cancelled: UserMinus,
 }
 
-export const REQUISITION_STATUS_LABELS: Record<RequisitionStatus, string> = {
+export const REQUISITION_STATUS_LABELS: Record<RequisitionStatus, string> = txMap({
   draft: 'Draft',
   pending_approval: 'Pending approval',
   approved: 'Approved',
   rejected: 'Rejected',
   completed: 'Filled',
   cancelled: 'Cancelled',
-}
+})
 
 export const CANDIDATE_STAGE_TONE: Record<CandidateStage, StatusTone> = {
   'ST-01': 'draft',
@@ -95,20 +96,20 @@ export const URGENCY_ICON: Record<RequisitionUrgency, LucideIcon> = {
   critical: XCircle,
 }
 
-export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
+export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = txMap({
   ft: 'Full-time',
   fl: 'Freelance',
   dw: 'Daily worker',
   ojt: 'OJT',
-}
+})
 
-export const REQUISITION_TYPE_LABELS: Record<string, string> = {
+export const REQUISITION_TYPE_LABELS: Record<string, string> = txMap({
   new_position: 'New position',
   replacement: 'Replacement',
   seasonal: 'Seasonal / event',
-}
+})
 
-export const CANDIDATE_SOURCE_LABELS: Record<string, string> = {
+export const CANDIDATE_SOURCE_LABELS: Record<string, string> = txMap({
   jobPortal: 'Job portal',
   referral: 'Referral',
   socialMedia: 'Social media',
@@ -118,14 +119,14 @@ export const CANDIDATE_SOURCE_LABELS: Record<string, string> = {
   otherAdvertisement: 'Other advertisement',
   employmentAgency: 'Employment agency',
   other: 'Other',
-}
+})
 
 /** "15 Jul 2026, 18:45" from a stored ISO datetime — same helper shape as incidentFormat.ts. */
 export function formatDateTime(isoDateTime: string | null | undefined): string {
   if (!isoDateTime) return '—'
   const date = new Date(isoDateTime)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -174,20 +175,20 @@ export function timeToFillDays(requisition: Requisition): number | null {
  */
 const DISC_FOCUS: Record<DiscDimension, { strengths: string[]; probes: string[] }> = {
   D: {
-    strengths: ['Decisiveness under pressure', 'Ownership of a result', 'Comfort leading a shift'],
-    probes: ['Patience with slower colleagues', 'Following an existing procedure', 'Handling being overruled'],
+    strengths: [txKey('Decisiveness under pressure'), txKey('Ownership of a result'), txKey('Comfort leading a shift')],
+    probes: [txKey('Patience with slower colleagues'), txKey('Following an existing procedure'), txKey('Handling being overruled')],
   },
   I: {
-    strengths: ['Guest interaction', 'Communication', 'Lifting team morale'],
-    probes: ['Attention to detail', 'Consistency across a long shift', 'Follow-through on admin'],
+    strengths: [txKey('Guest interaction'), txKey('Communication'), txKey('Lifting team morale')],
+    probes: [txKey('Attention to detail'), txKey('Consistency across a long shift'), txKey('Follow-through on admin')],
   },
   S: {
-    strengths: ['Reliability', 'Team collaboration', 'Steadiness in a busy service'],
-    probes: ['Adapting to sudden change', 'Raising a problem early', 'Taking the lead when needed'],
+    strengths: [txKey('Reliability'), txKey('Team collaboration'), txKey('Steadiness in a busy service')],
+    probes: [txKey('Adapting to sudden change'), txKey('Raising a problem early'), txKey('Taking the lead when needed')],
   },
   C: {
-    strengths: ['Accuracy and standards', 'Process discipline', 'Quality checks'],
-    probes: ['Working at pace', 'Deciding without complete information', 'Flexibility when the rule does not fit'],
+    strengths: [txKey('Accuracy and standards'), txKey('Process discipline'), txKey('Quality checks')],
+    probes: [txKey('Working at pace'), txKey('Deciding without complete information'), txKey('Flexibility when the rule does not fit')],
   },
 }
 
@@ -200,7 +201,7 @@ export function discInterviewFocus(
   // Two from the primary style, one from the secondary — enough to shape an
   // interview without handing the interviewer a script.
   return {
-    strengths: [...first.strengths.slice(0, 2), second.strengths[0]],
-    probes: [...first.probes.slice(0, 2), second.probes[0]],
+    strengths: [...first.strengths.slice(0, 2), second.strengths[0]].map((text) => tx(text)),
+    probes: [...first.probes.slice(0, 2), second.probes[0]].map((text) => tx(text)),
   }
 }

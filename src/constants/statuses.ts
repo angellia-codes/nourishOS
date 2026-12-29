@@ -1,3 +1,5 @@
+import { txMap } from '@/lib/i18n'
+
 /**
  * Source: APPROVAL_ENGINE.md §5.
  * Note: the plain-English "global workflow standard" (Draft → Submitted →
@@ -31,6 +33,17 @@ export const APPROVAL_ACTION = {
 } as const
 
 export type ApprovalAction = (typeof APPROVAL_ACTION)[keyof typeof APPROVAL_ACTION]
+
+/** What an approver did, for the approval history on each record. */
+export const APPROVAL_ACTION_LABELS: Record<string, string> = txMap({
+  approve: 'approved',
+  approve_override: 'approved (override)',
+  reject: 'rejected',
+  returnForRevision: 'returned for revision',
+  reassign: 'reassigned',
+  escalate: 'escalated',
+  comment: 'commented',
+})
 
 /** Source: TASK_ENGINE.md §6, §8. Lifecycle includes optional Accepted/Verified stages. */
 export const TASK_STATUS = {
@@ -143,3 +156,42 @@ export const API_ERROR_CODE = {
 } as const
 
 export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE]
+
+/**
+ * Short labels for stored codes that are shown on their own: a priority badge, a
+ * vacancy stage, a form's fixed choices. Statuses with their own map (tasks,
+ * approvals, templates) keep it. An unknown code is shown as it is stored.
+ */
+const CODE_LABELS: Record<string, string> = txMap({
+  critical: 'Critical',
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  normal: 'Normal',
+  informational: 'Informational',
+  open: 'Open',
+  sourcing: 'Sourcing',
+  interviewing: 'Interviewing',
+  offering: 'Offering',
+  filled: 'Filled',
+  closed: 'Closed',
+  draft: 'Draft',
+  active: 'Active',
+  approved: 'Approved',
+  stale: 'Stale',
+  ai: 'AI',
+  manual: 'Manual',
+  male: 'Male',
+  female: 'Female',
+  excellent: 'Excellent',
+  good: 'Good',
+  basic: 'Basic',
+  office: 'Office',
+  field: 'In the field',
+  department: 'department',
+  outlet: 'outlet',
+  employee: 'employee',
+})
+
+export const codeLabel = (code: string) => CODE_LABELS[code] ?? code

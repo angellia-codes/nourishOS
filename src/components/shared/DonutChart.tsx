@@ -1,3 +1,5 @@
+import { tx, useLang } from '@/lib/i18n'
+
 export interface DonutSlice {
   key: string
   label: string
@@ -28,11 +30,12 @@ interface DonutChartProps {
 const SLOTS = 8
 
 export function DonutChart({ slices, centerLabel, total, size = 180 }: DonutChartProps) {
+  useLang()
   const shown = slices.filter((slice) => slice.value > 0)
   const sum = shown.reduce((acc, slice) => acc + slice.value, 0)
 
   if (sum === 0) {
-    return <p className="text-sm text-muted-foreground">No data to chart.</p>
+    return <p className="text-sm text-muted-foreground">{tx('No data to chart.')}</p>
   }
 
   const stroke = size * 0.18
@@ -50,7 +53,7 @@ export function DonutChart({ slices, centerLabel, total, size = 180 }: DonutChar
         height={size}
         viewBox={`0 0 ${size} ${size}`}
         role="img"
-        aria-label={`${centerLabel ?? 'Total'}: ${total ?? sum}`}
+        aria-label={`${centerLabel ?? tx('Total')}: ${total ?? sum}`}
         className="shrink-0"
       >
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>

@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select,
 import { EmptyState } from '@/components/shared'
 import { useAuth, useToast } from '@/hooks'
 import { OUTLETS, ROLE_LABELS, checklistItemsFor } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatStampTime, stampImage } from '@/utils'
 import * as shiftReportService from '../shiftReportService'
 import { BLANK_ITEM_DRAFT, ChecklistItemField, type ChecklistItemDraft } from '../components/ChecklistItemField'
@@ -47,6 +48,7 @@ function IssueField({
   value: ShiftReportIssue
   onChange: (next: ShiftReportIssue) => void
 }) {
+  useLang()
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
@@ -61,8 +63,8 @@ function IssueField({
       </div>
       {value.present && (
         <Textarea
-          aria-label={`${label} details`}
-          placeholder="Details…"
+          aria-label={tx('{label} details', { label })}
+          placeholder={tx('Details…')}
           value={value.details}
           onChange={(e) => onChange({ present: true, details: e.target.value })}
         />
@@ -88,6 +90,7 @@ function StaffingBlock({
   /** The position counted inside this department: Cashier on Floor, Steward on Kitchen. */
   children?: ReactNode
 }) {
+  useLang()
   const numberField = (key: 'regularStaff' | 'dailyWorker' | 'midShift', label: string) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`${idPrefix}-${key}`}>{label}</Label>
@@ -109,9 +112,9 @@ function StaffingBlock({
           <Label htmlFor={`${idPrefix}-pic`}>PIC / IC</Label>
           <Input id={`${idPrefix}-pic`} value={value.pic} onChange={(e) => onChange({ ...value, pic: e.target.value })} />
         </div>
-        {numberField('regularStaff', 'Regular staff')}
-        {numberField('dailyWorker', 'Daily worker')}
-        {showMidShift && numberField('midShift', 'Mid shift')}
+        {numberField('regularStaff', tx('Regular staff'))}
+        {numberField('dailyWorker', tx('Daily worker'))}
+        {showMidShift && numberField('midShift', tx('Mid shift'))}
         {children}
       </div>
     </div>
@@ -125,6 +128,7 @@ function StaffingBlock({
  * standalone Opening/Closing Checklist pages are gone.
  */
 export function ShiftReportFormPage() {
+  useLang()
   const { type } = useParams<{ type: ShiftReportType }>()
   const navigate = useNavigate()
   const { profile } = useAuth()
@@ -206,7 +210,7 @@ export function ShiftReportFormPage() {
   }, [isClosing, outletId, date])
 
   if (type !== 'opening' && type !== 'closing') {
-    return <EmptyState title="Unknown report type" description="Open a shift report from the Shift Reports page." />
+    return <EmptyState title={tx('Unknown report type')} description={tx('Open a shift report from the Shift Reports page.')} />
   }
 
   const canSubmit = outletId !== '' && shift.trim() !== '' && !submitting && stampingItemId === null
@@ -238,7 +242,7 @@ export function ShiftReportFormPage() {
         photos: [...draft.photos, { id: newId('photo'), file, previewUrl }],
       }))
     } catch {
-      toast.error('That photo could not be used. Please take it again.')
+      toast.error(tx('That photo could not be used. Please take it again.'))
     } finally {
       setStampingItemId(null)
     }
@@ -285,7 +289,7 @@ export function ShiftReportFormPage() {
     try {
       checklistDetails = await uploadChecklistDetails(`${outletId}__${date}__${type}`)
     } catch {
-      toast.error('A photo failed to upload, so the report was not submitted. Check the connection and submit again.')
+      toast.error(tx('A photo failed to upload, so the report was not submitted. Check the connection and submit again.'))
       setSubmitting(false)
       return
     }
@@ -326,10 +330,10 @@ export function ShiftReportFormPage() {
         followUpRequired,
         picAcknowledgement,
       })
-      toast.success('Shift report submitted.')
+      toast.success(tx('Shift report submitted.'))
       navigate(`/operations/shift-reports/${reportId}`)
     } catch {
-      toast.error('Failed to submit. A report for this outlet and shift type may already exist today.')
+      toast.error(tx('Failed to submit. A report for this outlet and shift type may already exist today.'))
     } finally {
       setSubmitting(false)
     }
@@ -338,11 +342,11 @@ export function ShiftReportFormPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/shift-reports')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/shift-reports')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">New {REPORT_TYPE_LABELS[type]} Report</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('New {type} Report', { type: REPORT_TYPE_LABELS[type] })}</h1>
           <p className="text-sm text-muted-foreground">
             {profile?.displayName} &middot; {formatReportDate(date)}
           </p>
@@ -353,12 +357,12 @@ export function ShiftReportFormPage() {
       {isClosing && openingReport && (
         <Card className="border-warning/40">
           <CardHeader>
-            <CardTitle>Carried over from this morning</CardTitle>
+            <CardTitle>{tx('Carried over from this morning')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             {openingReport.unavailableItems.length > 0 && (
               <div>
-                <p className="font-medium text-foreground">Unavailable products</p>
+                <p className="font-medium text-foreground">{tx('Unavailable products')}</p>
                 <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
                   {openingReport.unavailableItems.map((item, i) => (
                     <li key={i}>
@@ -371,7 +375,7 @@ export function ShiftReportFormPage() {
             )}
             {flaggedIssues(openingReport).length > 0 && (
               <div>
-                <p className="font-medium text-foreground">Issues flagged</p>
+                <p className="font-medium text-foreground">{tx('Issues flagged')}</p>
                 <ul className="mt-1 flex flex-col gap-0.5 text-muted-foreground">
                   {flaggedIssues(openingReport).map((issue) => (
                     <li key={issue.label} className="flex items-start gap-1.5">
@@ -387,7 +391,7 @@ export function ShiftReportFormPage() {
             )}
             {openingReport.priorities.length > 0 && (
               <div>
-                <p className="font-medium text-foreground">Priorities set for this shift</p>
+                <p className="font-medium text-foreground">{tx('Priorities set for this shift')}</p>
                 <ol className="mt-1 flex list-inside list-decimal flex-col gap-0.5 text-muted-foreground">
                   {openingReport.priorities.map((priority, i) => (
                     <li key={i}>{priority}</li>
@@ -398,32 +402,32 @@ export function ShiftReportFormPage() {
             {openingReport.unavailableItems.length === 0 &&
               flaggedIssues(openingReport).length === 0 &&
               openingReport.priorities.length === 0 && (
-                <p className="text-muted-foreground">The opening report flagged nothing.</p>
+                <p className="text-muted-foreground">{tx('The opening report flagged nothing.')}</p>
               )}
           </CardContent>
         </Card>
       )}
       {isClosing && openingReport === null && (
         <p className="text-sm text-muted-foreground">
-          No opening report was filed for {outletId ? outletName(outletId) : 'this outlet'} today.
+          {tx('No opening report was filed for {value} today.', { value: outletId ? outletName(outletId) : tx('this outlet') })}
         </p>
       )}
 
       {/* §1 Report Information */}
       <Card>
         <CardHeader>
-          <CardTitle>Report Information</CardTitle>
+          <CardTitle>{tx('Report Information')}</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srOutlet">Outlet *</Label>
+            <Label htmlFor="srOutlet">{tx('Outlet *')}</Label>
             <Select
               id="srOutlet"
               value={outletId}
               disabled={hasPhotos || stampingItemId !== null}
               onChange={(e) => setOutletId(e.target.value)}
             >
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -432,13 +436,13 @@ export function ShiftReportFormPage() {
             </Select>
             {hasPhotos && (
               <p className="text-xs text-muted-foreground">
-                The checklist photos are stamped with this outlet. Remove them to change it.
+                {tx('The checklist photos are stamped with this outlet. Remove them to change it.')}
               </p>
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srShift">Shift *</Label>
-            <Input id="srShift" placeholder="Morning / Mid / Night" value={shift} onChange={(e) => setShift(e.target.value)} />
+            <Label htmlFor="srShift">{tx('Shift *')}</Label>
+            <Input id="srShift" placeholder={tx('Morning / Mid / Night')} value={shift} onChange={(e) => setShift(e.target.value)} />
           </div>
         </CardContent>
       </Card>
@@ -446,19 +450,19 @@ export function ShiftReportFormPage() {
       {/* §2 Sales & Promotion */}
       <Card>
         <CardHeader>
-          <CardTitle>Sales &amp; Promotion</CardTitle>
+          <CardTitle>{tx('Sales & Promotion')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srFoodPromo">Food promo</Label>
+            <Label htmlFor="srFoodPromo">{tx('Food promo')}</Label>
             <Textarea id="srFoodPromo" value={foodPromo} onChange={(e) => setFoodPromo(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srBeveragePromo">Beverage promo</Label>
+            <Label htmlFor="srBeveragePromo">{tx('Beverage promo')}</Label>
             <Textarea id="srBeveragePromo" value={beveragePromo} onChange={(e) => setBeveragePromo(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srSpecialMenu">Special menu</Label>
+            <Label htmlFor="srSpecialMenu">{tx('Special menu')}</Label>
             <Textarea id="srSpecialMenu" value={specialMenu} onChange={(e) => setSpecialMenu(e.target.value)} />
           </div>
         </CardContent>
@@ -467,16 +471,16 @@ export function ShiftReportFormPage() {
       {/* §3 Product Availability — the template's three N/A tables collapse into one categorised list. */}
       <Card>
         <CardHeader>
-          <CardTitle>Product Availability</CardTitle>
+          <CardTitle>{tx('Product Availability')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-3">
-            <p className="text-sm font-medium text-foreground">Not available</p>
+            <p className="text-sm font-medium text-foreground">{tx('Not available')}</p>
             {unavailableRows.map((row) => (
               <div key={row.id} className="flex flex-col gap-2 rounded-md border border-border p-3">
                 <div className="flex items-start gap-2">
                   <Select
-                    aria-label="Category"
+                    aria-label={tx('Category')}
                     value={row.category}
                     onChange={(e) =>
                       setUnavailableRows((rows) =>
@@ -494,31 +498,31 @@ export function ShiftReportFormPage() {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Remove product"
+                    aria-label={tx('Remove product')}
                     onClick={() => setUnavailableRows((rows) => rows.filter((r) => r.id !== row.id))}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
                 <Input
-                  aria-label="Product"
-                  placeholder="Product"
+                  aria-label={tx('Product')}
+                  placeholder={tx('Product')}
                   value={row.product}
                   onChange={(e) =>
                     setUnavailableRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, product: e.target.value } : r)))
                   }
                 />
                 <Input
-                  aria-label="Reason / status"
-                  placeholder="Reason / status"
+                  aria-label={tx('Reason / status')}
+                  placeholder={tx('Reason / status')}
                   value={row.reason}
                   onChange={(e) =>
                     setUnavailableRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, reason: e.target.value } : r)))
                   }
                 />
                 <Input
-                  aria-label="Action required"
-                  placeholder={isClosing ? 'Action required for next shift' : 'Action required'}
+                  aria-label={tx('Action required')}
+                  placeholder={isClosing ? tx('Action required for next shift') : tx('Action required')}
                   value={row.actionRequired}
                   onChange={(e) =>
                     setUnavailableRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, actionRequired: e.target.value } : r)))
@@ -539,18 +543,18 @@ export function ShiftReportFormPage() {
               }
             >
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Add product
+              {tx('Add product')}
             </Button>
           </div>
 
           <div className="flex flex-col gap-3">
-            <p className="text-sm font-medium text-foreground">Limited availability</p>
+            <p className="text-sm font-medium text-foreground">{tx('Limited availability')}</p>
             {limitedRows.map((row) => (
               <div key={row.id} className="flex flex-col gap-2 rounded-md border border-border p-3">
                 <div className="flex items-start gap-2">
                   <Input
-                    aria-label="Product"
-                    placeholder="Product"
+                    aria-label={tx('Product')}
+                    placeholder={tx('Product')}
                     value={row.product}
                     onChange={(e) =>
                       setLimitedRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, product: e.target.value } : r)))
@@ -560,17 +564,17 @@ export function ShiftReportFormPage() {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Remove product"
+                    aria-label={tx('Remove product')}
                     onClick={() => setLimitedRows((rows) => rows.filter((r) => r.id !== row.id))}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
                 <Input
-                  aria-label="Remaining quantity"
+                  aria-label={tx('Remaining quantity')}
                   type="number"
                   min={0}
-                  placeholder="Remaining qty"
+                  placeholder={tx('Remaining qty')}
                   value={row.remainingQty === 0 ? '' : String(row.remainingQty)}
                   onChange={(e) =>
                     setLimitedRows((rows) =>
@@ -579,8 +583,8 @@ export function ShiftReportFormPage() {
                   }
                 />
                 <Input
-                  aria-label="Action required"
-                  placeholder={isClosing ? 'Action required for next shift' : 'Action required'}
+                  aria-label={tx('Action required')}
+                  placeholder={isClosing ? tx('Action required for next shift') : tx('Action required')}
                   value={row.actionRequired}
                   onChange={(e) =>
                     setLimitedRows((rows) => rows.map((r) => (r.id === row.id ? { ...r, actionRequired: e.target.value } : r)))
@@ -596,7 +600,7 @@ export function ShiftReportFormPage() {
               onClick={() => setLimitedRows((rows) => [...rows, { id: newId('lim'), product: '', remainingQty: 0, actionRequired: '' }])}
             >
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Add product
+              {tx('Add product')}
             </Button>
           </div>
         </CardContent>
@@ -605,19 +609,19 @@ export function ShiftReportFormPage() {
       {/* §4 Customer Feedback / Experience */}
       <Card>
         <CardHeader>
-          <CardTitle>{isClosing ? 'Customer Experience' : 'Customer Feedback'}</CardTitle>
+          <CardTitle>{isClosing ? tx('Customer Experience') : tx('Customer Feedback')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <IssueField id="srComplaints" label="Complaints" value={issueOf('complaints')} onChange={setIssue('complaints')} />
+          <IssueField id="srComplaints" label={tx('Complaints')} value={issueOf('complaints')} onChange={setIssue('complaints')} />
           <IssueField
             id="srCustomerFeedback"
-            label="Customer feedback"
+            label={tx('Customer feedback')}
             value={issueOf('customerFeedback')}
             onChange={setIssue('customerFeedback')}
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="srRating">Online review rating</Label>
+              <Label htmlFor="srRating">{tx('Online review rating')}</Label>
               <Input
                 id="srRating"
                 type="number"
@@ -629,12 +633,12 @@ export function ShiftReportFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="srReviewCount">No. of reviews</Label>
+              <Label htmlFor="srReviewCount">{tx('No. of reviews')}</Label>
               <Input id="srReviewCount" type="number" min={0} value={reviewCount} onChange={(e) => setReviewCount(e.target.value)} />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srReviewFeedback">Key feedback / mention</Label>
+            <Label htmlFor="srReviewFeedback">{tx('Key feedback / mention')}</Label>
             <Textarea id="srReviewFeedback" value={reviewKeyFeedback} onChange={(e) => setReviewKeyFeedback(e.target.value)} />
           </div>
         </CardContent>
@@ -643,17 +647,17 @@ export function ShiftReportFormPage() {
       {/* §5 Staffing & Attendance */}
       <Card>
         <CardHeader>
-          <CardTitle>Staffing &amp; Attendance</CardTitle>
+          <CardTitle>{tx('Staffing & Attendance')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {isClosing && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="srManagerIc">Manager IC</Label>
+                <Label htmlFor="srManagerIc">{tx('Manager IC')}</Label>
                 <Input id="srManagerIc" value={managerIc} onChange={(e) => setManagerIc(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="srSupervisorIc">Supervisor IC</Label>
+                <Label htmlFor="srSupervisorIc">{tx('Supervisor IC')}</Label>
                 <Input id="srSupervisorIc" value={supervisorIc} onChange={(e) => setSupervisorIc(e.target.value)} />
               </div>
             </div>
@@ -662,7 +666,7 @@ export function ShiftReportFormPage() {
           {(['floor', 'bar', 'kitchen'] as const).map((dept) => (
             <StaffingBlock
               key={dept}
-              title={dept === 'floor' ? 'Floor' : dept === 'bar' ? 'Bar' : 'Kitchen'}
+              title={dept === 'floor' ? tx('Floor') : dept === 'bar' ? tx('Bar') : tx('Kitchen')}
               idPrefix={`sr-${dept}`}
               value={staffing[dept]}
               showMidShift={isClosing}
@@ -670,13 +674,13 @@ export function ShiftReportFormPage() {
             >
               {dept === 'floor' && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="srCashier">Cashier</Label>
+                  <Label htmlFor="srCashier">{tx('Cashier')}</Label>
                   <Input id="srCashier" value={cashier} onChange={(e) => setCashier(e.target.value)} />
                 </div>
               )}
               {dept === 'kitchen' && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="srSteward">Steward</Label>
+                  <Label htmlFor="srSteward">{tx('Steward')}</Label>
                   <Input id="srSteward" type="number" min={0} value={steward} onChange={(e) => setSteward(e.target.value)} />
                 </div>
               )}
@@ -684,32 +688,32 @@ export function ShiftReportFormPage() {
           ))}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srOtherPositions">Other positions</Label>
+            <Label htmlFor="srOtherPositions">{tx('Other positions')}</Label>
             <Input id="srOtherPositions" value={otherPositions} onChange={(e) => setOtherPositions(e.target.value)} />
           </div>
 
-          <IssueField id="srAbsent" label="Absent" value={issueOf('absent')} onChange={setIssue('absent')} />
-          <IssueField id="srSickLeave" label="Sick leave" value={issueOf('sickLeave')} onChange={setIssue('sickLeave')} />
-          <IssueField id="srPermission" label="Permission" value={issueOf('permission')} onChange={setIssue('permission')} />
+          <IssueField id="srAbsent" label={tx('Absent')} value={issueOf('absent')} onChange={setIssue('absent')} />
+          <IssueField id="srSickLeave" label={tx('Sick leave')} value={issueOf('sickLeave')} onChange={setIssue('sickLeave')} />
+          <IssueField id="srPermission" label={tx('Permission')} value={issueOf('permission')} onChange={setIssue('permission')} />
         </CardContent>
       </Card>
 
       {/* §6 Operational & Maintenance Issues */}
       <Card>
         <CardHeader>
-          <CardTitle>Operational Issues</CardTitle>
+          <CardTitle>{tx('Operational Issues')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <IssueField id="srMaintenance" label="Maintenance" value={issueOf('maintenance')} onChange={setIssue('maintenance')} />
-          <IssueField id="srEquipment" label="Equipment / facility" value={issueOf('equipment')} onChange={setIssue('equipment')} />
+          <IssueField id="srMaintenance" label={tx('Maintenance')} value={issueOf('maintenance')} onChange={setIssue('maintenance')} />
+          <IssueField id="srEquipment" label={tx('Equipment / facility')} value={issueOf('equipment')} onChange={setIssue('equipment')} />
           {isClosing && (
             <>
-              <IssueField id="srHygiene" label="Cleaning / hygiene" value={issueOf('hygiene')} onChange={setIssue('hygiene')} />
-              <IssueField id="srStock" label="Stock / inventory" value={issueOf('stock')} onChange={setIssue('stock')} />
+              <IssueField id="srHygiene" label={tx('Cleaning / hygiene')} value={issueOf('hygiene')} onChange={setIssue('hygiene')} />
+              <IssueField id="srStock" label={tx('Stock / inventory')} value={issueOf('stock')} onChange={setIssue('stock')} />
             </>
           )}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="srOtherNotes">Other important information</Label>
+            <Label htmlFor="srOtherNotes">{tx('Other important information')}</Label>
             <Textarea id="srOtherNotes" value={otherNotes} onChange={(e) => setOtherNotes(e.target.value)} />
           </div>
         </CardContent>
@@ -718,10 +722,10 @@ export function ShiftReportFormPage() {
       {/* §7 Checklist — absorbed from the retired standalone Opening/Closing Checklists pages. */}
       <Card>
         <CardHeader>
-          <CardTitle>{isClosing ? 'Closing' : 'Opening'} Checklist</CardTitle>
+          <CardTitle>{tx('{value} Checklist', { value: isClosing ? tx('Closing') : tx('Opening') })}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {!outletId && <p className="text-sm text-muted-foreground">Select an outlet above before taking photos.</p>}
+          {!outletId && <p className="text-sm text-muted-foreground">{tx('Select an outlet above before taking photos.')}</p>}
           {checklistItems.map((item) => (
             <ChecklistItemField
               key={item.id}
@@ -743,13 +747,13 @@ export function ShiftReportFormPage() {
       {/* §7/§8 Handover */}
       <Card>
         <CardHeader>
-          <CardTitle>Handover to Next Shift</CardTitle>
+          <CardTitle>{tx('Handover to Next Shift')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {priorities.map((priority, index) => (
             <div key={index} className="flex flex-col gap-1.5">
               <Label htmlFor={`srPriority${index}`}>
-                {isClosing ? 'Critical item' : 'Priority'} {index + 1}
+                {isClosing ? tx('Critical item') : tx('Priority')} {index + 1}
               </Label>
               <Input
                 id={`srPriority${index}`}
@@ -761,11 +765,11 @@ export function ShiftReportFormPage() {
           {isClosing && (
             <>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="srFollowUp">Follow-up required</Label>
+                <Label htmlFor="srFollowUp">{tx('Follow-up required')}</Label>
                 <Textarea id="srFollowUp" value={followUpRequired} onChange={(e) => setFollowUpRequired(e.target.value)} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="srAck">PIC acknowledgement</Label>
+                <Label htmlFor="srAck">{tx('PIC acknowledgement')}</Label>
                 <Input id="srAck" value={picAcknowledgement} onChange={(e) => setPicAcknowledgement(e.target.value)} />
               </div>
             </>
@@ -775,10 +779,10 @@ export function ShiftReportFormPage() {
 
       <div className="flex justify-end gap-2 pb-8">
         <Button type="button" variant="secondary" onClick={() => navigate('/operations/shift-reports')}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button type="button" disabled={!canSubmit} onClick={handleSubmit}>
-          {submitting ? <Spinner className="h-4 w-4" /> : `Submit ${REPORT_TYPE_LABELS[type]} Report`}
+          {submitting ? <Spinner className="h-4 w-4" /> : tx('Submit {type} Report', { type: REPORT_TYPE_LABELS[type] })}
         </Button>
       </div>
     </div>

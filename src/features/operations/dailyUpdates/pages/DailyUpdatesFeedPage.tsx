@@ -5,12 +5,14 @@ import { Badge, Button, Card, CardContent } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as dailyUpdateService from '../dailyUpdateService'
 import { CHALLENGE_CATEGORY_LABELS, CHALLENGE_SEVERITY_VARIANT, formatReportDate } from '../dailyUpdateFormat'
 import type { DailyReport } from '@/types'
 
 /** daily-updates.md §9 "Section 2 — Daily Outlet Updates Feed." */
 export function DailyUpdatesFeedPage() {
+  useLang()
   const navigate = useNavigate()
   const [reports, setReports] = useState<DailyReport[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -26,20 +28,20 @@ export function DailyUpdatesFeedPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Daily Updates</h1>
-          <p className="text-sm text-muted-foreground">Head-of-Department reports across all outlets.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Daily Updates')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Head-of-Department reports across all outlets.')}</p>
         </div>
         <PermissionGuard permission={PERMISSIONS.DAILY_UPDATES_SUBMIT}>
           <Button onClick={() => navigate('/operations/daily-updates/new')}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            New Daily Update
+            {tx('New Daily Update')}
           </Button>
         </PermissionGuard>
       </div>
 
       <p className="text-sm text-muted-foreground">
         <LoadedCount ready={reports !== null} failure={failure}>
-          {submittedTodayCount} report(s) submitted today
+          {tx('{submittedTodayCount} report(s) submitted today', { submittedTodayCount })}
         </LoadedCount>
       </p>
 
@@ -49,12 +51,12 @@ export function DailyUpdatesFeedPage() {
         <ListSkeleton />
       ) : reports.length === 0 ? (
         <EmptyState
-          title="No daily updates yet"
-          description="Reports submitted by HODs will appear here."
+          title={tx('No daily updates yet')}
+          description={tx('Reports submitted by HODs will appear here.')}
           action={
             <PermissionGuard permission={PERMISSIONS.DAILY_UPDATES_SUBMIT}>
               <Button variant="secondary" onClick={() => navigate('/operations/daily-updates/new')}>
-                Submit a daily update
+                {tx('Submit a daily update')}
               </Button>
             </PermissionGuard>
           }
@@ -73,7 +75,7 @@ export function DailyUpdatesFeedPage() {
                   </div>
                   <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <Users className="h-4 w-4" aria-hidden="true" />
-                    {report.staffPresent}/{report.staffScheduled} present
+                    {tx('{staffPresent}/{staffScheduled} present', { staffPresent: report.staffPresent, staffScheduled: report.staffScheduled })}
                   </div>
                 </div>
 
@@ -81,7 +83,7 @@ export function DailyUpdatesFeedPage() {
                   {report.achievements.length > 0 && (
                     <Badge variant="success">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {report.achievements.length} achievement{report.achievements.length > 1 ? 's' : ''}
+                      {tx('{achievementsCount} achievement{s}', { achievementsCount: report.achievements.length, s: report.achievements.length > 1 ? 's' : '' })}
                     </Badge>
                   )}
                   {report.challenges.map((challenge, i) => (
@@ -92,11 +94,11 @@ export function DailyUpdatesFeedPage() {
                   ))}
                   {report.newTaskIds.length > 0 && (
                     <Badge variant="info">
-                      {report.newTaskIds.length} new task{report.newTaskIds.length > 1 ? 's' : ''}
+                      {tx('{newTaskIdsCount} new task{s}', { newTaskIdsCount: report.newTaskIds.length, s: report.newTaskIds.length > 1 ? 's' : '' })}
                     </Badge>
                   )}
                   {report.achievements.length === 0 && report.challenges.length === 0 && report.newTaskIds.length === 0 && (
-                    <span className="text-xs text-muted-foreground">Routine day — nothing flagged.</span>
+                    <span className="text-xs text-muted-foreground">{tx('Routine day — nothing flagged.')}</span>
                   )}
                 </div>
               </CardContent>

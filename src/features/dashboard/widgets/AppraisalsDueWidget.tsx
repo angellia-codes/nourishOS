@@ -4,6 +4,7 @@ import { StatusPill, type StatusTone } from '@/components/ui'
 import { useAuth, useLoadState } from '@/hooks'
 import { ROLES } from '@/constants'
 import * as appraisalService from '@/features/hr/services/appraisalService'
+import { tx, useLang } from '@/lib/i18n'
 import type { Appraisal } from '@/types'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 
@@ -19,10 +20,10 @@ function daysUntil(dueDate: string, today: string): number {
 }
 
 function dueTone(days: number): { tone: StatusTone; label: string } {
-  if (days < 0) return { tone: 'error', label: `Overdue ${-days}d` }
-  if (days <= 7) return { tone: 'error', label: `${days}d left` }
-  if (days <= 14) return { tone: 'warning', label: `${days}d left` }
-  return { tone: 'info', label: `${days}d left` }
+  if (days < 0) return { tone: 'error', label: tx('Overdue {value}d', { value: -days }) }
+  if (days <= 7) return { tone: 'error', label: tx('{days}d left', { days }) }
+  if (days <= 14) return { tone: 'warning', label: tx('{days}d left', { days }) }
+  return { tone: 'info', label: tx('{days}d left', { days }) }
 }
 
 /**
@@ -34,6 +35,7 @@ function dueTone(days: number): { tone: StatusTone; label: string } {
  * not in the read rule, so filtering it here is safe).
  */
 export function AppraisalsDueWidget() {
+  useLang()
   const { user, profile } = useAuth()
   const [appraisals, setAppraisals] = useState<Appraisal[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState(profile?.roleId)
@@ -83,7 +85,7 @@ export function AppraisalsDueWidget() {
                 <p className="truncate text-xs text-muted-foreground">{a.periodLabel}</p>
               </div>
               <div className="flex items-center gap-2">
-                {a.scorerMissing && seesAll && <StatusPill tone="warning" label="No scorer" icon={ClipboardCheck} />}
+                {a.scorerMissing && seesAll && <StatusPill tone="warning" label={tx('No scorer')} icon={ClipboardCheck} />}
                 <StatusPill tone={tone} label={label} icon={ClipboardCheck} />
               </div>
             </WidgetRow>

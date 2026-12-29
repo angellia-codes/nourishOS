@@ -4,6 +4,7 @@ import { fileService } from '@/services/shared'
 import { formatStampTime, readPhotoTakenAt, stampImage } from '@/utils'
 import { useAuth } from './useAuth'
 import { useToast } from './useToast'
+import { tx } from '@/lib/i18n'
 
 export type PhotoSource = 'camera' | 'file'
 
@@ -64,8 +65,8 @@ export function useStampedPhotos(module: string) {
     } catch {
       toast.error(
         source === 'camera'
-          ? 'That photo could not be used. Please take it again.'
-          : `${photo.name} could not be used. Choose a JPG or PNG photo.`,
+          ? tx('That photo could not be used. Please take it again.')
+          : tx('{name} could not be used. Choose a JPG or PNG photo.', { name: photo.name }),
       )
     } finally {
       setStampingSlot(null)

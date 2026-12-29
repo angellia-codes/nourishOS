@@ -1,3 +1,4 @@
+import { APPROVAL_ACTION_LABELS } from '@/constants/statuses'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRightLeft, Check, Pencil, Wrench, X } from 'lucide-react'
@@ -5,6 +6,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Label, Select, Status
 import { DetailSkeleton, EmptyState, LoadError, PermissionGuard, RecordPhotoEditor, RecordPhotos } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, OUTLET_AREAS, PERMISSIONS } from '@/constants'
 import { toLoadFailure, useAuth, useFirestoreDoc, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { approvalService, userService } from '@/services/shared'
 import { formatDate, formatDateTime } from '@/utils'
 import * as equipmentService from '../equipmentService'
@@ -37,6 +39,7 @@ function Field({ label, value }: { label: string; value: string }) {
  * decision itself.
  */
 export function EquipmentDetailPage() {
+  useLang()
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -102,9 +105,9 @@ export function EquipmentDetailPage() {
     setStatusBusy(true)
     try {
       await equipmentService.updateEquipmentStatus(equipmentId, status)
-      toast.success(`Status set to ${formatStatusLabel(status)}.`)
+      toast.success(tx('Status set to {status}.', { status: formatStatusLabel(status) }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not change status.')
+      toast.error(error instanceof Error ? error.message : tx('Could not change status.'))
     } finally {
       setStatusBusy(false)
     }
@@ -115,11 +118,11 @@ export function EquipmentDetailPage() {
     setTransferring(true)
     try {
       await equipmentService.transferEquipmentOutlet({ equipmentId, outletId: transferOutletId, area: transferArea })
-      toast.success('Transferred. The asset code stays the same.')
+      toast.success(tx('Transferred. The asset code stays the same.'))
       setTransferOutletId('')
       setTransferArea('')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not transfer this asset.')
+      toast.error(error instanceof Error ? error.message : tx('Could not transfer this asset.'))
     } finally {
       setTransferring(false)
     }
@@ -130,10 +133,10 @@ export function EquipmentDetailPage() {
     setRequestingDecommission(true)
     try {
       await equipmentService.requestEquipmentDecommission(equipmentId, decommissionReason.trim())
-      toast.success('Sent to the outlet manager for approval.')
+      toast.success(tx('Sent to the outlet manager for approval.'))
       setDecommissionReason('')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not submit the decommission request.')
+      toast.error(error instanceof Error ? error.message : tx('Could not submit the decommission request.'))
     } finally {
       setRequestingDecommission(false)
     }
@@ -151,12 +154,12 @@ export function EquipmentDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.approveStep({ approvalRequestId, comments: decisionComment.trim() || undefined })
-      toast.success('Approved.')
+      toast.success(tx('Approved.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not approve.')
+      toast.error(error instanceof Error ? error.message : tx('Could not approve.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -167,12 +170,12 @@ export function EquipmentDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.rejectStep({ approvalRequestId, comments: decisionComment.trim() })
-      toast.success('Rejected.')
+      toast.success(tx('Rejected.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject.')
+      toast.error(error instanceof Error ? error.message : tx('Could not reject.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -182,7 +185,7 @@ export function EquipmentDetailPage() {
   if (loading) return <DetailSkeleton className="max-w-2xl" cards={3} />
 
   if (!equipment) {
-    return <EmptyState title="Equipment not found" description="This asset may have been removed." />
+    return <EmptyState title={tx('Equipment not found')} description={tx('This asset may have been removed.')} />
   }
 
   const outletName = OUTLETS.find((o) => o.id === equipment.outletId)?.name ?? equipment.outletId
@@ -193,7 +196,7 @@ export function EquipmentDetailPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/assets')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/assets')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div className="flex-1">
@@ -204,7 +207,7 @@ export function EquipmentDetailPage() {
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
             <Button variant="secondary" onClick={() => navigate(`/engineering/assets/${equipmentId}/edit`)}>
               <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Edit
+              {tx('Edit')}
             </Button>
           </PermissionGuard>
         )}
@@ -221,22 +224,22 @@ export function EquipmentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Details</CardTitle>
+          <CardTitle>{tx('Details')}</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <Field label="Category" value={formatCategorySpec(equipment)} />
-          <Field label="Outlet" value={outletName} />
-          <Field label="Area" value={equipment.area} />
-          <Field label="Location detail" value={equipment.locationDetail ?? '—'} />
-          <Field label="Department" value={DEPARTMENTS.find((d) => d.id === equipment.departmentId)?.name ?? '—'} />
-          <Field label="Manufacturer / Model" value={[equipment.manufacturer, equipment.model].filter(Boolean).join(' / ') || '—'} />
-          <Field label="Serial number" value={equipment.serialNumber ?? '—'} />
-          <Field label="Installed" value={equipment.installDate ? formatDate(equipment.installDate) : '—'} />
-          <Field label="Warranty expiry" value={equipment.warrantyExpiryDate ? formatDate(equipment.warrantyExpiryDate) : '—'} />
-          <Field label="Service vendor" value={equipment.serviceVendorName ?? '—'} />
+          <Field label={tx('Category')} value={formatCategorySpec(equipment)} />
+          <Field label={tx('Outlet')} value={outletName} />
+          <Field label={tx('Area')} value={equipment.area} />
+          <Field label={tx('Location detail')} value={equipment.locationDetail ?? '—'} />
+          <Field label={tx('Department')} value={DEPARTMENTS.find((d) => d.id === equipment.departmentId)?.name ?? '—'} />
+          <Field label={tx('Manufacturer / Model')} value={[equipment.manufacturer, equipment.model].filter(Boolean).join(' / ') || '—'} />
+          <Field label={tx('Serial number')} value={equipment.serialNumber ?? '—'} />
+          <Field label={tx('Installed')} value={equipment.installDate ? formatDate(equipment.installDate) : '—'} />
+          <Field label={tx('Warranty expiry')} value={equipment.warrantyExpiryDate ? formatDate(equipment.warrantyExpiryDate) : '—'} />
+          <Field label={tx('Service vendor')} value={equipment.serviceVendorName ?? '—'} />
           {equipment.notes && (
             <div className="col-span-2">
-              <Field label="Notes" value={equipment.notes} />
+              <Field label={tx('Notes')} value={equipment.notes} />
             </div>
           )}
         </CardContent>
@@ -244,7 +247,7 @@ export function EquipmentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Photos</CardTitle>
+          <CardTitle>{tx('Photos')}</CardTitle>
         </CardHeader>
         <CardContent>
           {isDecommissioned ? (
@@ -265,12 +268,12 @@ export function EquipmentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Maintenance history</CardTitle>
+          <CardTitle>{tx('Maintenance history')}</CardTitle>
         </CardHeader>
         <CardContent>
           <EmptyState
-            title="Not tracked yet"
-            description="Preventive Maintenance (Module B) will schedule and log service against this asset once it ships."
+            title={tx('Not tracked yet')}
+            description={tx('Preventive Maintenance (Module B) will schedule and log service against this asset once it ships.')}
           />
         </CardContent>
       </Card>
@@ -278,13 +281,13 @@ export function EquipmentDetailPage() {
       {isDecommissioned ? (
         <Card>
           <CardHeader>
-            <CardTitle>Decommissioned</CardTitle>
+            <CardTitle>{tx('Decommissioned')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
-            <Field label="Decommissioned" value={equipment.decommissionedAt ? formatDateTime(equipment.decommissionedAt) : '—'} />
-            <Field label="Approved by" value={equipment.decommissionedBy ? names[equipment.decommissionedBy] ?? equipment.decommissionedBy : '—'} />
+            <Field label={tx('Decommissioned')} value={equipment.decommissionedAt ? formatDateTime(equipment.decommissionedAt) : '—'} />
+            <Field label={tx('Approved by')} value={equipment.decommissionedBy ? names[equipment.decommissionedBy] ?? equipment.decommissionedBy : '—'} />
             <div className="col-span-2">
-              <Field label="Reason" value={equipment.decommissionReason ?? '—'} />
+              <Field label={tx('Reason')} value={equipment.decommissionReason ?? '—'} />
             </div>
           </CardContent>
         </Card>
@@ -293,7 +296,7 @@ export function EquipmentDetailPage() {
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
             <Card>
               <CardHeader>
-                <CardTitle>Status</CardTitle>
+                <CardTitle>{tx('Status')}</CardTitle>
               </CardHeader>
               <CardContent className="flex gap-2">
                 <Button
@@ -302,14 +305,14 @@ export function EquipmentDetailPage() {
                   onClick={() => void handleStatusChange('underRepair')}
                 >
                   <Wrench className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  Mark under repair
+                  {tx('Mark under repair')}
                 </Button>
                 <Button
                   variant="secondary"
                   disabled={statusBusy || equipment.status === 'active'}
                   onClick={() => void handleStatusChange('active')}
                 >
-                  Mark active
+                  {tx('Mark active')}
                 </Button>
               </CardContent>
             </Card>
@@ -318,15 +321,15 @@ export function EquipmentDetailPage() {
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
             <Card>
               <CardHeader>
-                <CardTitle>Transfer outlet</CardTitle>
+                <CardTitle>{tx('Transfer outlet')}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <p className="text-sm text-muted-foreground">
-                  The asset code stays the same after a transfer — codes are immutable once issued (§3.5).
+                  {tx('The asset code stays the same after a transfer — codes are immutable once issued (§3.5).')}
                 </p>
                 <div className="flex gap-3">
                   <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor="transfer-outlet">Destination outlet</Label>
+                    <Label htmlFor="transfer-outlet">{tx('Destination outlet')}</Label>
                     <Select
                       id="transfer-outlet"
                       value={transferOutletId}
@@ -335,7 +338,7 @@ export function EquipmentDetailPage() {
                         setTransferArea('')
                       }}
                     >
-                      <option value="">Select…</option>
+                      <option value="">{tx('Select…')}</option>
                       {OUTLETS.filter((o) => o.id !== equipment.outletId).map((outlet) => (
                         <option key={outlet.id} value={outlet.id}>
                           {outlet.name}
@@ -344,14 +347,14 @@ export function EquipmentDetailPage() {
                     </Select>
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5">
-                    <Label htmlFor="transfer-area">Destination area</Label>
+                    <Label htmlFor="transfer-area">{tx('Destination area')}</Label>
                     <Select
                       id="transfer-area"
                       value={transferArea}
                       disabled={!transferOutletId}
                       onChange={(event) => setTransferArea(event.target.value)}
                     >
-                      <option value="">Select…</option>
+                      <option value="">{tx('Select…')}</option>
                       {(OUTLET_AREAS[transferOutletId] ?? []).map((area) => (
                         <option key={area} value={area}>
                           {area}
@@ -366,7 +369,7 @@ export function EquipmentDetailPage() {
                   onClick={() => void handleTransfer()}
                 >
                   <ArrowRightLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {transferring ? 'Transferring…' : 'Transfer'}
+                  {transferring ? tx('Transferring…') : tx('Transfer')}
                 </Button>
               </CardContent>
             </Card>
@@ -375,22 +378,22 @@ export function EquipmentDetailPage() {
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_DECOMMISSION}>
             <Card>
               <CardHeader>
-                <CardTitle>Decommission</CardTitle>
+                <CardTitle>{tx('Decommission')}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {hasPendingDecommission ? (
                   <p className="text-sm text-muted-foreground">
-                    A decommission request is pending with this asset's outlet manager.
+                    {tx("A decommission request is pending with this asset's outlet manager.")}
                   </p>
                 ) : (
                   <>
                     <p className="text-sm text-muted-foreground">
-                      Ends this asset's PM obligation and removes it from scheduling once the outlet manager approves.
+                      {tx("Ends this asset's PM obligation and removes it from scheduling once the outlet manager approves.")}
                     </p>
                     <Textarea
-                      aria-label="Reason for decommissioning"
+                      aria-label={tx('Reason for decommissioning')}
                       value={decommissionReason}
-                      placeholder="Beyond economical repair after compressor failure"
+                      placeholder={tx('Beyond economical repair after compressor failure')}
                       onChange={(event) => setDecommissionReason(event.target.value)}
                     />
                     <Button
@@ -398,7 +401,7 @@ export function EquipmentDetailPage() {
                       disabled={!decommissionReason.trim() || requestingDecommission}
                       onClick={() => void handleRequestDecommission()}
                     >
-                      {requestingDecommission ? 'Submitting…' : 'Request decommission'}
+                      {requestingDecommission ? tx('Submitting…') : tx('Request decommission')}
                     </Button>
                   </>
                 )}
@@ -411,16 +414,16 @@ export function EquipmentDetailPage() {
       {(canDecide || history.length > 0) && (
         <Card>
           <CardHeader>
-            <CardTitle>Approval</CardTitle>
+            <CardTitle>{tx('Approval')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {canDecide && (
               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-                <p className="text-sm text-foreground">This decommission request is waiting on your decision.</p>
+                <p className="text-sm text-foreground">{tx('This decommission request is waiting on your decision.')}</p>
                 <Textarea
-                  aria-label="Decision comment"
+                  aria-label={tx('Decision comment')}
                   rows={2}
-                  placeholder={rejecting ? 'Reason for rejecting (required)' : 'Comment (optional)'}
+                  placeholder={rejecting ? tx('Reason for rejecting (required)') : tx('Comment (optional)')}
                   value={decisionComment}
                   onChange={(event) => setDecisionComment(event.target.value)}
                 />
@@ -433,21 +436,21 @@ export function EquipmentDetailPage() {
                         onClick={() => void handleReject()}
                       >
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Confirm reject
+                        {tx('Confirm reject')}
                       </Button>
                       <Button variant="ghost" disabled={decisionBusy} onClick={() => setRejecting(false)}>
-                        Back
+                        {tx('Back')}
                       </Button>
                     </>
                   ) : (
                     <>
                       <Button disabled={decisionBusy} onClick={() => void handleApprove()}>
                         <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Approve
+                        {tx('Approve')}
                       </Button>
                       <Button variant="secondary" disabled={decisionBusy} onClick={() => setRejecting(true)}>
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Reject
+                        {tx('Reject')}
                       </Button>
                     </>
                   )}
@@ -458,7 +461,7 @@ export function EquipmentDetailPage() {
               <div className="flex flex-col gap-2">
                 {history.map((entry) => (
                   <p key={entry.id} className="text-sm text-foreground">
-                    <span className="font-medium">{names[entry.approverUid] ?? 'Approver'}</span> — {entry.action}
+                    <span className="font-medium">{names[entry.approverUid] ?? tx('Approver')}</span> — {APPROVAL_ACTION_LABELS[entry.action] ?? entry.action}
                     {entry.comments ? `: ${entry.comments}` : ''}
                     <span className="ml-2 text-xs text-muted-foreground">{formatDateTime(entry.timestamp)}</span>
                   </p>

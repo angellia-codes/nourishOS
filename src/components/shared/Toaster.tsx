@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { CheckCircle2, AlertTriangle, XCircle, Info, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useToastStore, type Toast, type ToastVariant } from '@/store'
 
@@ -14,6 +15,7 @@ const VARIANT_CONFIG: Record<ToastVariant, { icon: LucideIcon; classes: string }
 }
 
 function ToastItem({ toast }: { toast: Toast }) {
+  useLang()
   const removeToast = useToastStore((s) => s.removeToast)
   const { icon: Icon, classes } = VARIANT_CONFIG[toast.variant]
 
@@ -29,7 +31,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button
         type="button"
         onClick={() => removeToast(toast.id)}
-        aria-label="Dismiss"
+        aria-label={tx('Dismiss')}
         className="text-muted-foreground transition-colors duration-150 hover:text-foreground"
       >
         <X className="h-4 w-4" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { Label, Textarea } from '@/components/ui'
 import { StampedPhotoField } from '@/components/shared'
 import type { StampedPhotos } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { MAX_SECTION_PHOTOS } from '../securityShiftReportFormat'
 
 interface ReportSectionFieldsProps {
@@ -28,6 +29,7 @@ export function ReportSectionFields({
   cameraDisabled,
   disabled,
 }: ReportSectionFieldsProps) {
+  useLang()
   return (
     <>
       <StampedPhotoField
@@ -39,7 +41,7 @@ export function ReportSectionFields({
         disabled={cameraDisabled || disabled}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`notes-${slot}`}>Notes</Label>
+        <Label htmlFor={`notes-${slot}`}>{tx('Notes')}</Label>
         <Textarea
           id={`notes-${slot}`}
           className="min-h-20"

@@ -5,6 +5,7 @@ import { seasonForPeriod, type Season } from './season'
 import { MONTH_LABELS } from './workforceOverview'
 import type { Employee, MonthlyRevenue, Requisition } from '@/types'
 import type { ManningCostSummaryRow } from '@/features/hr/payroll/payrollService'
+import { tx } from '@/lib/i18n'
 
 export interface ManningBudgetRow {
   outletId: string
@@ -124,7 +125,7 @@ export function buildCostRevenueTrend(
           .filter((row) => row.outletId !== ALL_OUTLETS_ID && (!outletId || row.outletId === outletId))
           .reduce((sum, row) => sum + row.amount, 0)
 
-    points.push({ month, label: MONTH_LABELS[date.getMonth()], manningCost, revenue: revenueTotal })
+    points.push({ month, label: tx(MONTH_LABELS[date.getMonth()]), manningCost, revenue: revenueTotal })
   }
 
   return points

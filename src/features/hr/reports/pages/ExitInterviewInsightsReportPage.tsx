@@ -4,6 +4,7 @@ import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkelet
 import { EXIT_REASON_LABELS } from '@/constants/exitInterview'
 import * as offboardingService from '@/features/hr/offboarding/offboardingService'
 import type { ExitInterviewInsights } from '@/features/hr/offboarding/offboardingService'
+import { tx, useLang } from '@/lib/i18n'
 
 interface ReasonRow {
   reason: string
@@ -17,14 +18,14 @@ interface TrendRow {
 }
 
 const REASON_COLUMNS: ReportTableColumn<ReasonRow>[] = [
-  { header: 'Exit Reason', value: (r) => r.reason },
-  { header: 'Count', value: (r) => String(r.count), align: 'right' },
+  { get header() { return tx('Exit Reason') }, value: (r) => r.reason },
+  { get header() { return tx('Count') }, value: (r) => String(r.count), align: 'right' },
 ]
 
 const TREND_COLUMNS: ReportTableColumn<TrendRow>[] = [
-  { header: 'Month', value: (r) => r.month },
-  { header: 'Avg. Company Satisfaction', value: (r) => r.average.toFixed(2), align: 'right' },
-  { header: 'Responses', value: (r) => String(r.count), align: 'right' },
+  { get header() { return tx('Month') }, value: (r) => r.month },
+  { get header() { return tx('Avg. Company Satisfaction') }, value: (r) => r.average.toFixed(2), align: 'right' },
+  { get header() { return tx('Responses') }, value: (r) => String(r.count), align: 'right' },
 ]
 
 /**
@@ -35,6 +36,7 @@ const TREND_COLUMNS: ReportTableColumn<TrendRow>[] = [
  * server-side, not something a client-side aggregation could honor safely.
  */
 export function ExitInterviewInsightsReportPage() {
+  useLang()
   const [insights, setInsights] = useState<ExitInterviewInsights | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -48,12 +50,12 @@ export function ExitInterviewInsightsReportPage() {
   if (failure || !insights) {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-6">
-        <h1 className="text-xl font-semibold text-foreground">Exit Interview Insights</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Exit Interview Insights')}</h1>
         {failure ? (
           <LoadError
             failure={failure}
             onRetry={retry}
-            deniedText="Exit interview insights are limited to HR and above."
+            deniedText={tx('Exit interview insights are limited to HR and above.')}
           />
         ) : (
           <TableSkeleton columns={2} />
@@ -72,52 +74,51 @@ export function ExitInterviewInsightsReportPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Exit Interview Insights</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Exit Interview Insights')}</h1>
         <p className="text-sm text-muted-foreground">
-          {insights.totalInterviews} exit interview{insights.totalInterviews === 1 ? '' : 's'} recorded.
+          {tx('{totalInterviews} exit interview{s} recorded.', { totalInterviews: insights.totalInterviews, s: insights.totalInterviews === 1 ? '' : 's' })}
         </p>
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Voluntary vs. Involuntary</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Voluntary vs. Involuntary')}</h2>
         <p className="text-sm text-foreground">
-          {insights.resignationCategory.voluntary} voluntary · {insights.resignationCategory.involuntary} involuntary ·{' '}
-          {(insights.resignationCategory.voluntaryRate * 100).toFixed(0)}% voluntary rate
+          {tx('{voluntary} voluntary · {involuntary} involuntary · {value}% voluntary rate', { voluntary: insights.resignationCategory.voluntary, involuntary: insights.resignationCategory.involuntary, value: (insights.resignationCategory.voluntaryRate * 100).toFixed(0) })}
         </p>
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Turnover Reason Breakdown</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Turnover Reason Breakdown')}</h2>
         {reasonRows.length === 0 ? (
-          <EmptyState title="No exit interviews yet" />
+          <EmptyState title={tx('No exit interviews yet')} />
         ) : (
           <ReportTable columns={REASON_COLUMNS} rows={reasonRows} rowKey={(r) => r.reason} />
         )}
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Company Satisfaction Trend</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Company Satisfaction Trend')}</h2>
         {insights.companySatisfactionTrend.length === 0 ? (
-          <EmptyState title="No ratings yet" />
+          <EmptyState title={tx('No ratings yet')} />
         ) : (
           <ReportTable columns={TREND_COLUMNS} rows={insights.companySatisfactionTrend} rowKey={(r) => r.month} />
         )}
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Manager Ratings</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Manager Ratings')}</h2>
         <p className="mb-2 text-xs text-muted-foreground">
-          Only managers with 3 or more linked exit interviews are shown (exit-interview.md §6 safeguard).
+          {tx('Only managers with 3 or more linked exit interviews are shown (exit-interview.md §6 safeguard).')}
         </p>
         {managerRows.length === 0 ? (
-          <EmptyState title="No manager has reached the 3-interview threshold yet" />
+          <EmptyState title={tx('No manager has reached the 3-interview threshold yet')} />
         ) : (
           <ul className="flex flex-col gap-1">
             {managerRows.map(([managerId, stats]) => (
               <li key={managerId} className="flex items-center justify-between rounded border border-border px-3 py-2 text-sm">
                 <span className="font-mono text-xs text-muted-foreground">{managerId}</span>
                 <span>
-                  {stats.average.toFixed(2)} avg · {stats.interviewCount} interviews
+                  {tx('{value} avg · {interviewCount} interviews', { value: stats.average.toFixed(2), interviewCount: stats.interviewCount })}
                 </span>
               </li>
             ))}

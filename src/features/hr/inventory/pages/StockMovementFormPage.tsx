@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select,
 import { DEPARTMENTS, OUTLETS } from '@/constants'
 import { useLoadState, useToast } from '@/hooks'
 import { subscribeToEmployees } from '@/features/hr/services/employeeService'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import * as inventoryService from '../inventoryService'
 import { HR_STORE_ID, HR_STORE_NAME } from '../inventoryFormat'
 import type { Employee, InventoryItem, StockLevel } from '@/types'
@@ -14,22 +15,22 @@ type DestinationType = 'outlet' | 'department'
 type Mode = 'receive' | 'issue' | 'transfer'
 
 const RECEIVE_REASONS = [
-  { value: 'supplierReceipt', label: 'Supplier receipt' },
-  { value: 'employeeReturn', label: 'Employee return' },
-  { value: 'adjustment', label: 'Adjustment' },
+  { value: 'supplierReceipt', get label() { return tx('Supplier receipt') } },
+  { value: 'employeeReturn', get label() { return tx('Employee return') } },
+  { value: 'adjustment', get label() { return tx('Adjustment') } },
 ] as const
 
 const ISSUE_REASONS = [
-  { value: 'employeeIssue', label: 'Issued to employee' },
-  { value: 'writeOff', label: 'Write-off' },
-  { value: 'adjustment', label: 'Adjustment' },
+  { value: 'employeeIssue', get label() { return tx('Issued to employee') } },
+  { value: 'writeOff', get label() { return tx('Write-off') } },
+  { value: 'adjustment', get label() { return tx('Adjustment') } },
 ] as const
 
-const TITLE: Record<Mode, string> = {
+const TITLE: Record<Mode, string> = txMap({
   receive: 'Receive Stock',
   issue: 'Issue Stock',
   transfer: 'Transfer Stock',
-}
+})
 
 /**
  * One component, three modes read off the URL — receive/issue/transfer share
@@ -37,6 +38,7 @@ const TITLE: Record<Mode, string> = {
  * avoids near-duplicating three near-identical page files.
  */
 export function StockMovementFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { itemId } = useParams<{ itemId: string }>()
@@ -72,7 +74,7 @@ export function StockMovementFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That item no longer exists.')
+          toast.error(tx('That item no longer exists.'))
           navigate('/hr/inventory')
           return
         }
@@ -162,10 +164,10 @@ export function StockMovementFormPage() {
           notes: notes.trim() || undefined,
         })
       }
-      toast.success('Movement recorded.')
+      toast.success(tx('Movement recorded.'))
       navigate(`/hr/inventory/${itemId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not record that movement.')
+      toast.error(error instanceof Error ? error.message : tx('Could not record that movement.'))
     } finally {
       setSubmitting(false)
     }
@@ -184,22 +186,22 @@ export function StockMovementFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Details</CardTitle>
+          <CardTitle>{tx('Details')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label>{mode === 'transfer' ? 'From' : 'Location'}</Label>
+              <Label>{mode === 'transfer' ? tx('From') : tx('Location')}</Label>
               <p className="flex h-10 items-center rounded-md border border-input bg-muted px-3 text-sm text-foreground">
                 {HR_STORE_NAME}
               </p>
-              <p className="text-xs text-muted-foreground">{onHandAt(HR_STORE_ID)} currently on hand.</p>
+              <p className="text-xs text-muted-foreground">{tx('{value} currently on hand.', { value: onHandAt(HR_STORE_ID) })}</p>
             </div>
 
             {mode === 'transfer' && (
               <>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="destinationType">Transfer to</Label>
+                  <Label htmlFor="destinationType">{tx('Transfer to')}</Label>
                   <Select
                     id="destinationType"
                     value={destinationType}
@@ -209,12 +211,12 @@ export function StockMovementFormPage() {
                       setDestinationId((nextType === 'outlet' ? OUTLETS[0]?.id : DEPARTMENTS[0]?.id) ?? '')
                     }}
                   >
-                    <option value="outlet">Outlet</option>
-                    <option value="department">Department</option>
+                    <option value="outlet">{tx('Outlet')}</option>
+                    <option value="department">{tx('Department')}</option>
                   </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="destinationId">{destinationType === 'outlet' ? 'Outlet' : 'Department'}</Label>
+                  <Label htmlFor="destinationId">{destinationType === 'outlet' ? tx('Outlet') : tx('Department')}</Label>
                   <Select id="destinationId" value={destinationId} onChange={(e) => setDestinationId(e.target.value)}>
                     {(destinationType === 'outlet' ? OUTLETS : DEPARTMENTS).map((option) => (
                       <option key={option.id} value={option.id}>
@@ -228,7 +230,7 @@ export function StockMovementFormPage() {
 
             {item.hasSizes && (
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="size">Size</Label>
+                <Label htmlFor="size">{tx('Size')}</Label>
                 <Select id="size" value={sizeVariant} onChange={(e) => setSizeVariant(e.target.value)}>
                   {item.sizes.map((size) => (
                     <option key={size} value={size}>
@@ -240,7 +242,7 @@ export function StockMovementFormPage() {
             )}
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="quantity">Quantity</Label>
+              <Label htmlFor="quantity">{tx('Quantity')}</Label>
               <Input
                 id="quantity"
                 type="number"
@@ -251,14 +253,14 @@ export function StockMovementFormPage() {
                 onChange={(e) => setQuantity(e.target.value)}
               />
               {mode !== 'receive' && !quantityOk && (
-                <p className="text-xs text-destructive">Only {onHandAt(HR_STORE_ID)} on hand at HR Store.</p>
+                <p className="text-xs text-destructive">{tx('Only {value} on hand at HR Store.', { value: onHandAt(HR_STORE_ID) })}</p>
               )}
             </div>
           </div>
 
           {mode !== 'transfer' && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reason">Reason</Label>
+              <Label htmlFor="reason">{tx('Reason')}</Label>
               <Select id="reason" value={reasonCode} onChange={(e) => setReasonCode(e.target.value)}>
                 {reasons.map((reason) => (
                   <option key={reason.value} value={reason.value}>
@@ -271,15 +273,15 @@ export function StockMovementFormPage() {
 
           {mode === 'issue' && reasonCode === 'employeeIssue' && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="employeeSearch">Employee</Label>
+              <Label htmlFor="employeeSearch">{tx('Employee')}</Label>
               <Input
                 id="employeeSearch"
-                placeholder="Search by name…"
+                placeholder={tx('Search by name…')}
                 value={employeeSearch}
                 onChange={(e) => setEmployeeSearch(e.target.value)}
               />
               <Select id="employee" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
-                <option value="">Select an employee…</option>
+                <option value="">{tx('Select an employee…')}</option>
                 {filteredEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
                     {employee.fullName}
@@ -290,7 +292,7 @@ export function StockMovementFormPage() {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="notes">Notes {isAdjustmentLike ? '' : '(optional)'}</Label>
+            <Label htmlFor="notes">{tx('Notes {value}', { value: isAdjustmentLike ? '' : tx('(optional)') })}</Label>
             <Textarea id="notes" rows={3} value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </CardContent>
@@ -298,7 +300,7 @@ export function StockMovementFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSubmit()} disabled={!canSubmit}>
           {TITLE[mode]}

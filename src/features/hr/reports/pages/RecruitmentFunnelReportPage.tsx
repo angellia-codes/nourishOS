@@ -4,6 +4,7 @@ import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkelet
 import { DEPARTMENTS, OUTLETS } from '@/constants'
 import * as recruitmentService from '@/features/recruitment/recruitmentService'
 import { timeToFillDays, timeToHireDays } from '@/features/recruitment/recruitmentFormat'
+import { tx, useLang } from '@/lib/i18n'
 import type { Candidate, CandidateStage, Requisition } from '@/types'
 import { CANDIDATE_STAGE_LABELS, CANDIDATE_STAGES } from '@/types'
 
@@ -56,14 +57,14 @@ function buildTimeToHireRows(
 }
 
 const FUNNEL_COLUMNS: ReportTableColumn<FunnelRow>[] = [
-  { header: 'Stage', value: (r) => r.label },
-  { header: 'Candidates Reached', value: (r) => String(r.count), align: 'right' },
+  { get header() { return tx('Stage') }, value: (r) => r.label },
+  { get header() { return tx('Candidates Reached') }, value: (r) => String(r.count), align: 'right' },
 ]
 
 const TIME_TO_HIRE_COLUMNS: ReportTableColumn<TimeToHireRow>[] = [
-  { header: 'Group', value: (r) => r.label },
-  { header: 'Hired', value: (r) => String(r.hiredCount), align: 'right' },
-  { header: 'Avg. Time to Hire (days)', value: (r) => String(r.averageDays), align: 'right' },
+  { get header() { return tx('Group') }, value: (r) => r.label },
+  { get header() { return tx('Hired') }, value: (r) => String(r.hiredCount), align: 'right' },
+  { get header() { return tx('Avg. Time to Hire (days)') }, value: (r) => String(r.averageDays), align: 'right' },
 ]
 
 interface TimeToFillRow {
@@ -74,13 +75,14 @@ interface TimeToFillRow {
 }
 
 const TIME_TO_FILL_COLUMNS: ReportTableColumn<TimeToFillRow>[] = [
-  { header: 'Requisition', value: (r) => r.requisitionNumber },
-  { header: 'Position', value: (r) => r.position },
-  { header: 'Time to Fill (days)', value: (r) => String(r.days), align: 'right' },
+  { get header() { return tx('Requisition') }, value: (r) => r.requisitionNumber },
+  { get header() { return tx('Position') }, value: (r) => r.position },
+  { get header() { return tx('Time to Fill (days)') }, value: (r) => String(r.days), align: 'right' },
 ]
 
 /** hr.md §16 / HR_OPERATIONS.md 9.4-F08 — pipeline funnel and time-to-hire, by position and department. */
 export function RecruitmentFunnelReportPage() {
+  const lang = useLang()
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -98,11 +100,11 @@ export function RecruitmentFunnelReportPage() {
     [requisitions],
   )
 
-  const funnelRows = useMemo(() => buildFunnelRows(candidates ?? []), [candidates])
+  const funnelRows = useMemo(() => buildFunnelRows(candidates ?? []), [candidates, lang])
 
   const byPosition = useMemo(
     () => buildTimeToHireRows(candidates ?? [], requisitionsById, (c) => c.positionApplied),
-    [candidates, requisitionsById],
+    [candidates, requisitionsById, lang],
   )
 
   const byDepartment = useMemo(
@@ -111,9 +113,9 @@ export function RecruitmentFunnelReportPage() {
         candidates ?? [],
         requisitionsById,
         (_c, requisition) =>
-          requisition ? (DEPARTMENT_NAMES[requisition.departmentId] ?? requisition.departmentId) : 'Unknown',
+          requisition ? (DEPARTMENT_NAMES[requisition.departmentId] ?? requisition.departmentId) : tx('Unknown'),
       ),
-    [candidates, requisitionsById],
+    [candidates, requisitionsById, lang],
   )
 
   const byOutlet = useMemo(
@@ -121,9 +123,9 @@ export function RecruitmentFunnelReportPage() {
       buildTimeToHireRows(
         candidates ?? [],
         requisitionsById,
-        (_c, requisition) => (requisition ? (OUTLET_NAMES[requisition.outletId] ?? requisition.outletId) : 'Unknown'),
+        (_c, requisition) => (requisition ? (OUTLET_NAMES[requisition.outletId] ?? requisition.outletId) : tx('Unknown')),
       ),
-    [candidates, requisitionsById],
+    [candidates, requisitionsById, lang],
   )
 
   const timeToFillRows = useMemo(
@@ -134,22 +136,22 @@ export function RecruitmentFunnelReportPage() {
           return days === null ? null : { requisitionId: r.id, requisitionNumber: r.requisitionNumber ?? r.id, position: r.position, days }
         })
         .filter((row): row is TimeToFillRow => row !== null),
-    [requisitions],
+    [requisitions, lang],
   )
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 print:max-w-full">
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Recruitment Funnel Report</h1>
-          <p className="text-sm text-muted-foreground">Pipeline funnel and time-to-hire, by position and department.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Recruitment Funnel Report')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Pipeline funnel and time-to-hire, by position and department.')}</p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
           className="rounded-md border border-border bg-sunken px-3 py-2 text-sm font-medium text-foreground"
         >
-          Print / Save as PDF
+          {tx('Print / Save as PDF')}
         </button>
       </div>
 
@@ -157,53 +159,53 @@ export function RecruitmentFunnelReportPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your role can't view candidates, which this report is built from."
+          deniedText={tx("Your role can't view candidates, which this report is built from.")}
         />
       ) : candidates === null || requisitions === null ? (
         <TableSkeleton columns={4} />
       ) : (
         <>
           <div>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Pipeline Funnel</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Pipeline Funnel')}</h2>
             {funnelRows.every((r) => r.count === 0) ? (
-              <EmptyState title="No candidates yet" />
+              <EmptyState title={tx('No candidates yet')} />
             ) : (
               <ReportTable columns={FUNNEL_COLUMNS} rows={funnelRows} rowKey={(r) => r.stage} />
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Position</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Time to Hire — by Position')}</h2>
             {byPosition.length === 0 ? (
-              <EmptyState title="No hires yet" description="Time-to-hire appears once a candidate reaches Hired." />
+              <EmptyState title={tx('No hires yet')} description={tx('Time-to-hire appears once a candidate reaches Hired.')} />
             ) : (
               <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byPosition} rowKey={(r) => r.key} />
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Department</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Time to Hire — by Department')}</h2>
             {byDepartment.length === 0 ? (
-              <EmptyState title="No hires yet" />
+              <EmptyState title={tx('No hires yet')} />
             ) : (
               <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byDepartment} rowKey={(r) => r.key} />
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Hire — by Outlet</h2>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Time to Hire — by Outlet')}</h2>
             {byOutlet.length === 0 ? (
-              <EmptyState title="No hires yet" />
+              <EmptyState title={tx('No hires yet')} />
             ) : (
               <ReportTable columns={TIME_TO_HIRE_COLUMNS} rows={byOutlet} rowKey={(r) => r.key} />
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">Time to Fill — by Requisition</h2>
-            <p className="mb-2 text-xs text-muted-foreground">employee-requisition.md §9 — approval to last opening filled.</p>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Time to Fill — by Requisition')}</h2>
+            <p className="mb-2 text-xs text-muted-foreground">{tx('employee-requisition.md §9 — approval to last opening filled.')}</p>
             {timeToFillRows.length === 0 ? (
-              <EmptyState title="No requisitions fully filled yet" />
+              <EmptyState title={tx('No requisitions fully filled yet')} />
             ) : (
               <ReportTable columns={TIME_TO_FILL_COLUMNS} rows={timeToFillRows} rowKey={(r) => r.requisitionId} />
             )}

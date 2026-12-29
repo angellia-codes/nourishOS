@@ -1,0 +1,16 @@
+export const reports: Record<string, string> = {
+  'Could not refresh the report.': 'Laporan gagal dimuat ulang.',
+  'GM Flash Report': 'GM Flash Report',
+  'Weekly operations summary{value}. Sent automatically every Monday at 07:00.': 'Ringkasan operasional mingguan{value}. Dikirim otomatis setiap Senin pukul 07.00.',
+  'for {generatedFor}': 'untuk {generatedFor}',
+  'Active headcount': 'Karyawan aktif',
+  'New hires (7 days)': 'Karyawan baru (7 hari)',
+  'Open requisitions': 'Permintaan karyawan terbuka',
+  'Active projects': 'Proyek aktif',
+  'Open issues': 'Masalah terbuka',
+  'Escalated 5+ days': 'Dieskalasi 5+ hari',
+  'Contracts due (30d)': 'Kontrak jatuh tempo (30 hari)',
+  'Probations due (30d)': 'Masa percobaan berakhir (30 hari)',
+  'Daily update compliance today': 'Kepatuhan update harian hari ini',
+  '{compliance} departments reported.': '{compliance} departemen sudah melapor.',
+}

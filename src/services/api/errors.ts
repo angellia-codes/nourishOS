@@ -1,5 +1,6 @@
 import { FunctionsErrorCode } from 'firebase/functions'
 import { API_ERROR_CODE, type ApiErrorCode } from '@/constants/statuses'
+import { tx, txError } from '@/lib/i18n'
 
 /**
  * Thrown by callFunction() on any Cloud Function failure. Callers catch
@@ -9,11 +10,14 @@ import { API_ERROR_CODE, type ApiErrorCode } from '@/constants/statuses'
 export class ApiError extends Error {
   readonly code: ApiErrorCode
   readonly details?: unknown
+  /** The server's own wording, for code that recognises a specific failure. `message` follows the app language. */
+  readonly serverMessage: string
 
   constructor(code: ApiErrorCode, message: string, details?: unknown) {
-    super(message)
+    super(txError(message))
     this.name = 'ApiError'
     this.code = code
+    this.serverMessage = message
     this.details = details
   }
 }
@@ -56,7 +60,7 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(API_ERROR_CODE.INTERNAL, error.message)
   }
 
-  return new ApiError(API_ERROR_CODE.INTERNAL, 'An unknown error occurred.')
+  return new ApiError(API_ERROR_CODE.INTERNAL, tx('An unknown error occurred.'))
 }
 
 function isFirebaseFunctionsError(

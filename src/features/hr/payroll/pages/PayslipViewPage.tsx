@@ -4,6 +4,7 @@ import { toLoadFailure, useLoadState } from '@/hooks'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
+import { tx, useLang } from '@/lib/i18n'
 import * as payrollService from '../payrollService'
 import { PayslipDocument } from '../components/payslip'
 import type { Payslip } from '@/types'
@@ -20,6 +21,7 @@ import type { Payslip } from '@/types'
  * arrives here as null and shows the not-available state.
  */
 export function PayslipViewPage() {
+  useLang()
   const { payslipId = '' } = useParams()
   const navigate = useNavigate()
   const [payslip, setPayslip] = useState<Payslip | null | undefined>(undefined)
@@ -53,8 +55,8 @@ export function PayslipViewPage() {
     return (
       <div className="mx-auto max-w-3xl">
         <EmptyState
-          title="Payslip not available"
-          description="It may not exist, or its batch may not be approved yet — payslips stay sealed until then."
+          title={tx('Payslip not available')}
+          description={tx('It may not exist, or its batch may not be approved yet — payslips stay sealed until then.')}
         />
       </div>
     )
@@ -69,13 +71,13 @@ export function PayslipViewPage() {
           variant="ghost"
           size="sm"
           onClick={() => navigate(`/hr/payroll/batches/${payslip.batchId}`)}
-          aria-label="Back to batch"
+          aria-label={tx('Back to batch')}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <Button variant="secondary" onClick={() => window.print()}>
           <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          Print / Save as PDF
+          {tx('Print / Save as PDF')}
         </Button>
       </div>
 
@@ -84,14 +86,14 @@ export function PayslipViewPage() {
       {payslip.supersededByPayslipId && (
         <div className="print:hidden">
           <Button variant="secondary" onClick={() => navigate(`/hr/payroll/payslips/${payslip.supersededByPayslipId}`)}>
-            Open the replacement
+            {tx('Open the replacement')}
           </Button>
         </div>
       )}
       {payslip.supersedesPayslipId && (
         <div className="print:hidden">
           <Button variant="secondary" onClick={() => navigate(`/hr/payroll/payslips/${payslip.supersedesPayslipId}`)}>
-            Open the payslip this replaces
+            {tx('Open the payslip this replaces')}
           </Button>
         </div>
       )}

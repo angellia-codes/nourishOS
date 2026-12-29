@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Camera, ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useToast, type StampedPhotos } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 
 interface StampedPhotoFieldProps {
   photos: StampedPhotos
@@ -22,6 +23,7 @@ const OPENS_CAMERA = 'capture' in HTMLInputElement.prototype
 
 /** Camera button plus previews of the stamped photos not yet uploaded. */
 export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, allowFiles, disabled }: StampedPhotoFieldProps) {
+  useLang()
   const toast = useToast()
   const cameraRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -29,7 +31,7 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, al
 
   async function addFiles(files: File[]) {
     const room = max - taken.length
-    if (files.length > room) toast.warning(`Only ${room} more ${room === 1 ? 'photo fits' : 'photos fit'} here.`)
+    if (files.length > room) toast.warning(tx('Only {room} more {value} here.', { room, value: room === 1 ? tx('photo fits') : tx('photos fit') }))
     for (const file of files.slice(0, room)) await photos.take(slot, file, stampLines, 'file')
   }
 
@@ -42,7 +44,7 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, al
               <a href={photo.previewUrl} target="_blank" rel="noopener noreferrer">
                 <img
                   src={photo.previewUrl}
-                  alt={`${label}, photo ${index + 1}`}
+                  alt={tx('{label}, photo {value}', { label, value: index + 1 })}
                   className={
                     max === 1
                       ? 'w-full rounded-md border border-border'
@@ -56,7 +58,7 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, al
                 size="icon"
                 className="absolute right-1 top-1 h-8 w-8"
                 disabled={disabled}
-                aria-label={`Remove photo ${index + 1}: ${label}`}
+                aria-label={tx('Remove photo {value}: {label}', { value: index + 1, label })}
                 onClick={() => photos.remove(photo)}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -73,22 +75,22 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, al
             variant="secondary"
             disabled={disabled || photos.stampingSlot !== null}
             loading={photos.stampingSlot === slot}
-            aria-label={`Take photo: ${label}`}
+            aria-label={tx('Take photo: {label}', { label })}
             onClick={() => cameraRef.current?.click()}
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
-            {taken.length === 0 ? 'Take photo' : 'Add another photo'}
+            {taken.length === 0 ? tx('Take photo') : tx('Add another photo')}
           </Button>
           {allowFiles && (
             <Button
               type="button"
               variant="secondary"
               disabled={disabled || photos.stampingSlot !== null}
-              aria-label={`Choose files: ${label}`}
+              aria-label={tx('Choose files: {label}', { label })}
               onClick={() => fileRef.current?.click()}
             >
               <ImagePlus className="h-4 w-4" aria-hidden="true" />
-              Choose files
+              {tx('Choose files')}
             </Button>
           )}
         </div>

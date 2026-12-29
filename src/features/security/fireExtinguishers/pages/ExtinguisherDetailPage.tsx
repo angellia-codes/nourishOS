@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLang } from '@/lib/i18n'
+import { useLang, tx } from '@/lib/i18n'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Pencil } from 'lucide-react'
 import { Button, Card, CardContent, StatusPill } from '@/components/ui'
@@ -65,7 +65,7 @@ export function ExtinguisherDetailPage() {
   if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-2xl" />
   if (unit === undefined) return <DetailSkeleton className="max-w-2xl" />
   if (!unit) {
-    return <EmptyState title="Extinguisher not found" description="It may have been removed from the register." />
+    return <EmptyState title={tx('Extinguisher not found')} description={tx('It may have been removed from the register.')} />
   }
 
   const unitId = unit.id
@@ -75,9 +75,9 @@ export function ExtinguisherDetailPage() {
     try {
       await photos.uploadAll('fireExtinguisher', unitId)
       photos.clear()
-      toast.success('Photo saved.')
+      toast.success(tx('Photo saved.'))
     } catch {
-      toast.error('A photo did not upload. Check the connection and save again.')
+      toast.error(tx('A photo did not upload. Check the connection and save again.'))
     } finally {
       setSavingPhotos(false)
     }
@@ -95,37 +95,37 @@ export function ExtinguisherDetailPage() {
         <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
           <Button variant="secondary" onClick={() => navigate(`/security/fire-extinguishers/${unitId}/edit`)}>
             <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Edit
+            {tx('Edit')}
           </Button>
         </PermissionGuard>
       </div>
 
       <Card>
         <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
-          <Field label="Status">
+          <Field label={tx('Status')}>
             <StatusPill
               tone={EXTINGUISHER_STATUS_TONE[unit.status]}
               icon={EXTINGUISHER_STATUS_ICON[unit.status]}
               label={EXTINGUISHER_STATUS_LABELS[unit.status]}
             />
           </Field>
-          <Field label="Specification">{formatUnitSpec(unit)}</Field>
-          <Field label="Serial number">{unit.serialNumber ?? '—'}</Field>
-          <Field label="Installed">{formatDate(unit.installedAt)}</Field>
-          <Field label="Expires">{formatDate(unit.expiryDate)}</Field>
-          <Field label="Last refilled">{unit.lastRefillDate ? formatDate(unit.lastRefillDate) : '—'}</Field>
-          <Field label="Next hydrostatic test">
+          <Field label={tx('Specification')}>{formatUnitSpec(unit)}</Field>
+          <Field label={tx('Serial number')}>{unit.serialNumber ?? '—'}</Field>
+          <Field label={tx('Installed')}>{formatDate(unit.installedAt)}</Field>
+          <Field label={tx('Expires')}>{formatDate(unit.expiryDate)}</Field>
+          <Field label={tx('Last refilled')}>{unit.lastRefillDate ? formatDate(unit.lastRefillDate) : '—'}</Field>
+          <Field label={tx('Next hydrostatic test')}>
             {unit.nextHydrostaticTestDate ? formatDate(unit.nextHydrostaticTestDate) : '—'}
           </Field>
-          <Field label="Next inspection due">{formatDate(unit.nextInspectionDue)}</Field>
-          {unit.retiredReason && <Field label="Retired because">{unit.retiredReason}</Field>}
+          <Field label={tx('Next inspection due')}>{formatDate(unit.nextInspectionDue)}</Field>
+          {unit.retiredReason && <Field label={tx('Retired because')}>{unit.retiredReason}</Field>}
         </CardContent>
       </Card>
 
       <Card>
         <CardContent className="flex flex-col gap-3 p-4">
-          <h2 className="text-sm font-medium text-foreground">Photo of the extinguisher</h2>
-          <p className="text-xs text-muted-foreground">So a guard can find the cylinder without hunting for it.</p>
+          <h2 className="text-sm font-medium text-foreground">{tx('Photo of the extinguisher')}</h2>
+          <p className="text-xs text-muted-foreground">{tx('So a guard can find the cylinder without hunting for it.')}</p>
           <PermissionGuard
             permission={PERMISSIONS.APAR_MANAGE}
             fallback={<RecordPhotos resourceType="fireExtinguisher" resourceId={unitId} label={unit.assetCode} />}
@@ -145,7 +145,7 @@ export function ExtinguisherDetailPage() {
                 disabled={photos.stampingSlot !== null}
                 onClick={() => void handleSavePhotos()}
               >
-                {photos.photos.length === 1 ? 'Save photo' : 'Save photos'}
+                {photos.photos.length === 1 ? tx('Save photo') : tx('Save photos')}
               </Button>
             )}
           </PermissionGuard>
@@ -153,9 +153,9 @@ export function ExtinguisherDetailPage() {
       </Card>
 
       <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-foreground">Inspection history</h2>
+        <h2 className="text-sm font-medium text-foreground">{tx('Inspection history')}</h2>
         {inspections.length === 0 ? (
-          <EmptyState title="No inspections recorded" description="Rounds are generated on the 1st of each month." />
+          <EmptyState title={tx('No inspections recorded')} description={tx('Rounds are generated on the 1st of each month.')} />
         ) : (
           inspections.map((inspection) => (
             <Card key={inspection.id}>
@@ -169,7 +169,7 @@ export function ExtinguisherDetailPage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {inspection.inspectedByName ?? 'Unknown inspector'} &middot; {formatDate(inspection.inspectedAt)}
+                  {inspection.inspectedByName ?? tx('Unknown inspector')} &middot; {formatDate(inspection.inspectedAt)}
                 </p>
 
                 <ul className="flex flex-col gap-1">
@@ -181,7 +181,7 @@ export function ExtinguisherDetailPage() {
                       </span>
                       {item.note && <span className="text-muted-foreground"> — {item.note}</span>}
                       {item.resolution === 'resolvedOnSpot' && (
-                        <span className="text-muted-foreground"> (resolved on the spot)</span>
+                        <span className="text-muted-foreground">{' '}{tx('(resolved on the spot)')}</span>
                       )}
                     </li>
                   ))}
@@ -190,7 +190,7 @@ export function ExtinguisherDetailPage() {
                 <RecordPhotos
                   resourceType="fireExtinguisherInspection"
                   resourceId={inspection.id}
-                  label={`${formatPeriodMonth(inspection.periodMonth)} inspection`}
+                  label={tx('{periodMonth} inspection', { periodMonth: formatPeriodMonth(inspection.periodMonth) })}
                 />
                 {inspection.remarks && <p className="text-sm text-muted-foreground">{inspection.remarks}</p>}
                 {inspection.workOrderId && (
@@ -200,7 +200,7 @@ export function ExtinguisherDetailPage() {
                     className="self-start"
                     onClick={() => navigate(`/engineering/work-orders/${inspection.workOrderId}`)}
                   >
-                    View work order
+                    {tx('View work order')}
                   </Button>
                 )}
               </CardContent>

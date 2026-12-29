@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
+import { tx, useLang } from '@/lib/i18n'
 import { searchAll, type SearchResults } from '@/services/shared/searchService'
 
 interface ResultRow {
@@ -14,6 +15,7 @@ interface ResultRow {
 
 /** FEATURE_SPECIFICATIONS.md's Shared Search Engine — five grouped sections, empty ones skipped. */
 export function SearchResultsPage() {
+  useLang()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const q = searchParams.get('q') ?? ''
@@ -39,7 +41,7 @@ export function SearchResultsPage() {
 
   const groups: { title: string; rows: ResultRow[] }[] = [
     {
-      title: 'Employees',
+      title: tx('Employees'),
       rows: (results?.employees ?? []).map((e) => ({ key: e.id, label: e.fullName, to: `/hr/employees/${e.id}` })),
     },
     {
@@ -47,15 +49,15 @@ export function SearchResultsPage() {
       rows: (results?.sops ?? []).map((s) => ({ key: s.id, label: s.topic, sublabel: s.sopNumber, to: '/documents/sop-library' })),
     },
     {
-      title: 'Job Descriptions',
+      title: tx('Job Descriptions'),
       rows: (results?.jobDescriptions ?? []).map((j) => ({ key: j.id, label: j.title, to: '/documents/job-descriptions' })),
     },
     {
-      title: 'Announcements',
+      title: tx('Announcements'),
       rows: (results?.announcements ?? []).map((a) => ({ key: a.id, label: a.title, to: `/communications/announcements/${a.id}` })),
     },
     {
-      title: 'Tasks',
+      title: tx('Tasks'),
       rows: (results?.tasks ?? []).map((t) => ({ key: t.id, label: t.title, to: `/communications/tasks/${t.id}` })),
     },
   ].filter((group) => group.rows.length > 0)
@@ -63,8 +65,8 @@ export function SearchResultsPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Search results</h1>
-        <p className="text-sm text-muted-foreground">{q ? `Results for "${q}"` : 'Enter a search term.'}</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Search results')}</h1>
+        <p className="text-sm text-muted-foreground">{q ? tx('Results for "{q}"', { q }) : tx('Enter a search term.')}</p>
       </div>
 
       {failure ? (
@@ -72,7 +74,7 @@ export function SearchResultsPage() {
       ) : results === null ? (
         <ListSkeleton />
       ) : groups.length === 0 ? (
-        <EmptyState title="No results" description="Try a different search term, or check your spelling." />
+        <EmptyState title={tx('No results')} description={tx('Try a different search term, or check your spelling.')} />
       ) : (
         groups.map((group) => (
           <section key={group.title} className="flex flex-col gap-2">

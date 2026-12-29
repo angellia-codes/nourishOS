@@ -14,13 +14,14 @@ import {
   type ExitInterviewRatingItemDef,
 } from '@/constants/exitInterview'
 import { CANDIDATE_SOURCE_LABELS } from '@/features/recruitment/recruitmentFormat'
+import { tx, useLang } from '@/lib/i18n'
 import { CANDIDATE_SOURCES } from '@/types'
 import * as offboardingService from '../offboardingService'
 import type { ExitInterviewRating, OffboardingChecklist } from '@/types'
 
 const YES_NO: Array<{ value: 'yes' | 'no'; label: string }> = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
+  { value: 'yes', get label() { return tx('Yes') } },
+  { value: 'no', get label() { return tx('No') } },
 ]
 
 /**
@@ -30,6 +31,7 @@ const YES_NO: Array<{ value: 'yes' | 'no'; label: string }> = [
  * text is available.
  */
 export function ExitInterviewFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { checklistId } = useParams<{ checklistId: string }>()
@@ -104,7 +106,7 @@ export function ExitInterviewFormPage() {
   if (!checklist || !checklistId) {
     return (
       <div className="mx-auto max-w-2xl">
-        <EmptyState title="Not found" description="That offboarding checklist no longer exists." />
+        <EmptyState title={tx('Not found')} description={tx('That offboarding checklist no longer exists.')} />
       </div>
     )
   }
@@ -142,10 +144,10 @@ export function ExitInterviewFormPage() {
         employeeAcknowledged,
         interviewerAcknowledged,
       })
-      toast.success('Exit interview recorded.')
+      toast.success(tx('Exit interview recorded.'))
       navigate(`/hr/offboarding/${checklistId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to submit the exit interview.')
+      toast.error(error instanceof Error ? error.message : tx('Failed to submit the exit interview.'))
     } finally {
       setSubmitting(false)
     }
@@ -154,21 +156,21 @@ export function ExitInterviewFormPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Exit Interview</h1>
-        <p className="text-sm text-muted-foreground">{checklist.employeeName} — confidential, HR only.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Exit Interview')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('{employeeName} — confidential, HR only.', { employeeName: checklist.employeeName })}</p>
       </div>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="interviewDate">Interview date *</Label>
+            <Label htmlFor="interviewDate">{tx('Interview date *')}</Label>
             <Input id="interviewDate" type="date" value={interviewDate} onChange={(e) => setInterviewDate(e.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="recruitmentSource">Section A — How did they first hear about Nourish? *</Label>
+            <Label htmlFor="recruitmentSource">{tx('Section A — How did they first hear about Nourish? *')}</Label>
             <Select id="recruitmentSource" value={recruitmentSource} onChange={(e) => setRecruitmentSource(e.target.value)}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {CANDIDATE_SOURCES.map((source) => (
                 <option key={source} value={source}>
                   {CANDIDATE_SOURCE_LABELS[source] ?? source}
@@ -176,14 +178,14 @@ export function ExitInterviewFormPage() {
               ))}
             </Select>
             {recruitmentSource === 'other' && (
-              <Textarea placeholder="Please specify" value={recruitmentSourceOther} onChange={(e) => setRecruitmentSourceOther(e.target.value)} />
+              <Textarea placeholder={tx('Please specify')} value={recruitmentSourceOther} onChange={(e) => setRecruitmentSourceOther(e.target.value)} />
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="joinReason">Section B — Most important reason they joined *</Label>
+            <Label htmlFor="joinReason">{tx('Section B — Most important reason they joined *')}</Label>
             <Select id="joinReason" value={joinReason} onChange={(e) => setJoinReason(e.target.value)}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {JOIN_REASONS.map((reason) => (
                 <option key={reason} value={reason}>
                   {JOIN_REASON_LABELS[reason]}
@@ -191,14 +193,14 @@ export function ExitInterviewFormPage() {
               ))}
             </Select>
             {joinReason === 'other' && (
-              <Textarea placeholder="Please specify" value={joinReasonOther} onChange={(e) => setJoinReasonOther(e.target.value)} />
+              <Textarea placeholder={tx('Please specify')} value={joinReasonOther} onChange={(e) => setJoinReasonOther(e.target.value)} />
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="exitReason">Section C — Main reason for leaving *</Label>
+            <Label htmlFor="exitReason">{tx('Section C — Main reason for leaving *')}</Label>
             <Select id="exitReason" value={exitReason} onChange={(e) => setExitReason(e.target.value)}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {EXIT_REASONS.map((reason) => (
                 <option key={reason} value={reason}>
                   {EXIT_REASON_LABELS[reason]}
@@ -206,31 +208,31 @@ export function ExitInterviewFormPage() {
               ))}
             </Select>
             {exitReason === 'other' && (
-              <Textarea placeholder="Please specify" value={exitReasonOther} onChange={(e) => setExitReasonOther(e.target.value)} />
+              <Textarea placeholder={tx('Please specify')} value={exitReasonOther} onChange={(e) => setExitReasonOther(e.target.value)} />
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="resignationCategory">Section D — Resignation category *</Label>
+            <Label htmlFor="resignationCategory">{tx('Section D — Resignation category *')}</Label>
             <Select
               id="resignationCategory"
               value={resignationCategory}
               onChange={(e) => setResignationCategory(e.target.value as 'voluntary' | 'involuntary')}
             >
-              <option value="">Select…</option>
-              <option value="voluntary">Voluntary</option>
-              <option value="involuntary">Involuntary</option>
+              <option value="">{tx('Select…')}</option>
+              <option value="voluntary">{tx('Voluntary')}</option>
+              <option value="involuntary">{tx('Involuntary')}</option>
             </Select>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="expectationsWereClear">Section E — Were expectations clear at hire? *</Label>
+            <Label htmlFor="expectationsWereClear">{tx('Section E — Were expectations clear at hire? *')}</Label>
             <Select
               id="expectationsWereClear"
               value={expectationsWereClear}
               onChange={(e) => setExpectationsWereClear(e.target.value as 'yes' | 'no')}
             >
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {YES_NO.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -239,7 +241,7 @@ export function ExitInterviewFormPage() {
             </Select>
             {expectationsWereClear === 'no' && (
               <Textarea
-                placeholder="Explain *"
+                placeholder={tx('Explain *')}
                 value={expectationsExplanation}
                 onChange={(e) => setExpectationsExplanation(e.target.value)}
               />
@@ -247,13 +249,13 @@ export function ExitInterviewFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="trainingMetExpectations">Section F — Did training meet expectations? *</Label>
+            <Label htmlFor="trainingMetExpectations">{tx('Section F — Did training meet expectations? *')}</Label>
             <Select
               id="trainingMetExpectations"
               value={trainingMetExpectations}
               onChange={(e) => setTrainingMetExpectations(e.target.value as 'yes' | 'no')}
             >
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {YES_NO.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -261,14 +263,14 @@ export function ExitInterviewFormPage() {
               ))}
             </Select>
             {trainingMetExpectations === 'no' && (
-              <Textarea placeholder="Explain *" value={trainingExplanation} onChange={(e) => setTrainingExplanation(e.target.value)} />
+              <Textarea placeholder={tx('Explain *')} value={trainingExplanation} onChange={(e) => setTrainingExplanation(e.target.value)} />
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="intendedTenure">Section G — How long did they intend to stay when they joined? *</Label>
+            <Label htmlFor="intendedTenure">{tx('Section G — How long did they intend to stay when they joined? *')}</Label>
             <Select id="intendedTenure" value={intendedTenure} onChange={(e) => setIntendedTenure(e.target.value)}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {INTENDED_TENURES.map((t) => (
                 <option key={t} value={t}>
                   {INTENDED_TENURE_LABELS[t]}
@@ -283,21 +285,21 @@ export function ExitInterviewFormPage() {
         <Card key={section}>
           <CardContent className="flex flex-col gap-3 p-4">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              {section === 'company' ? 'Section H — Company' : section === 'manager' ? 'Section I — Manager' : 'Section J — Culture'}
+              {section === 'company' ? tx('Section H — Company') : section === 'manager' ? tx('Section I — Manager') : tx('Section J — Culture')}
             </h2>
             {ratingsBySection[section].map((item) => (
               <div key={item.itemKey} className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-foreground">{item.itemLabel}</p>
+                <p className="text-sm text-foreground">{tx(item.itemLabel)}</p>
                 <Select
-                  aria-label={item.itemLabel}
+                  aria-label={tx(item.itemLabel)}
                   value={scores[item.itemKey] ?? ''}
                   onChange={(e) => setScores((prev) => ({ ...prev, [item.itemKey]: Number(e.target.value) as 1 | 2 | 3 | 4 }))}
                 >
-                  <option value="">Score…</option>
-                  <option value="1">1 — Very Bad</option>
-                  <option value="2">2 — Bad</option>
-                  <option value="3">3 — Good</option>
-                  <option value="4">4 — Very Good</option>
+                  <option value="">{tx('Score…')}</option>
+                  <option value="1">{tx('1 — Very Bad')}</option>
+                  <option value="2">{tx('2 — Bad')}</option>
+                  <option value="3">{tx('3 — Good')}</option>
+                  <option value="4">{tx('4 — Very Good')}</option>
                 </Select>
               </div>
             ))}
@@ -308,9 +310,9 @@ export function ExitInterviewFormPage() {
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wouldReturnToWork">Section K — Would they consider working here again? *</Label>
+            <Label htmlFor="wouldReturnToWork">{tx('Section K — Would they consider working here again? *')}</Label>
             <Select id="wouldReturnToWork" value={wouldReturnToWork} onChange={(e) => setWouldReturnToWork(e.target.value as 'yes' | 'no')}>
-              <option value="">Select…</option>
+              <option value="">{tx('Select…')}</option>
               {YES_NO.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -319,7 +321,7 @@ export function ExitInterviewFormPage() {
             </Select>
             {wouldReturnToWork === 'no' && (
               <Textarea
-                placeholder="Explain *"
+                placeholder={tx('Explain *')}
                 value={wouldReturnExplanation}
                 onChange={(e) => setWouldReturnExplanation(e.target.value)}
               />
@@ -328,19 +330,19 @@ export function ExitInterviewFormPage() {
 
           <label className="flex items-center gap-2 text-sm text-foreground">
             <Checkbox checked={employeeAcknowledged} onChange={(e) => setEmployeeAcknowledged(e.target.checked)} />
-            Employee acknowledges this interview
+            {tx('Employee acknowledges this interview')}
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground">
             <Checkbox checked={interviewerAcknowledged} onChange={(e) => setInterviewerAcknowledged(e.target.checked)} />
-            Interviewer (HR) acknowledges this interview
+            {tx('Interviewer (HR) acknowledges this interview')}
           </label>
 
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => navigate(`/hr/offboarding/${checklistId}`)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button onClick={handleSubmit} disabled={!canSubmit || submitting} loading={submitting}>
-              Submit exit interview
+              {tx('Submit exit interview')}
             </Button>
           </div>
         </CardContent>

@@ -5,21 +5,23 @@ import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
 import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, txMap, useLang, txServer } from '@/lib/i18n'
+import { TASK_STATUS_LABELS } from '@/features/communications/tasks/taskFormat'
 import * as offboardingService from '../offboardingService'
 import type { DocumentChecklistItem, OffboardingChecklist, Task } from '@/types'
 
 const LIST_ROUTE = '/hr/offboarding'
 
 const TIER_SECTIONS: Array<{ tier: DocumentChecklistItem['tier']; title: string; description: string }> = [
-  { tier: 'mandatory', title: 'Required', description: 'All of these must be received before offboarding can close.' },
-  { tier: 'optional', title: 'Optional', description: 'Collected if available. Never blocks.' },
+  { tier: 'mandatory', get title() { return tx('Required') }, get description() { return tx('All of these must be received before offboarding can close.') } },
+  { tier: 'optional', get title() { return tx('Optional') }, get description() { return tx('Collected if available. Never blocks.') } },
 ]
 
-const ITEM_STATUS_LABELS: Record<DocumentChecklistItem['status'], string> = {
+const ITEM_STATUS_LABELS: Record<DocumentChecklistItem['status'], string> = txMap({
   pending: 'Pending',
   received: 'Received',
   notApplicable: 'N/A',
-}
+})
 
 const ITEM_STATUS_ICON: Record<DocumentChecklistItem['status'], LucideIcon> = {
   pending: Circle,
@@ -29,6 +31,7 @@ const ITEM_STATUS_ICON: Record<DocumentChecklistItem['status'], LucideIcon> = {
 
 /** employee-onboarding-exit-checklist.md §5 — the F01 OUT checklist for one exit. */
 export function OffboardingChecklistPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -63,11 +66,11 @@ export function OffboardingChecklistPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That offboarding checklist no longer exists."
+          title={tx('Not found')}
+          description={tx('That offboarding checklist no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to offboarding
+              {tx('Back to offboarding')}
             </Button>
           }
         />
@@ -86,7 +89,7 @@ export function OffboardingChecklistPage() {
       await offboardingService.updateOffboardingItem({ checklistId: id, itemNumber, itemStatus })
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not update that item.')
+      toast.error(error instanceof Error ? error.message : tx('Could not update that item.'))
     } finally {
       setBusy(false)
     }
@@ -96,10 +99,10 @@ export function OffboardingChecklistPage() {
     setBusy(true)
     try {
       await offboardingService.completeOffboarding(id)
-      toast.success('Offboarding complete.')
+      toast.success(tx('Offboarding complete.'))
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not close the checklist.')
+      toast.error(error instanceof Error ? error.message : tx('Could not close the checklist.'))
     } finally {
       setBusy(false)
     }
@@ -109,14 +112,13 @@ export function OffboardingChecklistPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back to offboarding">
+          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back to offboarding')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-xl font-semibold text-foreground">{row.employeeName}</h1>
             <p className="text-sm text-muted-foreground">
-              Last day {row.lastWorkingDate} ·{' '}
-              {row.status === 'completed' ? 'Complete' : `${outstanding.length} required outstanding`}
+              {tx('Last day {lastWorkingDate} · {value}', { lastWorkingDate: row.lastWorkingDate, value: row.status === 'completed' ? tx('Complete') : tx('{outstandingCount} required outstanding', { outstandingCount: outstanding.length }) })}
             </p>
           </div>
         </div>
@@ -124,25 +126,25 @@ export function OffboardingChecklistPage() {
         <div className="flex flex-wrap gap-2">
           <PermissionGuard permission={PERMISSIONS.EXIT_INTERVIEWS_VIEW}>
             {row.exitInterviewId ? (
-              <StatusPill tone="success" icon={Check} label="Exit interview done" />
+              <StatusPill tone="success" icon={Check} label={tx('Exit interview done')} />
             ) : (
               <Button variant="secondary" onClick={() => navigate(`/hr/offboarding/${id}/exit-interview`)}>
                 <ClipboardCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Conduct exit interview
+                {tx('Conduct exit interview')}
               </Button>
             )}
           </PermissionGuard>
           {row.status === 'completed' && (
             <Button variant="secondary" onClick={() => navigate(`/hr/offboarding/${id}/statement`)}>
               <FileText className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Clearance statement
+              {tx('Clearance statement')}
             </Button>
           )}
         </div>
       </div>
 
       <p className="rounded-md bg-sunken p-3 text-xs text-muted-foreground">
-        Upload scans, not originals — HR photocopies and returns the original document straight away.
+        {tx('Upload scans, not originals — HR photocopies and returns the original document straight away.')}
       </p>
 
       {TIER_SECTIONS.map((section) => {
@@ -161,7 +163,7 @@ export function OffboardingChecklistPage() {
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <p className="text-sm text-foreground">
                     <span className="font-mono text-xs text-muted-foreground">{item.itemNumber}. </span>
-                    {item.label}
+                    {tx(item.label)}
                   </p>
 
                   <div className="flex shrink-0 items-center gap-2">
@@ -172,13 +174,13 @@ export function OffboardingChecklistPage() {
                     />
                     {canManage && row.status !== 'completed' && (
                       <Select
-                        aria-label={`Status for item ${item.itemNumber}`}
+                        aria-label={tx('Status for item {itemNumber}', { itemNumber: item.itemNumber })}
                         value={item.status}
                         disabled={busy}
                         onChange={(e) => handleItemChange(item.itemNumber, e.target.value as DocumentChecklistItem['status'])}
                       >
-                        <option value="pending">Pending</option>
-                        <option value="received">Received</option>
+                        <option value="pending">{tx('Pending')}</option>
+                        <option value="received">{tx('Received')}</option>
                         <option value="notApplicable">N/A</option>
                       </Select>
                     )}
@@ -192,24 +194,24 @@ export function OffboardingChecklistPage() {
 
       <section className="flex flex-col gap-2">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Tasks</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tx('Tasks')}</h2>
           <p className="text-xs text-muted-foreground">
             {row.handoverRequired
-              ? 'Includes a Task/Work Reassignment Review — this role is backoffice or supervisor level and above.'
-              : 'No Task/Work Reassignment Review — this role is floor/service staff.'}
+              ? tx('Includes a Task/Work Reassignment Review — this role is backoffice or supervisor level and above.')
+              : tx('No Task/Work Reassignment Review — this role is floor/service staff.')}
           </p>
         </div>
         {tasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No tasks visible to you for this checklist.</p>
+          <p className="text-sm text-muted-foreground">{tx('No tasks visible to you for this checklist.')}</p>
         ) : (
           tasks.map((task) => (
             <Card key={task.id}>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <p className="text-sm text-foreground">{task.title}</p>
+                <p className="text-sm text-foreground">{txServer(task.title)}</p>
                 <StatusPill
                   tone={task.taskStatus === 'completed' ? 'success' : 'draft'}
                   icon={task.taskStatus === 'completed' ? Check : Circle}
-                  label={task.taskStatus}
+                  label={TASK_STATUS_LABELS[task.taskStatus]}
                 />
               </CardContent>
             </Card>
@@ -220,7 +222,7 @@ export function OffboardingChecklistPage() {
       {canManage && row.status !== 'completed' && (
         <div className="flex justify-end">
           <Button onClick={handleComplete} disabled={outstanding.length > 0} loading={busy}>
-            {outstanding.length > 0 ? `${outstanding.length} required outstanding` : 'Close offboarding'}
+            {outstanding.length > 0 ? tx('{outstandingCount} required outstanding', { outstandingCount: outstanding.length }) : tx('Close offboarding')}
           </Button>
         </div>
       )}

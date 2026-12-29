@@ -2,9 +2,10 @@ import { PackagePlus, PackageMinus, PackageX, ArrowLeftRight, ArrowRightLeft, Wr
 import type { StatusTone } from '@/components/ui'
 import { DEPARTMENTS, OUTLETS } from '@/constants/organization'
 import { POSITION_LABELS } from '@/constants/positions'
+import { tx, txMap } from '@/lib/i18n'
 import type { InventoryCategory, MovementType, StockMovement } from '@/types'
 
-export const INVENTORY_CATEGORY_LABELS: Record<InventoryCategory, string> = {
+export const INVENTORY_CATEGORY_LABELS: Record<InventoryCategory, string> = txMap({
   uniform: 'Uniform',
   safetyShoes: 'Safety Shoes',
   apron: 'Apron',
@@ -16,7 +17,7 @@ export const INVENTORY_CATEGORY_LABELS: Record<InventoryCategory, string> = {
   handTowelBlack: 'Hand Towel Black',
   nametag: 'Nametag',
   other: 'Other',
-}
+})
 
 /** Central store all uniform/asset stock is received into, issued from, and transferred out of — mirrors functions/src/hr/inventory/helpers.ts's HR_STORE_ID. Not a real outlet, so it stays out of OUTLETS. */
 export const HR_STORE_ID = 'hr_store'
@@ -28,14 +29,14 @@ export function locationName(outletId: string): string {
   return OUTLETS.find((o) => o.id === outletId)?.name ?? outletId
 }
 
-export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
+export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = txMap({
   receive: 'Received',
   issue: 'Issued',
   return: 'Returned',
   transferOut: 'Transferred out',
   transferIn: 'Transferred in',
   adjustment: 'Adjusted',
-}
+})
 
 export const MOVEMENT_TYPE_TONE: Record<MovementType, StatusTone> = {
   receive: 'success',
@@ -78,7 +79,7 @@ export function formatIssuedTo(movement: StockMovement): string | null {
     : null
 
   if (!movement.issuedToEmployeeId || !movement.issuedToEmployeeName) {
-    return department ? `Item out for ${department}` : null
+    return department ? tx('Item out for {department}', { department }) : null
   }
 
   const outlet = locationName(movement.outletId)
@@ -86,7 +87,7 @@ export function formatIssuedTo(movement: StockMovement): string | null {
     ? (POSITION_LABELS[movement.issuedToPosition as keyof typeof POSITION_LABELS] ?? movement.issuedToPosition)
     : null
   const target = [movement.issuedToEmployeeName, outlet, department, position].filter(Boolean).join(' · ')
-  return `Item out for ${target}`
+  return tx('Item out for {target}', { target })
 }
 
 /** "{qty} x {unit cost} = {total cost}" for the movement history line. */

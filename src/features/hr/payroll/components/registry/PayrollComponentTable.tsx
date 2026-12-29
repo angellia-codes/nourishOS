@@ -1,6 +1,7 @@
 import { Badge, Button } from '@/components/ui'
 import { ReportTable, type ReportTableColumn } from '@/components/shared'
 import { STATUTORY_COMPONENTS } from '@/constants/payroll'
+import { tx, useLang, txKey } from '@/lib/i18n'
 import type { PayrollComponent } from '@/types'
 
 /**
@@ -19,15 +20,16 @@ export function PayrollComponentTable({
   components: PayrollComponent[]
   onEdit?: (component: PayrollComponent) => void
 }) {
+  useLang()
   const columns: ReportTableColumn<PayrollComponent>[] = [
-    { header: 'Code', value: (c) => <span className="font-mono text-xs">{c.code}</span> },
-    { header: 'Label (EN)', value: (c) => c.labelEn },
-    { header: 'Label (ID)', value: (c) => c.labelId },
-    { header: 'Type', value: (c) => (c.type === 'earning' ? 'Earning' : 'Deduction') },
-    { header: 'Order', value: (c) => String(c.sortOrder), align: 'right' },
+    { header: tx('Code'), value: (c) => <span className="font-mono text-xs">{c.code}</span> },
+    { header: tx('Label (EN)'), value: (c) => c.labelEn },
+    { header: tx('Label (ID)'), value: (c) => c.labelId },
+    { header: tx('Type'), value: (c) => (c.type === 'earning' ? tx('Earning') : tx('Deduction')) },
+    { header: tx('Order'), value: (c) => String(c.sortOrder), align: 'right' },
     {
-      header: 'Status',
-      value: (c) => <Badge variant={c.isActive ? 'success' : 'neutral'}>{c.isActive ? 'Active' : 'Inactive'}</Badge>,
+      header: tx('Status'),
+      value: (c) => <Badge variant={c.isActive ? 'success' : 'neutral'}>{c.isActive ? tx('Active') : tx('Inactive')}</Badge>,
     },
     ...(onEdit
       ? [
@@ -35,7 +37,7 @@ export function PayrollComponentTable({
             header: '',
             value: (c: PayrollComponent) => (
               <Button variant="ghost" size="sm" onClick={() => onEdit(c)}>
-                Edit
+                {tx('Edit')}
               </Button>
             ),
             align: 'right' as const,
@@ -47,19 +49,18 @@ export function PayrollComponentTable({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Discretionary components</h2>
+        <h2 className="text-sm font-semibold text-foreground">{tx('Discretionary components')}</h2>
         <p className="text-sm text-muted-foreground">
-          Editable. Deactivating one hides it from future imports; it is never deleted, because historical payslips
-          reference it.
+          {tx('Editable. Deactivating one hides it from future imports; it is never deleted, because historical payslips reference it.')}
         </p>
         <ReportTable columns={columns} rows={components} rowKey={(c) => c.id} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Statutory components</h2>
+        <h2 className="text-sm font-semibold text-foreground">{tx('Statutory components')}</h2>
         <p className="text-sm text-muted-foreground">
-          Owned by code, not editable here — their rates and bases are law. The five marked{' '}
-          <em>employer contribution</em> print on both sides of the slip and net to zero.
+          {tx('Owned by code, not editable here — their rates and bases are law. The five marked')}{' '}
+          <em>{tx('employer contribution')}</em>{' '}{tx('print on both sides of the slip and net to zero.')}
         </p>
         <ReportTable columns={STATUTORY_COLUMNS} rows={STATUTORY_ROWS} rowKey={(row) => row.id} />
       </section>
@@ -77,18 +78,18 @@ const STATUTORY_ROWS: StatutoryRow[] = Object.entries(STATUTORY_COMPONENTS)
   .sort((a, b) => a[1].sortOrder - b[1].sortOrder)
   .map(([id, component]) => ({
     id,
-    label: component.label,
+    get label() { return component.label },
     side:
       component.side === 'both'
-        ? 'Employer contribution (both sides)'
+        ? txKey('Employer contribution (both sides)')
         : component.side === 'income'
-          ? 'Income'
-          : 'Deduction',
+          ? txKey('Income')
+          : txKey('Deduction'),
     // PPh 21 is CSV-supplied and not recomputable until a tax engine exists (§4.1).
   }))
 
 const STATUTORY_COLUMNS: ReportTableColumn<StatutoryRow>[] = [
-  { header: 'Code', value: (r) => <span className="font-mono text-xs">{r.id}</span> },
-  { header: 'Label', value: (r) => r.label },
-  { header: 'Prints as', value: (r) => r.side },
+  { get header() { return tx('Code') }, value: (r) => <span className="font-mono text-xs">{r.id}</span> },
+  { get header() { return tx('Label') }, value: (r) => r.label },
+  { get header() { return tx('Prints as') }, value: (r) => tx(r.side) },
 ]

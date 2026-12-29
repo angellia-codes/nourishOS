@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select,
 import { useAuth, useToast } from '@/hooks'
 import { OUTLETS } from '@/constants'
 import { PRIORITY, type Priority } from '@/constants/statuses'
+import { tx, useLang } from '@/lib/i18n'
 import { INCIDENT_ROUTING, INCIDENT_SEVERITY_LABELS, INCIDENT_TYPE_LABELS } from '../incidentFormat'
 import * as incidentService from '../incidentService'
 import type { IncidentPerson, IncidentType } from '@/types'
@@ -19,6 +20,7 @@ function newId(prefix: string): string {
 
 /** Incident Report form — incident-report.md §4 Sections A–C. Attachments (§4 Section D) are added afterward from the detail page, once a doc id exists to attach files against. */
 export function IncidentReportFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -64,11 +66,11 @@ export function IncidentReportFormPage() {
         emergencyServicesCalled: emergencyServices === 'yes',
         outletId,
       })
-      const workOrderNote = linkedWorkOrderId ? ' Linked work order created.' : ''
-      toast.success(`${incidentNumber} reported and routed to ${INCIDENT_ROUTING[incidentType]}.${workOrderNote}`)
+      const workOrderNote = linkedWorkOrderId ? ` ${tx('Linked work order created.')}` : ''
+      toast.success(tx('{incidentNumber} reported and routed to {incidentType}.{workOrderNote}', { incidentNumber, incidentType: INCIDENT_ROUTING[incidentType], workOrderNote }))
       navigate('/operations/incidents')
     } catch {
-      toast.error('Failed to report incident. Please try again.')
+      toast.error(tx('Failed to report incident. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -77,30 +79,30 @@ export function IncidentReportFormPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/incidents')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/incidents')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Report Incident</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Report Incident')}</h1>
           <p className="text-sm text-muted-foreground">
-            Will be assigned to: <span className="font-medium text-foreground">{INCIDENT_ROUTING[incidentType]}</span>
-            {severity === 'critical' && ' · Critical — GM notified immediately'}
+            {tx('Will be assigned to:')}{' '}<span className="font-medium text-foreground">{INCIDENT_ROUTING[incidentType]}</span>
+            {severity === 'critical' && ` ${tx('· Critical — GM notified immediately')}`}
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>What Happened</CardTitle>
+          <CardTitle>{tx('What Happened')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="incTitle">Title *</Label>
+            <Label htmlFor="incTitle">{tx('Title *')}</Label>
             <Input id="incTitle" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incType">Incident Type *</Label>
+              <Label htmlFor="incType">{tx('Incident Type *')}</Label>
               <Select id="incType" value={incidentType} onChange={(e) => setIncidentType(e.target.value as IncidentType)}>
                 {Object.entries(INCIDENT_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -110,7 +112,7 @@ export function IncidentReportFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incSeverity">Severity *</Label>
+              <Label htmlFor="incSeverity">{tx('Severity *')}</Label>
               <Select id="incSeverity" value={severity} onChange={(e) => setSeverity(e.target.value as Priority)}>
                 {Object.entries(INCIDENT_SEVERITY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -121,27 +123,27 @@ export function IncidentReportFormPage() {
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="incDescription">Description *</Label>
+            <Label htmlFor="incDescription">{tx('Description *')}</Label>
             <Textarea id="incDescription" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incOccurredAt">Date/Time Occurred *</Label>
+              <Label htmlFor="incOccurredAt">{tx('Date/Time Occurred *')}</Label>
               <Input id="incOccurredAt" type="datetime-local" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incLocation">Location *</Label>
+              <Label htmlFor="incLocation">{tx('Location *')}</Label>
               <Input
                 id="incLocation"
-                placeholder='e.g. "Kitchen — walk-in chiller"'
+                placeholder={tx('e.g. "Kitchen — walk-in chiller"')}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incOutlet">Outlet *</Label>
+              <Label htmlFor="incOutlet">{tx('Outlet *')}</Label>
               <Select id="incOutlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
-                <option value="">Select an outlet…</option>
+                <option value="">{tx('Select an outlet…')}</option>
                 {OUTLETS.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
                     {outlet.name}
@@ -155,34 +157,34 @@ export function IncidentReportFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>People Involved</CardTitle>
+          <CardTitle>{tx('People Involved')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {people.map((person) => (
             <div key={person.id} className="flex gap-2">
               <Input
-                placeholder="Name"
+                placeholder={tx('Name')}
                 value={person.name}
                 onChange={(e) => setPeople((prev) => prev.map((p) => (p.id === person.id ? { ...p, name: e.target.value } : p)))}
               />
               <Select
-                aria-label="Role"
+                aria-label={tx('Role')}
                 value={person.role}
                 onChange={(e) =>
                   setPeople((prev) => prev.map((p) => (p.id === person.id ? { ...p, role: e.target.value as PersonRow['role'] } : p)))
                 }
               >
-                <option value="employee">Employee</option>
-                <option value="customer">Customer</option>
-                <option value="vendor">Vendor</option>
-                <option value="other">Other</option>
+                <option value="employee">{tx('Employee')}</option>
+                <option value="customer">{tx('Customer')}</option>
+                <option value="vendor">{tx('Vendor')}</option>
+                <option value="other">{tx('Other')}</option>
               </Select>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 onClick={() => setPeople((prev) => prev.filter((p) => p.id !== person.id))}
-                aria-label="Remove person"
+                aria-label={tx('Remove person')}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </Button>
@@ -196,25 +198,25 @@ export function IncidentReportFormPage() {
             onClick={() => setPeople((prev) => [...prev, { id: newId('person'), name: '', role: 'employee' }])}
           >
             <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-            Add Person
+            {tx('Add Person')}
           </Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Immediate Response</CardTitle>
+          <CardTitle>{tx('Immediate Response')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="incAction">Immediate Action Taken *</Label>
+            <Label htmlFor="incAction">{tx('Immediate Action Taken *')}</Label>
             <Textarea id="incAction" value={immediateAction} onChange={(e) => setImmediateAction(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="incEmergency">First Aid / Emergency Services Called?{isInjury && ' * (required for workplace injury)'}</Label>
+            <Label htmlFor="incEmergency">{tx('First Aid / Emergency Services Called?{value}', { value: isInjury && ` ${tx('* (required for workplace injury)')}` })}</Label>
             <Select id="incEmergency" value={emergencyServices} onChange={(e) => setEmergencyServices(e.target.value as 'yes' | 'no')}>
-              <option value="no">No</option>
-              <option value="yes">Yes</option>
+              <option value="no">{tx('No')}</option>
+              <option value="yes">{tx('Yes')}</option>
             </Select>
           </div>
         </CardContent>
@@ -222,10 +224,10 @@ export function IncidentReportFormPage() {
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={() => navigate('/operations/incidents')} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button type="button" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-          {submitting ? <Spinner className="h-4 w-4" /> : 'Submit Incident Report'}
+          {submitting ? <Spinner className="h-4 w-4" /> : tx('Submit Incident Report')}
         </Button>
       </div>
     </div>

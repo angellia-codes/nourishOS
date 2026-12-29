@@ -1,3 +1,5 @@
+import { tx, useLang } from '@/lib/i18n'
+
 export interface TrendPointItem {
   label: string
   value: number
@@ -33,11 +35,12 @@ interface TrendLineProps {
  * overlapping translucent areas read as a third colour.
  */
 export function TrendLine({ points, series, height = 160, valueFormatter = String }: TrendLineProps) {
+  useLang()
   const allSeries: TrendSeries[] = series ?? (points ? [{ label: '', points }] : [])
   const axis = allSeries[0]?.points ?? []
 
   if (allSeries.length === 0 || axis.length < 2) {
-    return <p className="text-sm text-muted-foreground">Not enough history to chart.</p>
+    return <p className="text-sm text-muted-foreground">{tx('Not enough history to chart.')}</p>
   }
 
   const values = allSeries.flatMap((line) => line.points.map((point) => point.value))
@@ -133,7 +136,7 @@ export function TrendLine({ points, series, height = 160, valueFormatter = Strin
         ))}
       </div>
       <p className="text-[10px] text-muted-foreground">
-        Scale {valueFormatter(min)}–{valueFormatter(max)}, not zero-based.
+        {tx('Scale {min}–{max}, not zero-based.', { min: valueFormatter(min), max: valueFormatter(max) })}
       </p>
     </div>
   )

@@ -1,9 +1,11 @@
 import { useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 
 /** Enter navigates to the results page — no live-as-you-type dropdown, so this is one query, not N per keystroke. */
 export function SearchBar() {
+  useLang()
   const navigate = useNavigate()
   const [value, setValue] = useState('')
 
@@ -22,8 +24,8 @@ export function SearchBar() {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Search employees, SOPs, more…"
-        aria-label="Search"
+        placeholder={tx('Search employees, SOPs, more…')}
+        aria-label={tx('Search')}
         className="w-full truncate bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none"
       />
     </div>

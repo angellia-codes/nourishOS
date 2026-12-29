@@ -5,12 +5,14 @@ import { Badge, Button, Card, CardContent } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as shiftReportService from '../shiftReportService'
 import { REPORT_TYPE_LABELS, flaggedIssues, formatReportDate, outletName } from '../shiftReportFormat'
 import type { ShiftReport } from '@/types'
 
 /** opening_closing_shift_report_template.md — the register of filed shift reports. */
 export function ShiftReportsFeedPage() {
+  useLang()
   const navigate = useNavigate()
   const [reports, setReports] = useState<ShiftReport[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -23,18 +25,18 @@ export function ShiftReportsFeedPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Shift Reports</h1>
-          <p className="text-sm text-muted-foreground">Opening and closing reports across all outlets.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Shift Reports')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Opening and closing reports across all outlets.')}</p>
         </div>
         <PermissionGuard permission={PERMISSIONS.SHIFT_REPORTS_SUBMIT}>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => navigate('/operations/shift-reports/new/opening')}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Opening
+              {tx('Opening')}
             </Button>
             <Button onClick={() => navigate('/operations/shift-reports/new/closing')}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Closing
+              {tx('Closing')}
             </Button>
           </div>
         </PermissionGuard>
@@ -46,12 +48,12 @@ export function ShiftReportsFeedPage() {
         <ListSkeleton />
       ) : reports.length === 0 ? (
         <EmptyState
-          title="No shift reports yet"
-          description="Reports filed at the start and end of each shift appear here."
+          title={tx('No shift reports yet')}
+          description={tx('Reports filed at the start and end of each shift appear here.')}
           action={
             <PermissionGuard permission={PERMISSIONS.SHIFT_REPORTS_SUBMIT}>
               <Button variant="secondary" onClick={() => navigate('/operations/shift-reports/new/opening')}>
-                File an opening report
+                {tx('File an opening report')}
               </Button>
             </PermissionGuard>
           }
@@ -85,7 +87,7 @@ export function ShiftReportsFeedPage() {
                     {report.unavailableItems.length > 0 && (
                       <Badge variant="warning">
                         <PackageX className="h-3 w-3" aria-hidden="true" />
-                        {report.unavailableItems.length} unavailable
+                        {tx('{unavailableItemsCount} unavailable', { unavailableItemsCount: report.unavailableItems.length })}
                       </Badge>
                     )}
                     {issues.map((issue) => (
@@ -95,7 +97,7 @@ export function ShiftReportsFeedPage() {
                       </Badge>
                     ))}
                     {report.unavailableItems.length === 0 && issues.length === 0 && (
-                      <span className="text-xs text-muted-foreground">Routine shift — nothing flagged.</span>
+                      <span className="text-xs text-muted-foreground">{tx('Routine shift — nothing flagged.')}</span>
                     )}
                   </div>
                 </CardContent>

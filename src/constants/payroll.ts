@@ -1,3 +1,5 @@
+import { tx } from '@/lib/i18n'
+
 /**
  * Payroll component registry — payroll-components-payslip-design.md §4.1/§4.3/§5.
  *
@@ -38,43 +40,43 @@ export interface StatutoryComponent {
 export const STATUTORY_COMPONENTS: Record<string, StatutoryComponent> = {
   JKK_COMPANY: {
     side: 'both', pairId: 'jkk',
-    sortOrder: 13, csvColumn: 'JKK', label: 'Jaminan Kecelakaan Kerja',
+    sortOrder: 13, csvColumn: 'JKK', get label() { return tx('Jaminan Kecelakaan Kerja') },
   },
   JKM_COMPANY: {
     side: 'both', pairId: 'jkm',
-    sortOrder: 14, csvColumn: 'JKM', label: 'Jaminan Kematian',
+    sortOrder: 14, csvColumn: 'JKM', get label() { return tx('Jaminan Kematian') },
   },
   BPJS_KES_COMPANY: {
     side: 'both', pairId: 'bpjsKes',
-    sortOrder: 15, csvColumn: 'BPJS_KES_COMPANY', label: 'BPJS Kesehatan (Perusahaan)',
+    sortOrder: 15, csvColumn: 'BPJS_KES_COMPANY', get label() { return tx('BPJS Kesehatan (Perusahaan)') },
   },
   JHT_COMPANY: {
     side: 'both', pairId: 'jht',
-    sortOrder: 16, csvColumn: 'JHT_COMPANY', label: 'Jaminan Hari Tua (Perusahaan)',
+    sortOrder: 16, csvColumn: 'JHT_COMPANY', get label() { return tx('Jaminan Hari Tua (Perusahaan)') },
   },
   JP_COMPANY: {
     side: 'both', pairId: 'jp',
-    sortOrder: 17, csvColumn: 'JP_COMPANY', label: 'Jaminan Pensiun (Perusahaan)',
+    sortOrder: 17, csvColumn: 'JP_COMPANY', get label() { return tx('Jaminan Pensiun (Perusahaan)') },
   },
   BPJS_KES_EMPLOYEE: {
     side: 'deduction',
-    sortOrder: 2, csvColumn: 'BPJS_KES_EMPLOYEE', label: 'BPJS Kesehatan',
+    sortOrder: 2, csvColumn: 'BPJS_KES_EMPLOYEE', get label() { return tx('BPJS Kesehatan') },
   },
   BPJS_KES_FAMILY: {
     side: 'deduction',
-    sortOrder: 3, csvColumn: 'BPJS_KES_FAMILY', label: 'BPJS Kesehatan Keluarga',
+    sortOrder: 3, csvColumn: 'BPJS_KES_FAMILY', get label() { return tx('BPJS Kesehatan Keluarga') },
   },
   JHT_EMPLOYEE: {
     side: 'deduction',
-    sortOrder: 4, csvColumn: 'JHT_EMPLOYEE', label: 'Jaminan Hari Tua (Karyawan)',
+    sortOrder: 4, csvColumn: 'JHT_EMPLOYEE', get label() { return tx('Jaminan Hari Tua (Karyawan)') },
   },
   JP_EMPLOYEE: {
     side: 'deduction',
-    sortOrder: 5, csvColumn: 'JP_EMPLOYEE', label: 'Jaminan Pensiun (Karyawan)',
+    sortOrder: 5, csvColumn: 'JP_EMPLOYEE', get label() { return tx('Jaminan Pensiun (Karyawan)') },
   },
   PPH21: {
     side: 'deduction',
-    sortOrder: 7, csvColumn: 'PPH21', label: 'Tax PPh 21 from Salary',
+    sortOrder: 7, csvColumn: 'PPH21', get label() { return tx('Tax PPh 21 from Salary') },
   },
 }
 

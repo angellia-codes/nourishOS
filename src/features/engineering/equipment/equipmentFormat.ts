@@ -2,6 +2,7 @@ import { AlertOctagon, AlertTriangle, Archive, CircleDot, Info, ShieldCheck, Wre
 import type { StatusTone } from '@/components/ui'
 import { EQUIPMENT_CATEGORY_LABELS, EQUIPMENT_CRITICALITY_LABELS, EQUIPMENT_STATUS_LABELS } from '@/constants'
 import type { Equipment, EquipmentCriticality, EquipmentStatus } from '@/types'
+import { tx } from '@/lib/i18n'
 
 export const EQUIPMENT_STATUS_TONE: Record<EquipmentStatus, StatusTone> = {
   active: 'success',
@@ -37,7 +38,7 @@ export function formatCategorySpec(equipment: Equipment): string {
 
 export function formatCriticalityLabel(equipment: Equipment): string {
   const label = EQUIPMENT_CRITICALITY_LABELS[equipment.criticality] ?? equipment.criticality
-  return equipment.criticalityOverridden ? `${label} (override)` : label
+  return equipment.criticalityOverridden ? tx('{label} (override)', { label }) : label
 }
 
 export function formatStatusLabel(status: EquipmentStatus): string {

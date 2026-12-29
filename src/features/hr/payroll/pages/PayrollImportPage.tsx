@@ -4,6 +4,7 @@ import { ArrowLeft, FileCheck2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Select, Spinner } from '@/components/ui'
 import { OUTLETS } from '@/constants'
 import { useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as payrollService from '../payrollService'
 import { PayrollCsvUpload, ReconciliationPreview, type UploadedCsv } from '../components/import'
 import type { ReconciliationReport } from '@/types'
@@ -23,6 +24,7 @@ function currentPeriod(): string {
  * a partially-failed import must never leave a month half-published.
  */
 export function PayrollImportPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -48,7 +50,7 @@ export function PayrollImportPage() {
     } catch (error) {
       // A thrown error here means the file could not be validated at all —
       // usually missing payroll parameters for the year.
-      toast.error(error instanceof Error ? error.message : 'Could not validate the file.')
+      toast.error(error instanceof Error ? error.message : tx('Could not validate the file.'))
       setCsv(null)
     } finally {
       setParsing(false)
@@ -66,10 +68,10 @@ export function PayrollImportPage() {
         sourceFileHash: csv.fileHash,
         rows: csv.rows,
       })
-      toast.success(`Batch created with ${result.rowCount} payslip(s). Submit it to publish.`)
+      toast.success(tx('Batch created with {rowCount} payslip(s). Submit it to publish.', { rowCount: result.rowCount }))
       navigate(`/hr/payroll/batches/${result.batchId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not create the batch.')
+      toast.error(error instanceof Error ? error.message : tx('Could not create the batch.'))
     } finally {
       setCreating(false)
     }
@@ -80,13 +82,13 @@ export function PayrollImportPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Import payroll</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Import payroll')}</h1>
           <p className="text-sm text-muted-foreground">
-            Validate a month's computed payslips, then create the batch for approval.
+            {tx("Validate a month's computed payslips, then create the batch for approval.")}
           </p>
         </div>
       </div>
@@ -107,7 +109,7 @@ export function PayrollImportPage() {
           <CardContent className="flex items-center gap-3 p-6">
             <Spinner />
             <p className="text-sm text-muted-foreground">
-              Resolving employees and recomputing statutory contributions…
+              {tx('Resolving employees and recomputing statutory contributions…')}
             </p>
           </CardContent>
         </Card>
@@ -117,17 +119,17 @@ export function PayrollImportPage() {
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
             <div>
-              <CardTitle>3. Review the reconciliation</CardTitle>
+              <CardTitle>{tx('3. Review the reconciliation')}</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">{csv?.fileName}</p>
             </div>
             <div className="flex items-center gap-2">
               <Select
                 value={outletId}
                 onChange={(e) => setOutletId(e.target.value)}
-                aria-label="Scope this batch to an outlet"
+                aria-label={tx('Scope this batch to an outlet')}
                 className="max-w-48"
               >
-                <option value="">All outlets</option>
+                <option value="">{tx('All outlets')}</option>
                 {OUTLETS.map((outlet) => (
                   <option key={outlet.id} value={outlet.id}>
                     {outlet.name}
@@ -136,7 +138,7 @@ export function PayrollImportPage() {
               </Select>
               <Button onClick={handleCreate} loading={creating} disabled={blocked}>
                 <FileCheck2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Create batch
+                {tx('Create batch')}
               </Button>
             </div>
           </CardHeader>

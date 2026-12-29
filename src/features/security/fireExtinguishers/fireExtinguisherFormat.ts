@@ -1,5 +1,6 @@
 import { ShieldCheck, Wrench, Flame, CalendarX, Archive, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { tx, txMap, dateLocale } from '@/lib/i18n'
 import type {
   AparChecklistKey,
   AparItemResult,
@@ -36,26 +37,26 @@ export const ITEM_RESULT_SYMBOL: Record<AparItemResult, string> = {
   notApplicable: 'N/A',
 }
 
-export const ITEM_RESULT_LABEL: Record<AparItemResult, string> = {
+export const ITEM_RESULT_LABEL: Record<AparItemResult, string> = txMap({
   pass: 'Pass',
   fail: 'Fail',
   notApplicable: 'N/A',
-}
+})
 
-export const EXTINGUISHER_TYPE_LABELS: Record<ExtinguisherType, string> = {
+export const EXTINGUISHER_TYPE_LABELS: Record<ExtinguisherType, string> = txMap({
   powder: 'Dry Powder',
   co2: 'CO₂',
   foam: 'Foam',
   wetChemical: 'Wet Chemical',
-}
+})
 
-export const EXTINGUISHER_STATUS_LABELS: Record<ExtinguisherStatus, string> = {
+export const EXTINGUISHER_STATUS_LABELS: Record<ExtinguisherStatus, string> = txMap({
   active: 'Active',
   needsService: 'Needs Service',
   discharged: 'Discharged',
   expired: 'Expired',
   retired: 'Retired',
-}
+})
 
 export const EXTINGUISHER_STATUS_TONE: Record<ExtinguisherStatus, StatusTone> = {
   active: 'success',
@@ -73,11 +74,11 @@ export const EXTINGUISHER_STATUS_ICON: Record<ExtinguisherStatus, LucideIcon> = 
   retired: Archive,
 }
 
-export const OVERALL_RESULT_LABELS: Record<'pass' | 'failResolved' | 'failNeedsService', string> = {
+export const OVERALL_RESULT_LABELS: Record<'pass' | 'failResolved' | 'failNeedsService', string> = txMap({
   pass: 'Pass',
   failResolved: 'Fail — resolved on the spot',
   failNeedsService: 'Fail — service required',
-}
+})
 
 export const OVERALL_RESULT_TONE: Record<'pass' | 'failResolved' | 'failNeedsService', StatusTone> = {
   pass: 'success',
@@ -87,7 +88,7 @@ export const OVERALL_RESULT_TONE: Record<'pass' | 'failResolved' | 'failNeedsSer
 
 /** "6 kg CO₂" — the label a guard matches against the cylinder in front of them. */
 export function formatUnitSpec(unit: FireExtinguisher): string {
-  return `${unit.weightKg} kg ${EXTINGUISHER_TYPE_LABELS[unit.extinguisherType] ?? unit.extinguisherType}`
+  return tx('{weightKg} kg {extinguisherType}', { weightKg: unit.weightKg, extinguisherType: EXTINGUISHER_TYPE_LABELS[unit.extinguisherType] ?? unit.extinguisherType })
 }
 
 /** Whole days from today to a 'YYYY-MM-DD' key; negative once it is past. */
@@ -113,7 +114,7 @@ export function expiryTone(dateKey: string | null): StatusTone {
 export function formatPeriodMonth(periodMonth: string): string {
   const parsed = Date.parse(`${periodMonth}-01T00:00:00Z`)
   if (Number.isNaN(parsed)) return periodMonth
-  return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(parsed)
+  return new Intl.DateTimeFormat(dateLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(parsed)
 }
 
 /** The current period key in WITA-ish local terms — the round screen and list banner both key off it. */

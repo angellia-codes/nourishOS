@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Send } from 'lucide-react'
 import { Avatar, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@/components/ui'
 import { COLLECTIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { where } from '@/services/firestore'
 import { useAuth, useFirestoreQuery, useToast } from '@/hooks'
 import { formatRelativeTime } from '@/utils'
@@ -28,6 +29,7 @@ interface MilestoneWishesProps {
  * is one post's worth of rows.
  */
 export function MilestoneWishes({ announcementId }: MilestoneWishesProps) {
+  useLang()
   const { user } = useAuth()
   const toast = useToast()
   const [draft, setDraft] = useState('')
@@ -58,7 +60,7 @@ export function MilestoneWishes({ announcementId }: MilestoneWishesProps) {
       await announcementService.sendMilestoneWish({ announcementId, emoji, message })
       setDraft('')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'That wish did not send.')
+      toast.error(error instanceof Error ? error.message : tx('That wish did not send.'))
     } finally {
       setBusy(false)
     }
@@ -67,7 +69,7 @@ export function MilestoneWishes({ announcementId }: MilestoneWishesProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Wishes</CardTitle>
+        <CardTitle>{tx('Wishes')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
@@ -80,7 +82,7 @@ export function MilestoneWishes({ announcementId }: MilestoneWishesProps) {
                 disabled={busy}
                 onClick={() => void send(emoji, myWish?.message ?? '')}
                 aria-pressed={mine}
-                aria-label={`React with ${emoji}`}
+                aria-label={tx('React with {emoji}', { emoji })}
                 className={`flex h-11 min-w-[3.5rem] items-center justify-center gap-1.5 rounded-lg border px-3 text-lg transition-colors disabled:opacity-50 ${
                   mine ? 'border-primary bg-primary/10' : 'border-border bg-transparent hover:bg-muted'
                 }`}
@@ -105,17 +107,17 @@ export function MilestoneWishes({ announcementId }: MilestoneWishesProps) {
           <Input
             value={draft}
             maxLength={WISH_MESSAGE_MAX}
-            placeholder={myWish?.message ? 'Update your message…' : 'Leave a message…'}
+            placeholder={myWish?.message ? tx('Update your message…') : tx('Leave a message…')}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button type="submit" disabled={busy || !draft.trim()}>
             <Send className="mr-1 h-4 w-4" aria-hidden="true" />
-            Send
+            {tx('Send')}
           </Button>
         </form>
 
         {withMessages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No messages yet — be the first.</p>
+          <p className="text-sm text-muted-foreground">{tx('No messages yet — be the first.')}</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {withMessages.map((wish) => (

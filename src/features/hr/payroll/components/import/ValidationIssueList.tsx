@@ -1,5 +1,6 @@
 import { AlertTriangle, XCircle } from 'lucide-react'
 import { EmptyState, ReportTable, type ReportTableColumn } from '@/components/shared'
+import { tx, useLang } from '@/lib/i18n'
 import type { ValidationIssue } from '@/types'
 
 /**
@@ -16,10 +17,10 @@ type KeyedIssue = ValidationIssue & { key: string }
 const COLUMNS: ReportTableColumn<KeyedIssue>[] = [
   // row 0 is a file-level issue (a bad header, a duplicate upload, someone
   // missing from the file entirely) with no spreadsheet row to point at.
-  { header: 'Row', value: (i) => (i.row === 0 ? 'File' : String(i.row)) },
-  { header: 'Employee', value: (i) => i.employeeNumber || '—' },
-  { header: 'Check', value: (i) => i.code },
-  { header: 'Detail', value: (i) => i.message },
+  { get header() { return tx('Row') }, value: (i) => (i.row === 0 ? tx('File') : String(i.row)) },
+  { get header() { return tx('Employee') }, value: (i) => i.employeeNumber || '—' },
+  { get header() { return tx('Check') }, value: (i) => i.code },
+  { get header() { return tx('Detail') }, value: (i) => i.message },
 ]
 
 export function ValidationIssueList({
@@ -29,16 +30,17 @@ export function ValidationIssueList({
   issues: ValidationIssue[]
   severity: 'hardFailure' | 'warning'
 }) {
+  useLang()
   const isBlocking = severity === 'hardFailure'
 
   if (issues.length === 0) {
     return (
       <EmptyState
-        title={isBlocking ? 'No blocking problems' : 'No warnings'}
+        title={isBlocking ? tx('No blocking problems') : tx('No warnings')}
         description={
           isBlocking
-            ? 'Every row passed validation, including the statutory recompute.'
-            : 'Nothing worth a second look.'
+            ? tx('Every row passed validation, including the statutory recompute.')
+            : tx('Nothing worth a second look.')
         }
       />
     )
@@ -54,8 +56,8 @@ export function ValidationIssueList({
         )}
         <span className={isBlocking ? 'text-error' : 'text-muted-foreground'}>
           {isBlocking
-            ? `${issues.length} problem(s) must be fixed in the source file before this batch can be created. Nothing has been written.`
-            : `${issues.length} warning(s). These do not block the import — review them, then continue if they are expected.`}
+            ? tx('{issuesCount} problem(s) must be fixed in the source file before this batch can be created. Nothing has been written.', { issuesCount: issues.length })
+            : tx('{issuesCount} warning(s). These do not block the import — review them, then continue if they are expected.', { issuesCount: issues.length })}
         </span>
       </p>
       <ReportTable

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { useNavigate } from 'react-router-dom'
 import { Briefcase, Plus, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Spinner, Tabs } from '@/components/ui'
@@ -34,10 +35,10 @@ export function PositionListPage() {
     setRestoringId(positionId)
     try {
       await positionService.restorePosition(positionId)
-      toast.success('Position restored. Its appraisal templates stay archived until you restore one.')
+      toast.success(tx('Position restored. Its appraisal templates stay archived until you restore one.'))
       setPositions(await positionService.listPositions())
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not restore that position.')
+      toast.error(err instanceof Error ? err.message : tx('Could not restore that position.'))
     } finally {
       setRestoringId(null)
     }
@@ -51,21 +52,21 @@ export function PositionListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Positions</h1>
-          <p className="text-sm text-muted-foreground">Job descriptions, tiers and appraisal scorers.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Positions')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Job descriptions, tiers and appraisal scorers.')}</p>
         </div>
         <PermissionGuard permission={PERMISSIONS.POSITIONS_CREATE}>
           <Button onClick={() => navigate('/positions/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Position
+            {tx('New Position')}
           </Button>
         </PermissionGuard>
       </div>
 
       <Tabs
         items={[
-          { value: 'active', label: positions ? `Active (${active.length})` : 'Active' },
-          { value: 'archived', label: positions ? `Archived (${archived.length})` : 'Archived' },
+          { value: 'active', label: positions ? tx('Active ({activeCount})', { activeCount: active.length }) : tx('Active') },
+          { value: 'archived', label: positions ? tx('Archived ({archivedCount})', { archivedCount: archived.length }) : tx('Archived') },
         ]}
         value={view}
         onValueChange={(value) => setView(value as View)}
@@ -78,9 +79,9 @@ export function PositionListPage() {
       ) : shown.length === 0 ? (
         <EmptyState
           icon={<Briefcase className="h-8 w-8" aria-hidden="true" />}
-          title={view === 'active' ? 'No positions yet' : 'No archived positions'}
+          title={view === 'active' ? tx('No positions yet') : tx('No archived positions')}
           description={
-            view === 'active' ? 'Seed the catalog or add a position to get started.' : 'Archived positions appear here.'
+            view === 'active' ? tx('Seed the catalog or add a position to get started.') : tx('Archived positions appear here.')
           }
         />
       ) : (
@@ -101,8 +102,8 @@ export function PositionListPage() {
                 <div className="flex items-center gap-2">
                   {view === 'active' ? (
                     <>
-                      {isScorerUnassigned(position) && <Badge variant="warning">Scorer Unassigned</Badge>}
-                      <Badge variant={positionStatusVariant(position.positionStatus)}>{position.positionStatus}</Badge>
+                      {isScorerUnassigned(position) && <Badge variant="warning">{tx('Scorer Unassigned')}</Badge>}
+                      <Badge variant={positionStatusVariant(position.positionStatus)}>{codeLabel(position.positionStatus)}</Badge>
                     </>
                   ) : (
                     <PermissionGuard permission={PERMISSIONS.POSITIONS_ARCHIVE}>
@@ -117,7 +118,7 @@ export function PositionListPage() {
                         ) : (
                           <>
                             <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
-                            Restore
+                            {tx('Restore')}
                           </>
                         )}
                       </Button>
