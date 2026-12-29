@@ -179,6 +179,7 @@ const ENGINEERING = user('engineering', 'uid-eng', 'engineering', 'engineering_p
 const KITCHEN_ULU = user('headChef@uluwatu', 'uid-kl-ulu', 'headChef', 'kitchen', 'nourish_uluwatu')
 const KITCHEN_UNG = user('headChef@ungasan', 'uid-kl-ung', 'headChef', 'kitchen', 'nourish_ungasan')
 const BAR_ULU = user('barManager@uluwatu', 'uid-bl-ulu', 'barManager', 'bar', 'nourish_uluwatu')
+const GUARD = user('securityGuard', 'uid-guard', 'securityGuard', 'security', 'nourish_uluwatu')
 const STAFF = user('staff', 'uid-staff', 'staff', 'kitchen', 'nourish_uluwatu')
 const SUBJECT = user('the disciplined employee', 'uid-subject', 'staff', 'kitchen', 'nourish_uluwatu')
 
@@ -296,6 +297,9 @@ before(async () => {
       createdAt: '2026-09-08T09:00:00Z',
     }),
 
+    // --- Security shift reports --------------------------------------------
+    seed('securityShiftReports/r1', { outletId: 'nourish_uluwatu', shift: 'night', isArchived: false }),
+
     // --- Equipment ---------------------------------------------------------
     seed('equipment/at-uluwatu', { outletId: 'nourish_uluwatu', assetCode: 'NUL-REF-001' }),
     seed('equipment/at-ungasan', { outletId: 'nourish_ungasan', assetCode: 'NUN-REF-001' }),
@@ -338,6 +342,7 @@ describe('every collection is write-denied (ARCHITECTURE.md — clients read, ac
     'discResults/c1',
     'exitInterviews/x1',
     'equipment/at-uluwatu',
+    'securityShiftReports/r1',
     'systemSettings/bibleEdition',
     'bibleEditions/e1',
     'bibleOutletMenus/nourish_uluwatu',
@@ -910,6 +915,25 @@ describe('list: employees — department scoping has to be in the query', () => 
 
   test('and cannot claim a department that is not theirs', async () => {
     await assertListDenied(KITCHEN_ULU, 'employees', { filters: [eq('departmentId', 'bar')] })
+  })
+})
+
+describe('securityShiftReports: guards and HR and above only', () => {
+  // securityShiftReportService.subscribeToReports
+  const query = { filters: [eq('isArchived', false)], orderBy: [['createdAt', 'DESCENDING']] }
+
+  test('a guard, HR and the GM can open and list them', async () => {
+    for (const reader of [GUARD, HR, GM]) {
+      await assertAllowed(reader, 'securityShiftReports/r1')
+      await assertListAllowed(reader, 'securityShiftReports', query)
+    }
+  })
+
+  test('other staff at the same outlet cannot', async () => {
+    for (const reader of [STAFF, KITCHEN_ULU]) {
+      await assertDenied(reader, 'securityShiftReports/r1')
+      await assertListDenied(reader, 'securityShiftReports', query)
+    }
   })
 })
 

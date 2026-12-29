@@ -21,7 +21,7 @@ import {
 import { AccountActions } from './AccountActions'
 import { promptInstall } from '@/lib/pwa'
 import { cn } from '@/lib/utils'
-import { ROUTES, HR_REPORT_ROLES } from '@/constants'
+import { ROUTES, HR_REPORT_ROLES, SECURITY_REPORT_ROLES } from '@/constants'
 import { usePwaStore, useUIStore } from '@/store'
 import { useAuth } from '@/hooks'
 import { NAV, S } from '@/constants/strings'
@@ -113,6 +113,7 @@ const NAV_ITEMS: readonly NavItem[] = [
       // /security's index IS the checkpoint list — there is no separate list path.
       { to: ROUTES.SECURITY, label: NAV.patrolCheckpoints, end: true },
       { to: '/security/fire-extinguishers', label: NAV.fireExtinguishers },
+      { to: '/security/shift-reports', label: NAV.shiftReports, roles: SECURITY_REPORT_ROLES },
     ],
   },
   // One sub-module, and /finance is the expense register itself — a group with a

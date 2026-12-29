@@ -88,6 +88,7 @@ export const COLLECTIONS = {
   PATROL_LOGS: 'patrolLogs',
   FIRE_EXTINGUISHERS: 'fireExtinguishers',
   FIRE_EXTINGUISHER_INSPECTIONS: 'fireExtinguisherInspections',
+  SECURITY_SHIFT_REPORTS: 'securityShiftReports',
 
   DAILY_REPORTS: 'dailyReports',
   PROJECTS: 'projects',

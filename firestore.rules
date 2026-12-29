@@ -575,6 +575,15 @@ service cloud.firestore {
       allow write: if false; // submitAparInspection Cloud Function only — §Kebijakan 4, records are never edited or deleted
     }
 
+    // ---- Security: Shift Reports ----
+    // security-shift-report.md §5. Narrower than the APAR blocks above because
+    // the employee check can name staff. Role-only, so the list query needs no
+    // extra constraint. Mirrored by SECURITY_REPORT_ROLES in src/constants/roles.ts.
+    match /securityShiftReports/{reportId} {
+      allow read: if isSignedIn() && hasAnyRole(['security', 'securityGuard', 'hrManager', 'hrGeneralAdmin', 'generalManager', 'director', 'superAdmin']);
+      allow write: if false; // submitSecurityShiftReport Cloud Function only
+    }
+
     // ---- Engineering: Equipment Master ----
     // equipment-master-design.md §6 — unlike Fire Extinguishers above, read is
     // outlet-scoped for everyone except the elevated set: the design doc's own
