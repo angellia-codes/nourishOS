@@ -197,7 +197,7 @@ export const STRINGS = {
   showNotes: p('Lihat Catatan ▼', 'Show Notes ▼'),
   hideNotes: p('Sembunyikan Catatan ▲', 'Hide Notes ▲'),
 
-  // Public Holiday 2026 (§7.4, added 2026-09-26)
+  // Public Holiday calendar (§7.4, added 2026-09-26)
   secPublicHoliday: p('Kalender Libur Nasional', 'Public Holiday Calendar'),
   holidayHindu: p('Hindu', 'Hindu'),
   holidayNonHindu: p('Non-Hindu', 'Non-Hindu'),

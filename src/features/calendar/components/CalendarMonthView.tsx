@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button, Skeleton } from '@/components/ui'
+import { Badge, Button, Skeleton } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { LoadError } from '@/components/shared'
 import { tx, useLang, txKey, dateLocale, txServer } from '@/lib/i18n'
 import * as calendarService from '../calendarService'
-import { EVENT_TYPE_COLORS } from '../calendarFormat'
+import { EVENT_TYPE_COLORS, formatEventDay } from '../calendarFormat'
+import { CALENDAR_HOLIDAYS, HOLIDAY_AUDIENCE_LABELS, holidaysOn } from '../publicHolidays'
 import type { CalendarEvent } from '@/types'
 
 const WEEKDAY_LABELS = [txKey('Sun'), txKey('Mon'), txKey('Tue'), txKey('Wed'), txKey('Thu'), txKey('Fri'), txKey('Sat')]
@@ -59,6 +60,7 @@ export function CalendarMonthView() {
   }, [monthStart])
 
   const today = dateKey(new Date())
+  const monthHolidays = CALENDAR_HOLIDAYS.filter((h) => h.date.startsWith(dateKey(monthStart).slice(0, 7)))
 
   return (
     <div className="flex flex-col gap-3">
@@ -107,6 +109,15 @@ export function CalendarMonthView() {
                 <span className={`text-[11px] ${key === today ? 'font-semibold text-primary' : 'text-muted-foreground'}`}>
                   {day.getDate()}
                 </span>
+                {holidaysOn(key).map((holiday) => (
+                  <span
+                    key={holiday.name}
+                    className="truncate rounded-sm border border-warning px-1 text-[10px] text-warning"
+                    title={`${holiday.name} · ${HOLIDAY_AUDIENCE_LABELS[holiday.audience]}`}
+                  >
+                    {holiday.name}
+                  </span>
+                ))}
                 {events === null && !failure && inMonth && day.getDate() % 3 === 0 && <Skeleton className="h-4 w-full" />}
                 {dayEvents.slice(0, MAX_CHIPS_PER_DAY).map((event) => (
                   <span
@@ -126,6 +137,22 @@ export function CalendarMonthView() {
           }),
         )}
       </div>
+
+      {/* The grid's chips are cut short on a phone, so the names are listed in full here. */}
+      {monthHolidays.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium text-muted-foreground">{tx('Public holidays this month')}</h2>
+          <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface px-3">
+            {monthHolidays.map((holiday) => (
+              <li key={`${holiday.date}-${holiday.name}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                <span className="text-muted-foreground">{formatEventDay(new Date(`${holiday.date}T00:00:00`))}</span>
+                <span className="font-medium text-foreground">{holiday.name}</span>
+                <Badge variant="warning">{HOLIDAY_AUDIENCE_LABELS[holiday.audience]}</Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

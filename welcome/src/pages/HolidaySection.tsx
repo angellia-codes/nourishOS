@@ -4,7 +4,7 @@ import { PUBLIC_HOLIDAYS, type PublicHoliday } from '../content/holidays'
 import { STRINGS, t, type Lang } from '../strings'
 
 /**
- * Public Holiday 2026 (§7.4, added 2026-09-26) — a month-grid calendar with a
+ * Public Holiday calendar (§7.4, added 2026-09-26) — a month-grid calendar with a
  * Hindu / Non-Hindu toggle, modelled on the main app's
  * `src/features/calendar/components/CalendarMonthView.tsx` (native `Date`
  * math, Sunday-start 6×7 grid, no calendar library — none exists anywhere in

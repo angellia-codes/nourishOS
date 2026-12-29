@@ -18,6 +18,7 @@ import {
   formatEventDay,
   formatEventTime,
 } from '../calendarFormat'
+import { CALENDAR_HOLIDAYS, HOLIDAY_AUDIENCE_LABELS, holidaysOn } from '../publicHolidays'
 import type { CalendarEvent, CalendarEventType } from '@/types'
 
 const DEPARTMENT_NAMES: Record<string, string> = Object.fromEntries(DEPARTMENTS.map((d) => [d.id, d.name]))
@@ -33,7 +34,7 @@ export function CalendarAgendaPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [directory, setDirectory] = useState<DirectoryUser[]>([])
   const [view, setView] = useState<'agenda' | 'month'>('agenda')
-  const [typeFilter, setTypeFilter] = useState<CalendarEventType | ''>('')
+  const [typeFilter, setTypeFilter] = useState<CalendarEventType | 'publicHoliday' | ''>('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [outletFilter, setOutletFilter] = useState('')
   const [ownerFilter, setOwnerFilter] = useState('')
@@ -77,7 +78,9 @@ export function CalendarAgendaPage() {
     }
   }
 
-  const days = groupByDay(filteredEvents)
+  // Holidays have no department, outlet or owner, so those filters hide them.
+  const showHolidays = (!typeFilter || typeFilter === 'publicHoliday') && !departmentFilter && !outletFilter && !ownerFilter
+  const days = groupByDay(filteredEvents, showHolidays ? upcomingHolidayDates() : [])
   const departmentIds = Array.from(new Set((events ?? []).map((e) => e.departmentId).filter((id): id is string => Boolean(id))))
   const outletIds = Array.from(new Set((events ?? []).map((e) => e.outletId).filter((id): id is string => Boolean(id))))
   const ownerIds = Array.from(new Set((events ?? []).map((e) => e.createdBy)))
@@ -111,13 +114,14 @@ export function CalendarAgendaPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as CalendarEventType | '')} aria-label={tx('Filter by type')}>
+            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as CalendarEventType | 'publicHoliday' | '')} aria-label={tx('Filter by type')}>
               <option value="">{tx('All types')}</option>
               {Object.keys(EVENT_TYPE_LABELS).map((type) => (
                 <option key={type} value={type}>
                   {EVENT_TYPE_LABELS[type as CalendarEventType]}
                 </option>
               ))}
+              <option value="publicHoliday">{tx('Public Holiday')}</option>
             </Select>
             <Select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} aria-label={tx('Filter by department')}>
               <option value="">{tx('All departments')}</option>
@@ -150,7 +154,7 @@ export function CalendarAgendaPage() {
               <LoadError failure={failure} onRetry={retry} />
             ) : events === null ? (
               <ListSkeleton />
-            ) : filteredEvents.length === 0 && events.length > 0 ? (
+            ) : days.length === 0 && (events.length > 0 || typeFilter) ? (
               <EmptyState
                 icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
                 title={tx('No events match these filters')}
@@ -162,7 +166,7 @@ export function CalendarAgendaPage() {
                 }
               />
             ) : (
-              <CalendarAgendaBody days={days} cancellingId={cancellingId} onCancel={handleCancel} />
+              <CalendarAgendaBody days={days} showHolidays={showHolidays} cancellingId={cancellingId} onCancel={handleCancel} />
             )}
           </TabPanel>
         </>
@@ -173,10 +177,12 @@ export function CalendarAgendaPage() {
 
 function CalendarAgendaBody({
   days,
+  showHolidays,
   cancellingId,
   onCancel,
 }: {
   days: [string, CalendarEvent[]][]
+  showHolidays: boolean
   cancellingId: string | null
   onCancel: (event: CalendarEvent) => void
 }) {
@@ -192,7 +198,18 @@ function CalendarAgendaBody({
       ) : (
         days.map(([dayKey, dayEvents]) => (
           <div key={dayKey} className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-muted-foreground">{formatEventDay(new Date(dayKey))}</h2>
+            <h2 className="text-sm font-medium text-muted-foreground">{formatEventDay(new Date(`${dayKey}T00:00:00`))}</h2>
+            {showHolidays &&
+              holidaysOn(dayKey).map((holiday) => (
+                <div
+                  key={holiday.name}
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-sunken px-4 py-2 text-sm"
+                >
+                  <span className="font-medium text-foreground">{holiday.name}</span>
+                  <Badge variant="warning">{tx('Public Holiday')}</Badge>
+                  <span className="text-muted-foreground">{HOLIDAY_AUDIENCE_LABELS[holiday.audience]}</span>
+                </div>
+              ))}
             {dayEvents.map((event) => {
               const start = new Date(event.startAt)
               const end = new Date(event.endAt)
@@ -259,13 +276,22 @@ function CalendarAgendaBody({
   )
 }
 
-/** Groups events under a 'YYYY-MM-DD' key; the query already sorts them by start time. */
-function groupByDay(events: CalendarEvent[]): [string, CalendarEvent[]][] {
-  const byDay = new Map<string, CalendarEvent[]>()
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+/** Today onward, like the events beside them. */
+function upcomingHolidayDates(): string[] {
+  const today = dateKey(new Date())
+  return CALENDAR_HOLIDAYS.map((h) => h.date).filter((date) => date >= today)
+}
+
+/** Groups events under a 'YYYY-MM-DD' key, in date order, with an empty group for a holiday that has no events. */
+function groupByDay(events: CalendarEvent[], holidayDates: string[]): [string, CalendarEvent[]][] {
+  const byDay = new Map<string, CalendarEvent[]>(holidayDates.map((date) => [date, []]))
   for (const event of events) {
-    const start = new Date(event.startAt)
-    const key = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+    const key = dateKey(new Date(event.startAt))
     byDay.set(key, [...(byDay.get(key) ?? []), event])
   }
-  return [...byDay.entries()]
+  return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))
 }

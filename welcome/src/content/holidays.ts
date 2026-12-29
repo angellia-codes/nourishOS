@@ -1,15 +1,16 @@
 /**
- * Also rendered by Nourish's Bible (src/features/documents/bible/book/generalPages.tsx imports this file) — edits show in both apps.
+ * Also rendered by Nourish's Bible (src/features/documents/bible/book/generalPages.tsx)
+ * and the Executive Calendar (src/features/calendar/publicHolidays.ts) — edits
+ * show in all three.
  *
- * Public Holiday 2026 — welcome-portal.md §7.4: "the 2026 public-holiday
- * calendar, ordered by the hire's own recorded religion (Hindu / Non-Hindu
- * lists)". Transcribed from PT Nourish Group Indonesia's signed 2026 Public
- * Holiday document (Head Chef / Wholefood Manager / Restaurant Manager as
- * department reps, acknowledged by the Group HR Manager, approved by the
- * Group GM). Static bundled content, not Firestore-backed — same call
- * Company Profile/Core Values/Grooming Standard already make: this is a
- * fixed, signed, year-specific list, not something that changes mid-year.
- * A future year's list is a data-file edit and a redeploy.
+ * Public Holiday 2027 — welcome-portal.md §7.4: Hindu / Non-Hindu lists.
+ * Transcribed from PT Nourish Group Indonesia's signed 2027 Public Holiday
+ * document (signed by the Hindu, Islam and Christian employee representatives,
+ * acknowledged by the Group Jr. HR Manager, approved by the Group GM). The two
+ * lists differ on purpose: each has 17 days. Static bundled content, not
+ * Firestore-backed: a fixed, signed, year-specific list. A future year's list
+ * is a data-file edit and a redeploy; it replaces the previous year (2026 is in
+ * git history).
  *
  * Names are kept as given — Indonesian ceremonial/statutory terms, not
  * forced into an EN/ID `Pair` — the same call docs/modules/attendance.md
@@ -30,43 +31,43 @@ export interface PublicHolidayContent {
 }
 
 export const PUBLIC_HOLIDAYS: PublicHolidayContent = {
-  year: 2026,
+  year: 2027,
   hindu: [
-    { date: '2026-01-01', name: 'Tahun Baru 2026 Masehi' },
-    { date: '2026-01-17', name: 'Hari Siwa Ratri' },
-    { date: '2026-03-18', name: 'Pengerupukan' },
-    { date: '2026-03-19', name: 'Hari Suci Nyepi (Tahun Baru Saka 1948)' },
-    { date: '2026-03-20', name: 'Ngembak Geni' },
-    { date: '2026-04-04', name: 'Hari Saraswati' },
-    { date: '2026-04-08', name: 'Hari Pagerwesi' },
-    { date: '2026-05-01', name: 'Hari Buruh Internasional' },
-    { date: '2026-05-31', name: 'Hari Raya Waisak 2570 BE' },
-    { date: '2026-06-01', name: 'Hari Lahir Pancasila' },
-    { date: '2026-06-16', name: 'Penampahan Galungan' },
-    { date: '2026-06-17', name: 'Hari Raya Galungan' },
-    { date: '2026-06-18', name: 'Umanis Galungan' },
-    { date: '2026-06-27', name: 'Hari Raya Kuningan' },
-    { date: '2026-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { date: '2026-10-31', name: 'Hari Saraswati' },
-    { date: '2026-11-04', name: 'Hari Pagerwesi' },
+    { date: '2027-01-01', name: 'Tahun Baru 2027 Masehi' },
+    { date: '2027-01-06', name: 'Hari Siwa Ratri' },
+    { date: '2027-01-12', name: 'Penampahan Galungan' },
+    { date: '2027-01-13', name: 'Hari Raya Galungan' },
+    { date: '2027-01-14', name: 'Umanis Galungan' },
+    { date: '2027-01-23', name: 'Hari Raya Kuningan' },
+    { date: '2027-03-07', name: 'Pengerupukan' },
+    { date: '2027-03-08', name: 'Hari Suci Nyepi (Tahun Baru Saka 1949)' },
+    { date: '2027-03-09', name: 'Ngembak Geni' },
+    { date: '2027-05-29', name: 'Hari Saraswati' },
+    { date: '2027-06-02', name: 'Hari Pagerwesi' },
+    { date: '2027-08-10', name: 'Penampahan Galungan' },
+    { date: '2027-08-11', name: 'Hari Raya Galungan' },
+    { date: '2027-08-12', name: 'Umanis Galungan' },
+    { date: '2027-08-21', name: 'Hari Raya Kuningan' },
+    { date: '2027-12-25', name: 'Hari Saraswati' },
+    { date: '2027-12-29', name: 'Hari Pagerwesi' },
   ],
   nonHindu: [
-    { date: '2026-01-01', name: 'Tahun Baru 2026 Masehi' },
-    { date: '2026-01-16', name: 'Isra Mikraj Nabi Muhammad S.A.W.' },
-    { date: '2026-02-17', name: 'Tahun Baru Imlek 2577 Kongzili' },
-    { date: '2026-03-19', name: 'Hari Suci Nyepi (Tahun Baru Saka 1948)' },
-    { date: '2026-03-21', name: 'Idul Fitri 1447 Hijriah I' },
-    { date: '2026-03-22', name: 'Idul Fitri 1447 Hijriah II' },
-    { date: '2026-04-03', name: 'Wafat Yesus Kristus' },
-    { date: '2026-04-05', name: 'Kebangkitan Yesus Kristus (Paskah)' },
-    { date: '2026-05-01', name: 'Hari Buruh Internasional' },
-    { date: '2026-05-14', name: 'Kenaikan Yesus Kristus' },
-    { date: '2026-05-27', name: 'Idul Adha 1447 Hijriah' },
-    { date: '2026-05-31', name: 'Hari Raya Waisak 2570 BE' },
-    { date: '2026-06-01', name: 'Hari Lahir Pancasila' },
-    { date: '2026-06-16', name: '1 Muharam Tahun Baru Islam 1448 Hijriah' },
-    { date: '2026-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
-    { date: '2026-08-25', name: 'Maulid Nabi Muhammad S.A.W.' },
-    { date: '2026-12-25', name: 'Kelahiran Yesus Kristus' },
+    { date: '2027-01-01', name: 'Tahun Baru 2027 Masehi' },
+    { date: '2027-01-05', name: 'Isra Mikraj Nabi Muhammad S.A.W.' },
+    { date: '2027-02-06', name: 'Tahun Baru Imlek 2578 Kongzili' },
+    { date: '2027-03-08', name: 'Hari Suci Nyepi (Tahun Baru Saka 1949)' },
+    { date: '2027-03-10', name: 'Idul Fitri 1448 Hijriah I' },
+    { date: '2027-03-11', name: 'Idul Fitri 1448 Hijriah II' },
+    { date: '2027-03-26', name: 'Wafat Yesus Kristus' },
+    { date: '2027-03-28', name: 'Kebangkitan Yesus Kristus (Paskah)' },
+    { date: '2027-05-01', name: 'Hari Buruh Internasional' },
+    { date: '2027-05-06', name: 'Kenaikan Yesus Kristus' },
+    { date: '2027-05-17', name: 'Idul Adha 1448 Hijriah' },
+    { date: '2027-05-20', name: 'Hari Raya Waisak 2571 BE' },
+    { date: '2027-06-01', name: 'Hari Lahir Pancasila' },
+    { date: '2027-06-06', name: '1 Muharam Tahun Baru Islam 1449 Hijriah' },
+    { date: '2027-08-15', name: 'Maulid Nabi Muhammad S.A.W.' },
+    { date: '2027-08-17', name: 'Hari Proklamasi Kemerdekaan RI' },
+    { date: '2027-12-25', name: 'Kelahiran Yesus Kristus' },
   ],
 }
