@@ -1,5 +1,6 @@
 import {
   doc,
+  getDocsFromServer,
   onSnapshot,
   collection,
   query,
@@ -60,20 +61,46 @@ export function subscribeToDocument<T>(
   )
 }
 
+/**
+ * An empty answer from the cache alone means either no connection, or a list
+ * that was empty when this session last opened it: the SDK replays that result
+ * before the server replies. Asking the server tells the two apart, so
+ * reopening an empty list, or one that just got its first record, isn't
+ * reported as a failed read.
+ */
 export function subscribeToCollection<T>(
   collectionName: string,
   constraints: QueryConstraint[],
   onChange: (data: T[]) => void,
   onError?: (error: Error) => void,
 ): Unsubscribe {
-  return deferUnsubscribe(
-    onSnapshot(
-      query(collection(db, collectionName), ...constraints),
-      (snap) => {
-        if (onError && snap.empty && snap.metadata.fromCache) onError(offlineError())
-        else onChange(snap.docs.map((d) => mapSnap<T>(d)))
-      },
-      (error) => onError?.(error),
-    ),
+  const source = query(collection(db, collectionName), ...constraints)
+  // Counts snapshots, and moves on at teardown, so a late server check never overrides something newer.
+  let current = 0
+
+  const unsubscribe = onSnapshot(
+    source,
+    (snap) => {
+      const mine = ++current
+      if (!onError || !snap.empty || !snap.metadata.fromCache) {
+        onChange(snap.docs.map((d) => mapSnap<T>(d)))
+        return
+      }
+      getDocsFromServer(source).then(
+        (fresh) => {
+          if (mine === current) onChange(fresh.docs.map((d) => mapSnap<T>(d)))
+        },
+        () => {
+          if (mine === current) onError(offlineError())
+        },
+      )
+    },
+    (error) => onError?.(error),
   )
+
+  const deferred = deferUnsubscribe(unsubscribe)
+  return () => {
+    current += 1
+    deferred()
+  }
 }
