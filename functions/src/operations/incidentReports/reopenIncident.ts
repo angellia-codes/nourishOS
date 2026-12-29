@@ -12,7 +12,7 @@ import {
   successResponse,
   PERMISSIONS,
 } from '../../lib'
-import { sendNotificationInternal, notifyUsersByRole } from '../../shared/notifications'
+import { incidentPush, sendNotificationInternal, notifyUsersByRole } from '../../shared/notifications'
 
 interface ReopenIncidentInput {
   incidentId: string
@@ -59,6 +59,8 @@ export const reopenIncident = onCall({ region: REGION }, async (request) => {
       newValues: { status: 'reopened', reason: input.reason },
     })
 
+    const actionUrl = `/operations/incidents/${incidentRef.id}`
+    const push = incidentPush(incident.incidentNumber, 'reopened')
     if (incident.reportedBy) {
       await sendNotificationInternal({
         type: 'alert',
@@ -69,6 +71,8 @@ export const reopenIncident = onCall({ region: REGION }, async (request) => {
         recipientUid: incident.reportedBy,
         referenceModule: 'operations',
         referenceId: incidentRef.id,
+        actionUrl,
+        push,
       })
     }
     await notifyUsersByRole({
@@ -77,6 +81,8 @@ export const reopenIncident = onCall({ region: REGION }, async (request) => {
       title: 'Incident Reopened',
       message: `"${incident.title}" (${incident.incidentNumber}) was reopened: ${input.reason}`,
       referenceId: incidentRef.id,
+      actionUrl,
+      push,
       priority: 'high',
     })
 

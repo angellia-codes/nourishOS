@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { tx, useLang } from '@/lib/i18n'
+import { syncPush } from '@/lib/push'
 import { NotificationPanel } from './NotificationPanel'
 import { useAuth, useFirestoreQuery } from '@/hooks'
 import { COLLECTIONS } from '@/constants'
@@ -9,8 +10,9 @@ import { where, orderBy, limit } from '@/services/firestore'
 import type { AppNotification } from '@/types'
 
 export function NotificationBell() {
-  useLang()
+  const lang = useLang()
   const { user } = useAuth()
+  const uid = user?.uid
   const [open, setOpen] = useState(false)
 
   const { data: notifications } = useFirestoreQuery<AppNotification>(
@@ -18,6 +20,10 @@ export function NotificationBell() {
     user ? [where('recipientUid', '==', user.uid), orderBy('createdAt', 'desc'), limit(20)] : [],
     [user?.uid],
   )
+
+  useEffect(() => {
+    if (uid) void syncPush(uid, lang)
+  }, [uid, lang])
 
   const unreadCount = notifications.filter((n) => !n.isRead).length
 

@@ -13,7 +13,7 @@ import {
   successResponse,
   type AuthedUser,
 } from '../../lib'
-import { sendNotificationInternal } from '../notifications'
+import { sendNotificationInternal, taskPush } from '../notifications'
 import { recordActivityInternal } from '../activity'
 
 /** Mirrors TASK_TYPE / PRIORITY in src/constants/statuses.ts (TASK_ENGINE.md §4, §7) — known duplication, keep in sync. */
@@ -49,6 +49,8 @@ export interface CreateTaskInternalInput {
   dueDate?: string // ISO YYYY-MM-DD or full ISO datetime — converted to Timestamp here
   /** Free-form labels for cross-module filtering (e.g. ['dailyUpdate'], ['incident']) — TASK_ENGINE.md §5. */
   tags?: string[]
+  /** false when the caller already sends its own push about the same thing. */
+  push?: boolean
 }
 
 /**
@@ -99,6 +101,11 @@ export async function createTaskInternal(input: CreateTaskInternalInput): Promis
         senderUid: input.assignedBy,
         referenceModule: input.sourceModule,
         referenceId: taskRef.id,
+        actionUrl: `/communications/tasks/${taskRef.id}`,
+        push:
+          input.push === false || recipientUid === input.assignedBy
+            ? undefined
+            : taskPush(input.title, input.sourceModule),
       }),
     ),
   )
@@ -200,6 +207,8 @@ export const assignTask = onCall({ region: REGION }, async (request) => {
           senderUid: user.uid,
           referenceModule: task.sourceModule,
           referenceId: taskId,
+          actionUrl: `/communications/tasks/${taskId}`,
+          push: recipientUid === user.uid ? undefined : taskPush(task.title, task.sourceModule),
         }),
       ),
     )

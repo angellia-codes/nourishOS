@@ -2,6 +2,7 @@ import { onCall } from 'firebase-functions/v2/https'
 import { FieldValue } from 'firebase-admin/firestore'
 import { db, COLLECTIONS, REGION, requireActiveUser, AppError, handleError, successResponse } from '../../lib'
 import { sendWhatsApp, whatsAppTargetForUid } from './whatsapp'
+import type { PushText } from './pushCopy'
 
 export interface SendNotificationInternalInput {
   type: string
@@ -22,6 +23,12 @@ export interface SendNotificationInternalInput {
   whatsapp?: boolean
   /** Overrides the recipient's own number — used when the audience isn't a system user (a candidate). */
   whatsappTarget?: string
+  /**
+   * Also send to the recipient's phones (notifications.md §6 Phase 2). This is
+   * the lock-screen text, so take it from `pushCopy.ts` and never pass the
+   * in-app title or message. Kept to urgent items; most notifications omit it.
+   */
+  push?: PushText
 }
 
 /** Internal only — not a callable. Every other Cloud Function calls this to notify a user. */
@@ -41,6 +48,8 @@ export async function sendNotificationInternal(input: SendNotificationInternalIn
     referenceId: input.referenceId ?? null,
     actionUrl: input.actionUrl ?? null,
     isRead: false,
+    // Picked up by sendPushOnNotificationCreated (push.ts).
+    ...(input.push ? { push: input.push } : {}),
     createdAt: FieldValue.serverTimestamp(),
   })
 

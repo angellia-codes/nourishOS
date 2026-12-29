@@ -10,6 +10,18 @@ export const common: Record<string, string> = {
   Notifications: 'Notifikasi',
   'Mark all read': 'Tandai semua dibaca',
   'No notifications yet': 'Belum ada notifikasi',
+  'Get approvals, tasks, incidents and announcements on this device, even when NourishOS is closed.':
+    'Terima persetujuan, tugas, insiden, dan pengumuman di perangkat ini, meskipun NourishOS ditutup.',
+  'Turn on notifications': 'Aktifkan notifikasi',
+  'Turn off': 'Matikan',
+  'Notifications are on for this device. Signing out stops them.':
+    'Notifikasi aktif di perangkat ini. Notifikasi berhenti saat Anda keluar.',
+  "Notifications are blocked. Allow them for NourishOS in this device's settings, then open the app again.":
+    'Notifikasi diblokir. Izinkan untuk NourishOS di pengaturan perangkat ini, lalu buka lagi aplikasinya.',
+  'To get notifications on iPhone or iPad, tap Share, then Add to Home Screen, and open NourishOS from there. Needs iOS 16.4 or later.':
+    'Untuk menerima notifikasi di iPhone atau iPad, ketuk Bagikan, lalu Tambah ke Layar Utama, dan buka NourishOS dari sana. Perlu iOS 16.4 atau lebih baru.',
+  'Notifications could not be turned on. Check the connection and try again.':
+    'Notifikasi tidak dapat diaktifkan. Periksa koneksi lalu coba lagi.',
   'Search employees, SOPs, more…': 'Cari karyawan, SOP, dan lainnya…',
   Search: 'Cari',
   'No data to chart.': 'Belum ada data untuk grafik.',

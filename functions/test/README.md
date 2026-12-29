@@ -37,6 +37,7 @@ sit there failing to reach an emulator that isn't running.
 | `gap-pass.test.mjs` | Fonnte adapter retry/response handling, milestone parser, flash-report formatter. **~15s — real 5s backoffs, on purpose.** |
 | `hr-inventory-stock.test.mjs` | `applyDelta`, plus transfer composed the way `transferStock.ts` composes it. |
 | `milestone-match.test.mjs` | Birthday / anniversary / new-hire / farewell date matching. |
+| `push-copy.test.mjs` | Lock-screen text for push notifications: HR task titles and incident titles never appear. |
 | `payroll-statutory.test.mjs` | The statutory engine and CSV validator against §3's verified reference slip; every §6.2 hard failure. |
 | `role-ladder.test.mjs` | The org role ladder: the frontend/backend `DEPARTMENT_ROLES` + `OUTLET_ONLY_ROLES` mirrors, `rolesFor`'s bakery/restaurant and Wholefood outlet splits, and that every offered role has a `ROLE_PERMISSIONS` set. |
 | `portal-form-gate.test.mjs` | The F010 save gate against the exact payload `portal/src/pages/FormPage.tsx` posts. |

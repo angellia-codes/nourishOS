@@ -319,6 +319,7 @@ before(async () => {
 
     // --- Own-record collections -------------------------------------------
     seed('notifications/for-staff', { recipientUid: 'uid-staff', title: 'x' }),
+    seed('pushDevices/d1', { uid: 'uid-staff', token: 't' }),
     seed('communicationSettings/uid-staff', { whatsappEnabled: true }),
 
     // --- A collection with no rules block at all --------------------------
@@ -356,6 +357,7 @@ describe('every collection is write-denied (ARCHITECTURE.md — clients read, ac
     'bibleContent/grooming-foh',
     'dailyImprovements/2027-01-01',
     'notifications/for-staff',
+    'pushDevices/d1',
     'communicationSettings/uid-staff',
   ]
 
@@ -740,6 +742,11 @@ describe('own-record collections', () => {
     await assertDenied(KITCHEN_ULU, 'notifications/for-staff')
     // Not even the executives — there is no isElevated() branch here.
     await assertDenied(SUPER, 'notifications/for-staff')
+  })
+
+  test('a push device token is readable by nobody, its owner included', async () => {
+    await assertDenied(STAFF, 'pushDevices/d1')
+    await assertDenied(SUPER, 'pushDevices/d1')
   })
 
   test('communication settings are readable only by their owner', async () => {

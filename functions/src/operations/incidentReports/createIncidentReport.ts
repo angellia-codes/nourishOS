@@ -12,7 +12,7 @@ import {
   successResponse,
   PERMISSIONS,
 } from '../../lib'
-import { notifyUsersByRole } from '../../shared/notifications'
+import { incidentPush, notifyUsersByRole } from '../../shared/notifications'
 import { createTaskInternal } from '../../shared/tasks'
 import { createWorkOrderInternal } from '../workOrders'
 import { OUTLET_DEPARTMENTS } from '../../lib/organization'
@@ -105,6 +105,7 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
         assignedBy: user.uid,
         priority: input.severity,
         tags: ['incident'],
+        push: false, // The same people get the incident push below.
       })
     }
 
@@ -143,6 +144,7 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
       newValues: { incidentNumber, incidentType: input.incidentType, severity: input.severity },
     })
 
+    const actionUrl = `/operations/incidents/${incidentRef.id}`
     const notifyTasks = [
       notifyUsersByRole({
         role: assignedToRole,
@@ -150,6 +152,8 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
         title: 'Incident Reported',
         message: `"${input.title}" (${incidentNumber}, ${input.severity}) at ${input.location}.`,
         referenceId: incidentRef.id,
+        actionUrl,
+        push: incidentPush(incidentNumber, input.severity === 'critical' ? 'critical' : 'reported', input.location),
         priority: input.severity === 'critical' ? 'critical' : 'high',
       }),
     ]
@@ -161,6 +165,8 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
           title: 'Food Safety Incident Reported',
           message: `"${input.title}" (${incidentNumber}) at ${input.location}.`,
           referenceId: incidentRef.id,
+          actionUrl,
+          push: incidentPush(incidentNumber, 'reported', input.location),
           priority: 'high',
         }),
       )
@@ -173,6 +179,8 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
           title: 'Critical Incident Reported',
           message: `"${input.title}" (${incidentNumber}) at ${input.location}.`,
           referenceId: incidentRef.id,
+          actionUrl,
+          push: incidentPush(incidentNumber, 'critical', input.location),
           priority: 'critical',
         }),
         notifyUsersByRole({
@@ -181,6 +189,8 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
           title: 'Critical Incident Reported',
           message: `"${input.title}" (${incidentNumber}) at ${input.location}.`,
           referenceId: incidentRef.id,
+          actionUrl,
+          push: incidentPush(incidentNumber, 'critical', input.location),
           priority: 'critical',
         }),
       )

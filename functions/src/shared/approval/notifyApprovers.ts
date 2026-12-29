@@ -1,4 +1,4 @@
-import { notifyUsersByRole } from '../notifications'
+import { approvalPush, notifyUsersByRole } from '../notifications'
 
 /**
  * Notifies every active user holding `approverRole` that a request needs
@@ -28,5 +28,9 @@ export async function notifyStepApprovers(input: {
     title: `${label} Awaiting Your Approval`,
     message: `A ${input.resourceType} has been submitted and requires your approval.`,
     referenceId: input.resourceId,
+    // The dashboard's Pending Approvals widget: the one place every approver
+    // can open and decide from, including routes with no page of their own.
+    actionUrl: '/',
+    push: approvalPush(),
   })
 }

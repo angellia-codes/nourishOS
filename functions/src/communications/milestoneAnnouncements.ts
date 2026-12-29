@@ -187,7 +187,7 @@ async function postMilestone(
     throw error
   }
 
-  const audienceUids = await publishInternal(announcementId, fields, SYSTEM_USER)
+  const audienceUids = await publishInternal(announcementId, fields, SYSTEM_USER, { push: false })
 
   // sendWhatsApp directly rather than sendNotificationInternal: the celebrant
   // already got the in-app announcement notification from publishInternal

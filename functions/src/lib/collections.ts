@@ -58,6 +58,7 @@ export const COLLECTIONS = {
   TASK_COMMENTS: 'taskComments',
 
   NOTIFICATIONS: 'notifications',
+  PUSH_DEVICES: 'pushDevices',
 
   ANNOUNCEMENTS: 'announcements',
   ANNOUNCEMENT_READS: 'announcementReads',
