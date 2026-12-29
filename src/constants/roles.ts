@@ -76,20 +76,6 @@ export const HR_REPORT_ROLES: readonly Role[] = [
 ]
 
 /**
- * Who may read Security shift reports. Mirrors the `securityShiftReports` rule
- * in firestore.rules, which is what enforces it.
- */
-export const SECURITY_REPORT_ROLES: readonly Role[] = [
-  ROLES.SECURITY,
-  ROLES.SECURITY_GUARD,
-  ROLES.HR_MANAGER,
-  ROLES.HR_GENERAL_ADMIN,
-  ROLES.GENERAL_MANAGER,
-  ROLES.DIRECTOR,
-  ROLES.SUPER_ADMIN,
-]
-
-/**
  * Who may change an employee number after hire — mirrors
  * functions/src/hr/employees/helpers.ts EMPLOYEE_NUMBER_EDITOR_ROLES.
  * UX only: changeEmployeeNumber re-checks the same list server-side.

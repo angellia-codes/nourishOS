@@ -42,6 +42,9 @@ export const PERMISSIONS = {
   TRAINING_VERIFY: 'training.verify',
   PATROLS_CREATE: 'security.create',
   CHECKPOINTS_MANAGE: 'security.manageCheckpoints',
+  // security-shift-report.md §5. The read string is enforced in firestore.rules.
+  SECURITY_SHIFT_REPORTS_SUBMIT: 'securityShiftReports.submit',
+  SECURITY_SHIFT_REPORTS_READ: 'securityShiftReports.read',
   // fire-extinguisher.md §7 — register ownership vs performing an inspection.
   APAR_MANAGE: 'apar.manage',
   APAR_INSPECT: 'apar.inspect',

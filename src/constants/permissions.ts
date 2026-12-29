@@ -39,6 +39,7 @@ export const PERMISSION_MODULES = {
   CALENDAR: 'calendar',
   HR_INVENTORY: 'hrInventory',
   SHIFT_REPORTS: 'shiftReports',
+  SECURITY_SHIFT_REPORTS: 'securityShiftReports',
   CHAT: 'chat',
   EXIT_INTERVIEWS: 'exitInterviews',
   PROJECTS: 'projects',
@@ -212,6 +213,12 @@ export const PERMISSIONS = {
   PATROLS_CREATE: permission(PERMISSION_MODULES.SECURITY, ACTIONS.CREATE),
   PATROLS_READ: permission(PERMISSION_MODULES.SECURITY, ACTIONS.READ),
   CHECKPOINTS_MANAGE: permission(PERMISSION_MODULES.SECURITY, 'manageCheckpoints'),
+
+  // Security — Shift Reports (security-shift-report.md §5). Its own module, so
+  // Settings > Roles & Permissions lists it apart from Operations' Shift
+  // Reports. READ is enforced in firestore.rules against the role document.
+  SECURITY_SHIFT_REPORTS_SUBMIT: permission(PERMISSION_MODULES.SECURITY_SHIFT_REPORTS, ACTIONS.SUBMIT),
+  SECURITY_SHIFT_REPORTS_READ: permission(PERMISSION_MODULES.SECURITY_SHIFT_REPORTS, ACTIONS.READ),
 
   // Security — Fire Extinguishers (fire-extinguisher.md §7). Two strings, not
   // the doc's five: `apar.view`/`apar.viewAllOutlets` have no enforcement point

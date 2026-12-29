@@ -136,7 +136,7 @@ import { TrainingCataloguePage } from '@/features/hr/training/pages/TrainingCata
 import { MyTrainingPage } from '@/features/hr/training/pages/MyTrainingPage'
 import { TeamTrainingPage } from '@/features/hr/training/pages/TeamTrainingPage'
 import { SearchResultsPage } from '@/features/search/SearchResultsPage'
-import { ROUTES, ROLES, HR_REPORT_ROLES, SECURITY_REPORT_ROLES } from '@/constants'
+import { ROUTES, ROLES, HR_REPORT_ROLES, PERMISSIONS } from '@/constants'
 
 /**
  * Work Orders left /operations for /engineering (2026-08-25). Rewriting the tail
@@ -396,7 +396,11 @@ export const router = createBrowserRouter([
                 // security-shift-report.md §5: the one gated part of /security, because
                 // the employee check can name staff.
                 path: 'shift-reports',
-                element: <RoleRoute roles={[...SECURITY_REPORT_ROLES]} />,
+                element: (
+                  <RoleRoute
+                    anyOf={[PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT]}
+                  />
+                ),
                 children: [
                   { index: true, element: <SecurityShiftReportListPage /> },
                   { path: 'new', element: <SecurityShiftReportFormPage /> },

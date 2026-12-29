@@ -1,4 +1,5 @@
 import type { Role } from '@/constants/roles'
+import type { ExtinguisherType } from './fireExtinguisher.types'
 import type { BaseDocument } from './firestore.types'
 
 export type SecurityShift = 'morning' | 'middle' | 'afternoon' | 'night'
@@ -20,7 +21,8 @@ export interface SecurityShiftReport extends BaseDocument {
   areas: (SecurityReportSection & { area: SecurityArea })[]
   /** Empty when no vendor came during the shift. */
   vendorVisits: (SecurityReportSection & { vendor: SecurityVendor; otherVendor: string })[]
-  fireExtinguisher: SecurityReportSection
+  /** Empty when the guard checked none. */
+  fireExtinguishers: (SecurityReportSection & { extinguisherType: ExtinguisherType })[]
   employeeCheck: SecurityReportSection
   submittedByName: string | null
   submittedByRoleId: Role

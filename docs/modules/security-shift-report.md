@@ -25,10 +25,10 @@ The guard's own report for one shift: what the areas looked like, which vendors 
 | Shift | Morning, Middle, Afternoon, Night | Required |
 | Area situation | Restaurant, Parking, Water Tank | At least one, each once, each with a photo or a note |
 | Vendor / supplier assist | Water, Gas, Waste, Pest Control, Other (typed) | Optional, repeatable, each with a photo or a note |
-| Fire extinguisher condition | none | Optional photos and notes |
-| Employee check | none | Optional photos and notes |
+| Fire extinguisher condition | Type, from the Fire Extinguishers page: Dry Powder, CO₂, Foam, Wet Chemical | Optional, repeatable, each with a photo or a note |
+| Employee check | none | Required: a photo or a note |
 
-Each part takes up to 3 photos, camera only on phones. Each photo is stamped with the outlet, what it shows, the WITA time, and the uploader's name and position. An outlet, area or vendor can't be changed while photos stamped with it exist.
+Each part takes up to 3 photos, camera only on phones. Each photo is stamped with the outlet, what it shows, the WITA time, and the uploader's name and position. An outlet, area, vendor or extinguisher type can't be changed while photos stamped with it exist.
 
 ## 4. Submitting
 
@@ -36,7 +36,11 @@ Each part takes up to 3 photos, camera only on phones. Each photo is stamped wit
 
 ## 5. Access
 
-| Action | Who |
-|---|---|
-| Submit | Holders of `security.create`: Security, Security Guard, and superAdmin |
-| Read | Security, Security Guard, HR Manager, HR General Admin, General Manager, Director, superAdmin |
+Set per role in Settings → Roles & Permissions, under "Security Shift Reports". superAdmin always has both.
+
+| Permission | Allows | Default roles |
+|---|---|---|
+| `securityShiftReports.submit` | Filing a report | Security, Security Guard |
+| `securityShiftReports.read` | Opening the list and reports | Security, Security Guard, HR Manager, HR General Admin, General Manager, Director |
+
+Submit is checked by the callable and Read by `firestore.rules`, both against the live role document, so a change applies without signing in again. The defaults only apply to a role document created after this shipped; existing roles have to be ticked by hand or synced.

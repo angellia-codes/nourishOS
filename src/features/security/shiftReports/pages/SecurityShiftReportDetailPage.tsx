@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/u
 import { DetailSkeleton, EmptyState, LoadError, StoredPhoto } from '@/components/shared'
 import { useLoadState } from '@/hooks'
 import { ROLE_LABELS } from '@/constants'
+import { EXTINGUISHER_TYPE_LABELS } from '@/features/security/fireExtinguishers/fireExtinguisherFormat'
 import { outletName } from '@/features/security/securityFormat'
 import { formatStampTime } from '@/utils'
 import type { SecurityReportSection, SecurityShiftReport } from '@/types'
@@ -106,8 +107,14 @@ export function SecurityShiftReportDetailPage() {
         <CardHeader>
           <CardTitle>Fire extinguisher condition</CardTitle>
         </CardHeader>
-        <CardContent>
-          <Section label="Fire extinguisher condition" section={report.fireExtinguisher} />
+        <CardContent className="flex flex-col gap-5">
+          {report.fireExtinguishers.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No fire extinguisher checked on this shift.</p>
+          ) : (
+            report.fireExtinguishers.map((row, index) => (
+              <Section key={index} heading label={EXTINGUISHER_TYPE_LABELS[row.extinguisherType]} section={row} />
+            ))
+          )}
         </CardContent>
       </Card>
 

@@ -22,7 +22,7 @@ import { validateReportFields, type ReportFields, type SectionInput } from './he
  * made to show another record's file.
  */
 async function photoPaths(fields: ReportFields, reportId: string, uid: string): Promise<Map<string, string>> {
-  const sections = [...fields.areas, ...fields.vendorVisits, fields.fireExtinguisher, fields.employeeCheck]
+  const sections = [...fields.areas, ...fields.vendorVisits, ...fields.fireExtinguishers, fields.employeeCheck]
   const fileIds = [...new Set(sections.flatMap((section) => section.photoFileIds))]
   const paths = new Map<string, string>()
   if (fileIds.length === 0) return paths
@@ -49,14 +49,11 @@ async function photoPaths(fields: ReportFields, reportId: string, uid: string): 
  * The client picks the report id, because the photos are uploaded against it
  * first. That also makes a retry safe: a second call with the same id from the
  * same guard returns the report already filed instead of a duplicate.
- *
- * Gated on `security.create`, which both guard roles already hold for patrols,
- * so no live role document needs a new permission.
  */
 export const submitSecurityShiftReport = onCall({ region: REGION }, async (request) => {
   try {
     const user = await requireActiveUser(request)
-    requirePermission(user, PERMISSIONS.PATROLS_CREATE)
+    requirePermission(user, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT)
 
     const input = (request.data ?? {}) as Record<string, unknown>
     const reportId = input.reportId
@@ -90,7 +87,10 @@ export const submitSecurityShiftReport = onCall({ region: REGION }, async (reque
         otherVendor: row.otherVendor,
         ...stored(row),
       })),
-      fireExtinguisher: stored(fields.fireExtinguisher),
+      fireExtinguishers: fields.fireExtinguishers.map((row) => ({
+        extinguisherType: row.extinguisherType,
+        ...stored(row),
+      })),
       employeeCheck: stored(fields.employeeCheck),
       // Denormalized so the list can name the guard without a second read.
       submittedByName: user.displayName || null,

@@ -1,20 +1,22 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, X } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
 import { useAuth, useStampedPhotos, useToast } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
-import type { SecurityArea, SecurityShift, SecurityVendor } from '@/types'
+import { EXTINGUISHER_TYPE_LABELS } from '@/features/security/fireExtinguishers/fireExtinguisherFormat'
+import type { ExtinguisherType, SecurityArea, SecurityShift, SecurityVendor } from '@/types'
+import { ReportEntry } from '../components/ReportEntry'
 import { ReportSectionFields } from '../components/ReportSectionFields'
 import * as reportService from '../securityShiftReportService'
 import { AREA_LABELS, REPORT_OUTLETS, SHIFT_LABELS, VENDOR_LABELS, vendorName } from '../securityShiftReportFormat'
 
 const LIST_ROUTE = '/security/shift-reports'
-const EXTINGUISHER_SLOT = 'fire-extinguisher'
 const EMPLOYEE_SLOT = 'employee-check'
 
 const AREAS = Object.keys(AREA_LABELS) as SecurityArea[]
 const VENDORS = Object.keys(VENDOR_LABELS) as SecurityVendor[]
+const EXTINGUISHER_TYPES = Object.keys(EXTINGUISHER_TYPE_LABELS) as ExtinguisherType[]
 const SHIFTS = Object.keys(SHIFT_LABELS) as SecurityShift[]
 
 /** `slot` keys the row's photos, so it stays the same when other rows are removed. */
@@ -30,6 +32,15 @@ interface VendorRow {
   otherVendor: string
   notes: string
 }
+
+interface ExtinguisherRow {
+  slot: string
+  extinguisherType: ExtinguisherType | ''
+  notes: string
+}
+
+/** Mirrors MAX_ENTRIES in functions/src/security/shiftReports/helpers.ts. */
+const MAX_ENTRIES = 10
 
 /** security-shift-report.md §3: the guard's report for one shift. Built for a phone, camera only. */
 export function SecurityShiftReportFormPage() {
@@ -48,7 +59,9 @@ export function SecurityShiftReportFormPage() {
   const [shift, setShift] = useState<SecurityShift | ''>('')
   const [areas, setAreas] = useState<AreaRow[]>([{ slot: 'area-0', area: '', notes: '' }])
   const [vendors, setVendors] = useState<VendorRow[]>([{ slot: 'vendor-0', vendor: '', otherVendor: '', notes: '' }])
-  const [extinguisherNotes, setExtinguisherNotes] = useState('')
+  const [extinguishers, setExtinguishers] = useState<ExtinguisherRow[]>([
+    { slot: 'extinguisher-0', extinguisherType: '', notes: '' },
+  ])
   const [employeeNotes, setEmployeeNotes] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -70,6 +83,10 @@ export function SecurityShiftReportFormPage() {
     setVendors((prev) => prev.map((row) => (row.slot === slot ? { ...row, ...patch } : row)))
   }
 
+  function patchExtinguisher(slot: string, patch: Partial<ExtinguisherRow>) {
+    setExtinguishers((prev) => prev.map((row) => (row.slot === slot ? { ...row, ...patch } : row)))
+  }
+
   function addArea() {
     const slot = `area-${nextSlot.current++}`
     setAreas((prev) => [...prev, { slot, area: '', notes: '' }])
@@ -78,6 +95,11 @@ export function SecurityShiftReportFormPage() {
   function addVendor() {
     const slot = `vendor-${nextSlot.current++}`
     setVendors((prev) => [...prev, { slot, vendor: '', otherVendor: '', notes: '' }])
+  }
+
+  function addExtinguisher() {
+    const slot = `extinguisher-${nextSlot.current++}`
+    setExtinguishers((prev) => [...prev, { slot, extinguisherType: '', notes: '' }])
   }
 
   function removeArea(slot: string) {
@@ -90,9 +112,15 @@ export function SecurityShiftReportFormPage() {
     setVendors((prev) => prev.filter((row) => row.slot !== slot))
   }
 
+  function removeExtinguisher(slot: string) {
+    photos.clear(slot)
+    setExtinguishers((prev) => prev.filter((row) => row.slot !== slot))
+  }
+
   // A row nobody touched is left out rather than blocking the report.
   const filledAreas = areas.filter((row) => row.area || !isEmpty(row))
   const filledVendors = vendors.filter((row) => row.vendor || !isEmpty(row))
+  const filledExtinguishers = extinguishers.filter((row) => row.extinguisherType || !isEmpty(row))
 
   // Mirrors validateReportFields on the server; says what is missing instead of only disabling the button.
   function firstProblem(): string | null {
@@ -110,6 +138,12 @@ export function SecurityShiftReportFormPage() {
     if (emptyVendor?.vendor) {
       return `Add a photo or a note for ${vendorName({ vendor: emptyVendor.vendor, otherVendor: emptyVendor.otherVendor })}.`
     }
+    if (filledExtinguishers.some((row) => !row.extinguisherType)) return 'Select the type of each fire extinguisher.'
+    const emptyExtinguisher = filledExtinguishers.find(isEmpty)
+    if (emptyExtinguisher?.extinguisherType) {
+      return `Add a photo or a note for the ${EXTINGUISHER_TYPE_LABELS[emptyExtinguisher.extinguisherType]} fire extinguisher.`
+    }
+    if (isEmpty({ slot: EMPLOYEE_SLOT, notes: employeeNotes })) return 'Add a photo or a note for the employee check.'
     return null
   }
   const problem = firstProblem()
@@ -134,7 +168,11 @@ export function SecurityShiftReportFormPage() {
           notes: row.notes,
           photoFileIds: fileIds[row.slot] ?? [],
         })),
-        fireExtinguisher: { notes: extinguisherNotes, photoFileIds: fileIds[EXTINGUISHER_SLOT] ?? [] },
+        fireExtinguishers: filledExtinguishers.map((row) => ({
+          extinguisherType: row.extinguisherType as ExtinguisherType,
+          notes: row.notes,
+          photoFileIds: fileIds[row.slot] ?? [],
+        })),
         employeeCheck: { notes: employeeNotes, photoFileIds: fileIds[EMPLOYEE_SLOT] ?? [] },
       })
       toast.success('Shift report submitted.')
@@ -213,40 +251,20 @@ export function SecurityShiftReportFormPage() {
           <CardDescription>Add each area you checked, with a photo or a note.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {areas.map((row, index) => (
-            <div key={row.slot} className="flex flex-col gap-3 rounded-md border border-border p-3">
-              <div className="flex items-end gap-2">
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Label htmlFor={row.slot}>Area</Label>
-                  <Select
-                    id={row.slot}
-                    value={row.area}
-                    disabled={rowLocked(row.slot) || submitting}
-                    onChange={(e) => patchArea(row.slot, { area: e.target.value as SecurityArea | '' })}
-                  >
-                    <option value="">Select an area…</option>
-                    {AREAS.filter((area) => area === row.area || !areas.some((other) => other.area === area)).map(
-                      (area) => (
-                        <option key={area} value={area}>
-                          {AREA_LABELS[area]}
-                        </option>
-                      ),
-                    )}
-                  </Select>
-                </div>
-                {areas.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={stamping || submitting}
-                    aria-label={`Remove area ${index + 1}`}
-                    onClick={() => removeArea(row.slot)}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
+          {areas.map((row) => (
+            <ReportEntry
+              key={row.slot}
+              slot={row.slot}
+              label="Area"
+              placeholder="Select an area…"
+              value={row.area}
+              options={AREAS.filter((area) => area === row.area || !areas.some((other) => other.area === area))}
+              optionLabels={AREA_LABELS}
+              onChange={(area) => patchArea(row.slot, { area })}
+              locked={rowLocked(row.slot) || submitting}
+              onRemove={areas.length > 1 ? () => removeArea(row.slot) : undefined}
+              removeDisabled={stamping || submitting}
+            >
               <ReportSectionFields
                 photos={photos}
                 slot={row.slot}
@@ -257,7 +275,7 @@ export function SecurityShiftReportFormPage() {
                 cameraDisabled={!outletId || !row.area}
                 disabled={submitting}
               />
-            </div>
+            </ReportEntry>
           ))}
           {areas.length < AREAS.length && (
             <Button
@@ -280,38 +298,20 @@ export function SecurityShiftReportFormPage() {
           <CardDescription>Leave this empty if no vendor came during your shift.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {vendors.map((row, index) => (
-            <div key={row.slot} className="flex flex-col gap-3 rounded-md border border-border p-3">
-              <div className="flex items-end gap-2">
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Label htmlFor={row.slot}>Vendor / supplier</Label>
-                  <Select
-                    id={row.slot}
-                    value={row.vendor}
-                    disabled={rowLocked(row.slot) || submitting}
-                    onChange={(e) => patchVendor(row.slot, { vendor: e.target.value as SecurityVendor | '' })}
-                  >
-                    <option value="">Select a vendor…</option>
-                    {VENDORS.map((vendor) => (
-                      <option key={vendor} value={vendor}>
-                        {VENDOR_LABELS[vendor]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                {vendors.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={stamping || submitting}
-                    aria-label={`Remove vendor ${index + 1}`}
-                    onClick={() => removeVendor(row.slot)}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
+          {vendors.map((row) => (
+            <ReportEntry
+              key={row.slot}
+              slot={row.slot}
+              label="Vendor / supplier"
+              placeholder="Select a vendor…"
+              value={row.vendor}
+              options={VENDORS}
+              optionLabels={VENDOR_LABELS}
+              onChange={(vendor) => patchVendor(row.slot, { vendor })}
+              locked={rowLocked(row.slot) || submitting}
+              onRemove={vendors.length > 1 ? () => removeVendor(row.slot) : undefined}
+              removeDisabled={stamping || submitting}
+            >
               {row.vendor === 'other' && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`${row.slot}-other`}>Which vendor or supplier? *</Label>
@@ -334,9 +334,9 @@ export function SecurityShiftReportFormPage() {
                 cameraDisabled={!outletId || !row.vendor || (row.vendor === 'other' && !row.otherVendor.trim())}
                 disabled={submitting}
               />
-            </div>
+            </ReportEntry>
           ))}
-          {vendors.length < 10 && (
+          {vendors.length < MAX_ENTRIES && (
             <Button
               type="button"
               variant="secondary"
@@ -354,24 +354,58 @@ export function SecurityShiftReportFormPage() {
       <Card>
         <CardHeader>
           <CardTitle>Fire extinguisher condition</CardTitle>
+          <CardDescription>Add each extinguisher you checked, by type.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <ReportSectionFields
-            photos={photos}
-            slot={EXTINGUISHER_SLOT}
-            label="Fire extinguisher condition"
-            outlet={outlet}
-            notes={extinguisherNotes}
-            onNotesChange={setExtinguisherNotes}
-            cameraDisabled={!outletId}
-            disabled={submitting}
-          />
+        <CardContent className="flex flex-col gap-4">
+          {extinguishers.map((row) => (
+            <ReportEntry
+              key={row.slot}
+              slot={row.slot}
+              label="Type"
+              placeholder="Select a type…"
+              value={row.extinguisherType}
+              options={EXTINGUISHER_TYPES}
+              optionLabels={EXTINGUISHER_TYPE_LABELS}
+              onChange={(extinguisherType) => patchExtinguisher(row.slot, { extinguisherType })}
+              locked={rowLocked(row.slot) || submitting}
+              onRemove={extinguishers.length > 1 ? () => removeExtinguisher(row.slot) : undefined}
+              removeDisabled={stamping || submitting}
+            >
+              <ReportSectionFields
+                photos={photos}
+                slot={row.slot}
+                label={
+                  row.extinguisherType
+                    ? `Fire extinguisher: ${EXTINGUISHER_TYPE_LABELS[row.extinguisherType]}`
+                    : 'Fire extinguisher'
+                }
+                outlet={outlet}
+                notes={row.notes}
+                onNotesChange={(notes) => patchExtinguisher(row.slot, { notes })}
+                cameraDisabled={!outletId || !row.extinguisherType}
+                disabled={submitting}
+              />
+            </ReportEntry>
+          ))}
+          {extinguishers.length < MAX_ENTRIES && (
+            <Button
+              type="button"
+              variant="secondary"
+              className="self-start"
+              disabled={submitting}
+              onClick={addExtinguisher}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add another extinguisher
+            </Button>
+          )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Employee check</CardTitle>
+          <CardTitle>Employee check *</CardTitle>
+          <CardDescription>Add a photo or a note.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <ReportSectionFields

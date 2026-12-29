@@ -28,7 +28,7 @@ export function SecurityShiftReportListPage() {
           <h1 className="text-xl font-semibold text-foreground">Shift Reports</h1>
           <p className="text-sm text-muted-foreground">What security saw on each shift, by outlet.</p>
         </div>
-        <PermissionGuard permission={PERMISSIONS.PATROLS_CREATE}>
+        <PermissionGuard permission={PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT}>
           <Button className="shrink-0" onClick={() => navigate('/security/shift-reports/new')}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
             New report
@@ -45,7 +45,7 @@ export function SecurityShiftReportListPage() {
           title="No shift reports yet"
           description="Reports filed by security during each shift appear here."
           action={
-            <PermissionGuard permission={PERMISSIONS.PATROLS_CREATE}>
+            <PermissionGuard permission={PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT}>
               <Button variant="secondary" onClick={() => navigate('/security/shift-reports/new')}>
                 File a report
               </Button>

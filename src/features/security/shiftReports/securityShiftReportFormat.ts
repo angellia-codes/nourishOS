@@ -40,7 +40,7 @@ export function vendorName({ vendor, otherVendor }: { vendor: SecurityVendor; ot
 
 /** Total photos on a report, for the list. */
 export function photoCount(report: SecurityShiftReport): number {
-  return [...report.areas, ...report.vendorVisits, report.fireExtinguisher, report.employeeCheck].reduce(
+  return [...report.areas, ...report.vendorVisits, ...report.fireExtinguishers, report.employeeCheck].reduce(
     (total, section) => total + section.photos.length,
     0,
   )

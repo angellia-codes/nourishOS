@@ -21,9 +21,9 @@ import {
 import { AccountActions } from './AccountActions'
 import { promptInstall } from '@/lib/pwa'
 import { cn } from '@/lib/utils'
-import { ROUTES, HR_REPORT_ROLES, SECURITY_REPORT_ROLES } from '@/constants'
+import { ROUTES, HR_REPORT_ROLES, PERMISSIONS } from '@/constants'
 import { usePwaStore, useUIStore } from '@/store'
-import { useAuth } from '@/hooks'
+import { useAuth, usePermissions } from '@/hooks'
 import { NAV, S } from '@/constants/strings'
 import { t, useLang, type Pair } from '@/lib/i18n'
 
@@ -47,6 +47,8 @@ interface NavChild {
   label: Pair
   end?: boolean
   roles?: readonly string[]
+  /** Shown to holders of any of these, for pages gated by permission rather than role. */
+  anyOf?: string[]
 }
 
 interface NavItem {
@@ -113,7 +115,7 @@ const NAV_ITEMS: readonly NavItem[] = [
       // /security's index IS the checkpoint list — there is no separate list path.
       { to: ROUTES.SECURITY, label: NAV.patrolCheckpoints, end: true },
       { to: '/security/fire-extinguishers', label: NAV.fireExtinguishers },
-      { to: '/security/shift-reports', label: NAV.shiftReports, roles: SECURITY_REPORT_ROLES },
+      { to: '/security/shift-reports', label: NAV.shiftReports, anyOf: [PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT] },
     ],
   },
   // One sub-module, and /finance is the expense register itself — a group with a
@@ -164,6 +166,7 @@ export function Sidebar() {
   const closeMobileNav = useUIStore((s) => s.closeMobileNav)
   const location = useLocation()
   const { profile } = useAuth()
+  const { canAny } = usePermissions()
   const [openKeys, setOpenKeys] = useState<string[]>([])
   const lang = useLang()
   const canInstall = usePwaStore((s) => s.installPrompt !== null)
@@ -173,7 +176,7 @@ export function Sidebar() {
     label: t(item.label, lang),
     visibleChildren:
       item.children
-        ?.filter((child) => allows(child.roles, profile?.roleId))
+        ?.filter((child) => allows(child.roles, profile?.roleId) && (!child.anyOf || canAny(child.anyOf)))
         .map((child) => ({ ...child, label: t(child.label, lang) })) ?? [],
   })).filter((item) => allows(item.roles, profile?.roleId) || item.visibleChildren.length > 0)
 

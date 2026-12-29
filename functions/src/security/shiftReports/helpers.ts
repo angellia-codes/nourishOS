@@ -1,4 +1,5 @@
 import { AppError } from '../../lib'
+import { EXTINGUISHER_TYPES } from '../fireExtinguishers/helpers'
 
 /**
  * security-shift-report.md §3. The option ids are mirrored in
@@ -14,8 +15,8 @@ export const REPORT_VENDORS = ['water', 'gas', 'waste', 'pestControl', 'other'] 
 export const MAX_SECTION_PHOTOS = 3
 const MAX_NOTES = 1000
 const MAX_OTHER_VENDOR = 100
-/** Vendors can repeat (two water deliveries in one shift), so this is a sanity cap, not a rule. */
-const MAX_VENDOR_VISITS = 10
+/** Vendors and extinguisher types can repeat in one shift, so this is a sanity cap, not a rule. */
+const MAX_ENTRIES = 10
 
 export interface SectionInput {
   notes: string
@@ -27,7 +28,7 @@ export interface ReportFields {
   shift: string
   areas: (SectionInput & { area: string })[]
   vendorVisits: (SectionInput & { vendor: string; otherVendor: string })[]
-  fireExtinguisher: SectionInput
+  fireExtinguishers: (SectionInput & { extinguisherType: string })[]
   employeeCheck: SectionInput
 }
 
@@ -57,11 +58,11 @@ function section(value: unknown): SectionInput {
   return { notes: text(raw.notes, MAX_NOTES), photoFileIds }
 }
 
-/** An area or vendor that was picked but has nothing recorded says nothing about the shift. */
-function filledSection(value: unknown, label: string): SectionInput {
+/** A part that was picked, or is required, but has nothing recorded says nothing about the shift. */
+function filledSection(value: unknown, subject: string): SectionInput {
   const result = section(value)
   if (!result.notes && result.photoFileIds.length === 0) {
-    throw new AppError('invalid-argument', `Add a photo or a note for each ${label}.`)
+    throw new AppError('invalid-argument', `Add a photo or a note for ${subject}.`)
   }
   return result
 }
@@ -82,7 +83,7 @@ export function validateReportFields(input: Record<string, unknown>): ReportFiel
 
   const areas = list(input.areas, 'areas').map((row) => ({
     area: oneOf(row.area, REPORT_AREAS, 'area'),
-    ...filledSection(row, 'area'),
+    ...filledSection(row, 'each area'),
   }))
   if (areas.length === 0) {
     throw new AppError('invalid-argument', 'Report on at least one area.')
@@ -97,10 +98,18 @@ export function validateReportFields(input: Record<string, unknown>): ReportFiel
     if (vendor === 'other' && !otherVendor) {
       throw new AppError('invalid-argument', 'Write which vendor or supplier it was.')
     }
-    return { vendor, otherVendor, ...filledSection(row, 'vendor') }
+    return { vendor, otherVendor, ...filledSection(row, 'each vendor') }
   })
-  if (vendorVisits.length > MAX_VENDOR_VISITS) {
-    throw new AppError('invalid-argument', `A report can have at most ${MAX_VENDOR_VISITS} vendor visits.`)
+  if (vendorVisits.length > MAX_ENTRIES) {
+    throw new AppError('invalid-argument', `A report can have at most ${MAX_ENTRIES} vendor visits.`)
+  }
+
+  const fireExtinguishers = list(input.fireExtinguishers, 'fireExtinguishers').map((row) => ({
+    extinguisherType: oneOf(row.extinguisherType, EXTINGUISHER_TYPES, 'fire extinguisher type'),
+    ...filledSection(row, 'each fire extinguisher'),
+  }))
+  if (fireExtinguishers.length > MAX_ENTRIES) {
+    throw new AppError('invalid-argument', `A report can have at most ${MAX_ENTRIES} fire extinguishers.`)
   }
 
   return {
@@ -108,7 +117,7 @@ export function validateReportFields(input: Record<string, unknown>): ReportFiel
     shift,
     areas,
     vendorVisits,
-    fireExtinguisher: section(input.fireExtinguisher),
-    employeeCheck: section(input.employeeCheck),
+    fireExtinguishers,
+    employeeCheck: filledSection(input.employeeCheck, 'the employee check'),
   }
 }

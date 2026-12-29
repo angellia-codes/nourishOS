@@ -298,6 +298,8 @@ before(async () => {
     }),
 
     // --- Security shift reports --------------------------------------------
+    seed('roles/securityGuard', { permissions: ['security.read', 'securityShiftReports.read'] }),
+    seed('roles/hrManager', { permissions: ['securityShiftReports.submit'] }),
     seed('securityShiftReports/r1', { outletId: 'nourish_uluwatu', shift: 'night', isArchived: false }),
 
     // --- Equipment ---------------------------------------------------------
@@ -918,22 +920,31 @@ describe('list: employees — department scoping has to be in the query', () => 
   })
 })
 
-describe('securityShiftReports: guards and HR and above only', () => {
+describe('securityShiftReports: decided by the role document, not a role list', () => {
   // securityShiftReportService.subscribeToReports
   const query = { filters: [eq('isArchived', false)], orderBy: [['createdAt', 'DESCENDING']] }
 
-  test('a guard, HR and the GM can open and list them', async () => {
-    for (const reader of [GUARD, HR, GM]) {
+  test('a role with securityShiftReports.read can open and list them, and so can superAdmin', async () => {
+    for (const reader of [GUARD, SUPER]) {
       await assertAllowed(reader, 'securityShiftReports/r1')
       await assertListAllowed(reader, 'securityShiftReports', query)
     }
   })
 
-  test('other staff at the same outlet cannot', async () => {
-    for (const reader of [STAFF, KITCHEN_ULU]) {
+  test('a role without it cannot, whatever its rank, nor can one with no role document', async () => {
+    // HR is seeded with submit only; STAFF has no roles doc.
+    for (const reader of [HR, STAFF]) {
       await assertDenied(reader, 'securityShiftReports/r1')
       await assertListDenied(reader, 'securityShiftReports', query)
     }
+  })
+
+  test('ticking and unticking the permission takes effect at once', async () => {
+    await assertDenied(KITCHEN_ULU, 'securityShiftReports/r1')
+    await seed('roles/headChef', { permissions: ['securityShiftReports.read'] })
+    await assertAllowed(KITCHEN_ULU, 'securityShiftReports/r1')
+    await seed('roles/headChef', { permissions: [] })
+    await assertDenied(KITCHEN_ULU, 'securityShiftReports/r1')
   })
 })
 

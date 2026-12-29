@@ -12,6 +12,8 @@ interface AuthState {
   /** The profile read failed (usually offline), so a null `profile` says nothing about whether the account has one. */
   profileFailed: boolean
   permissions: string[]
+  /** False until the role document has been read, which happens after the profile arrives, so an empty `permissions` doesn't yet mean none. */
+  permissionsLoaded: boolean
   status: AuthStatus
   /** Set when profile exists but status !== 'active' (AUTHENTICATION.md §7/§22), or on a load failure. */
   error: string | null
@@ -32,6 +34,7 @@ const initialState = {
   profileLoading: true,
   profileFailed: false,
   permissions: [] as string[],
+  permissionsLoaded: false,
   status: 'loading' as AuthStatus,
   error: null as string | null,
 }
@@ -57,11 +60,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       // refresh, which re-fires onAuthStateChanged without changing the deps of
       // that effect, can't strand the app on the spinner.
       profileLoading: firebaseUser ? state.firebaseUser?.uid !== firebaseUser.uid || state.profileLoading : false,
+      permissionsLoaded: state.firebaseUser?.uid === firebaseUser?.uid && state.permissionsLoaded,
     })),
   setProfile: (profile) => set({ profile }),
   setProfileLoading: (profileLoading) => set({ profileLoading }),
   setProfileFailed: (profileFailed) => set({ profileFailed }),
-  setPermissions: (permissions) => set({ permissions }),
+  setPermissions: (permissions) => set({ permissions, permissionsLoaded: true }),
   setStatus: (status) => set({ status }),
   setError: (error) => set({ error }),
   reset: () => set(initialState),
