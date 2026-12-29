@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from '@/components/ui'
 import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { useLoadState, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as inventoryService from '../inventoryService'
 import { locationName } from '../inventoryFormat'
 import type { InventoryItem, StockLevel } from '@/types'
@@ -18,6 +19,7 @@ import type { InventoryItem, StockLevel } from '@/types'
  * the explanation for every balance. That is why the reason is required.
  */
 export function StockLevelAdjustPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { itemId } = useParams<{ itemId: string }>()
@@ -73,8 +75,8 @@ export function StockLevelAdjustPage() {
       <div className="mx-auto max-w-xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Stock line unavailable"
-          description="That line may already have been removed, or your account can't read this register."
+          title={tx('Stock line unavailable')}
+          description={tx("That line may already have been removed, or your account can't read this register.")}
         />
       </div>
     )
@@ -96,10 +98,10 @@ export function StockLevelAdjustPage() {
         countedQuantity,
         reason: reason.trim(),
       })
-      toast.success(countedQuantity === 0 ? 'Stock line removed.' : 'Stock on hand updated.')
+      toast.success(countedQuantity === 0 ? tx('Stock line removed.') : tx('Stock on hand updated.'))
       navigate(`/hr/inventory/${itemId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not adjust that stock line.')
+      toast.error(error instanceof Error ? error.message : tx('Could not adjust that stock line.'))
     } finally {
       setSubmitting(false)
     }
@@ -108,7 +110,7 @@ export function StockLevelAdjustPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Adjust Stock on Hand</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Adjust Stock on Hand')}</h1>
         <p className="text-sm text-muted-foreground">
           {item?.name ?? itemId} · {locationName(level.outletId)}
           {level.sizeVariant ? ` · ${level.sizeVariant}` : ''}
@@ -117,17 +119,15 @@ export function StockLevelAdjustPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Counted quantity</CardTitle>
+          <CardTitle>{tx('Counted quantity')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            System shows <span className="font-mono tabular-nums text-foreground">{level.quantityOnHand}</span> on hand.
-            Enter what you actually counted — the difference is recorded as an adjustment in the movement history, so
-            the ledger still explains the balance.
+            {tx('System shows')}{' '}<span className="font-mono tabular-nums text-foreground">{level.quantityOnHand}</span>{' '}{tx('on hand. Enter what you actually counted — the difference is recorded as an adjustment in the movement history, so the ledger still explains the balance.')}
           </p>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="counted">Counted</Label>
+            <Label htmlFor="counted">{tx('Counted')}</Label>
             <Input
               id="counted"
               type="number"
@@ -139,7 +139,7 @@ export function StockLevelAdjustPage() {
             />
             {valid && delta !== 0 && (
               <p className="text-xs text-muted-foreground">
-                Records an adjustment of{' '}
+                {tx('Records an adjustment of')}{' '}
                 <span className="font-mono tabular-nums text-foreground">
                   {delta > 0 ? '+' : ''}
                   {delta}
@@ -147,16 +147,16 @@ export function StockLevelAdjustPage() {
                 .
               </p>
             )}
-            {valid && delta === 0 && <p className="text-xs text-muted-foreground">Same as the current figure — nothing to record.</p>}
+            {valid && delta === 0 && <p className="text-xs text-muted-foreground">{tx('Same as the current figure — nothing to record.')}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reason">Reason</Label>
+            <Label htmlFor="reason">{tx('Reason')}</Label>
             <Textarea
               id="reason"
               rows={2}
               maxLength={500}
-              placeholder="e.g. Stock count 8 Sept — two damaged in storage"
+              placeholder={tx('e.g. Stock count 8 Sept — two damaged in storage')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -164,10 +164,10 @@ export function StockLevelAdjustPage() {
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}`)} disabled={submitting}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button onClick={() => void submit(parsed)} disabled={!canSubmit}>
-              Save count
+              {tx('Save count')}
             </Button>
           </div>
         </CardContent>
@@ -175,13 +175,12 @@ export function StockLevelAdjustPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Remove this line</CardTitle>
+          <CardTitle>{tx('Remove this line')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            Counts this line to zero and removes it from Stock on hand. The write-off of{' '}
-            <span className="font-mono tabular-nums text-foreground">{level.quantityOnHand}</span> stays in the movement
-            history so there's still a record of what went and why. A reason is required.
+            {tx('Counts this line to zero and removes it from Stock on hand. The write-off of')}{' '}
+            <span className="font-mono tabular-nums text-foreground">{level.quantityOnHand}</span>{' '}{tx("stays in the movement history so there's still a record of what went and why. A reason is required.")}
           </p>
           <div className="flex justify-end">
             <Button
@@ -189,7 +188,7 @@ export function StockLevelAdjustPage() {
               onClick={() => void submit(0)}
               disabled={submitting || reason.trim() === '' || level.quantityOnHand === 0}
             >
-              Set to zero and remove
+              {tx('Set to zero and remove')}
             </Button>
           </div>
         </CardContent>

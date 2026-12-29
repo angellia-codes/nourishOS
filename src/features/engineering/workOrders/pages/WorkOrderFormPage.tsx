@@ -4,6 +4,7 @@ import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } fr
 import { StampedPhotoField } from '@/components/shared'
 import { useAuth, useStampedPhotos, useToast } from '@/hooks'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS } from '@/constants/organization'
+import { inEnglish, tx, useLang } from '@/lib/i18n'
 import * as workOrderService from '../workOrderService'
 import { WORK_ORDER_PHOTO_BEFORE, WORK_ORDER_PRIORITY_LABELS, WORK_ORDER_TYPE_LABELS } from '../workOrderFormat'
 import type { Priority } from '@/constants/statuses'
@@ -13,6 +14,7 @@ const LIST_ROUTE = '/engineering/work-orders'
 
 /** Manual creation — incident-triggered work orders are created server-side by createWorkOrderInternal instead. */
 export function WorkOrderFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -57,7 +59,8 @@ export function WorkOrderFormPage() {
     let workOrderId: string
     try {
       ;({ workOrderId } = await workOrderService.createWorkOrder({
-        title: WORK_ORDER_TYPE_LABELS[type],
+        // Stored in English whichever language the form was filled in; shown through txServer.
+        title: inEnglish(WORK_ORDER_TYPE_LABELS)[type],
         type,
         description: description.trim(),
         location: location.trim(),
@@ -66,7 +69,7 @@ export function WorkOrderFormPage() {
         departmentId,
       }))
     } catch {
-      toast.error('Failed to create work order. Please try again.')
+      toast.error(tx('Failed to create work order. Please try again.'))
       setSubmitting(false)
       return
     }
@@ -75,23 +78,23 @@ export function WorkOrderFormPage() {
     // redone there.
     try {
       await photos.uploadAll(WORK_ORDER_PHOTO_BEFORE, workOrderId)
-      toast.success('Work order created.')
+      toast.success(tx('Work order created.'))
     } catch {
-      toast.warning('Work order created, but a photo did not upload. Please add it again here.')
+      toast.warning(tx('Work order created, but a photo did not upload. Please add it again here.'))
     }
     navigate(`${LIST_ROUTE}/${workOrderId}`)
   }
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">New Work Order</h1>
+      <h1 className="text-xl font-semibold text-foreground">{tx('New Work Order')}</h1>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-type">Type *</Label>
+            <Label htmlFor="wo-type">{tx('Type *')}</Label>
             <Select id="wo-type" value={type} onChange={(e) => setType(e.target.value as WorkOrderType | '')}>
-              <option value="">Select a type…</option>
+              <option value="">{tx('Select a type…')}</option>
               {Object.entries(WORK_ORDER_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -100,19 +103,19 @@ export function WorkOrderFormPage() {
             </Select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-description">Description *</Label>
+            <Label htmlFor="wo-description">{tx('Description *')}</Label>
             <Textarea id="wo-description" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-outlet">Outlet *</Label>
+            <Label htmlFor="wo-outlet">{tx('Outlet *')}</Label>
             <Select
               id="wo-outlet"
               value={outletId}
               disabled={outletLocked}
               onChange={(e) => handleOutletChange(e.target.value)}
             >
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -121,19 +124,19 @@ export function WorkOrderFormPage() {
             </Select>
             {outletLocked && (
               <p className="text-xs text-muted-foreground">
-                The photos are stamped with this outlet. Remove them to change it.
+                {tx('The photos are stamped with this outlet. Remove them to change it.')}
               </p>
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-department">Department *</Label>
+            <Label htmlFor="wo-department">{tx('Department *')}</Label>
             <Select
               id="wo-department"
               value={departmentId}
               disabled={!outletId}
               onChange={(e) => setDepartmentId(e.target.value)}
             >
-              <option value="">{outletId ? 'Select a department…' : 'Pick an outlet first'}</option>
+              <option value="">{outletId ? tx('Select a department…') : tx('Pick an outlet first')}</option>
               {departmentOptions.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
@@ -143,16 +146,16 @@ export function WorkOrderFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-location">Location *</Label>
+            <Label htmlFor="wo-location">{tx('Location *')}</Label>
             <Input
               id="wo-location"
               value={location}
-              placeholder="e.g. Main kitchen, beside the walk-in chiller"
+              placeholder={tx('e.g. Main kitchen, beside the walk-in chiller')}
               onChange={(e) => setLocation(e.target.value)}
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="wo-priority">Priority</Label>
+            <Label htmlFor="wo-priority">{tx('Priority')}</Label>
             <Select id="wo-priority" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
               {Object.entries(WORK_ORDER_PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -163,16 +166,16 @@ export function WorkOrderFormPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-foreground">Photos</p>
+            <p className="text-sm font-medium text-foreground">{tx('Photos')}</p>
             <p className="text-xs text-muted-foreground">
               {outletId
-                ? 'Condition on arrival. Outlet, date and time, your name and position are stamped on each photo.'
-                : 'Select an outlet first.'}
+                ? tx('Condition on arrival. Outlet, date and time, your name and position are stamped on each photo.')
+                : tx('Select an outlet first.')}
             </p>
             <StampedPhotoField
               photos={photos}
               slot={WORK_ORDER_PHOTO_BEFORE}
-              label="Condition on arrival"
+              label={tx('Condition on arrival')}
               stampLines={[OUTLETS.find((outlet) => outlet.id === outletId)?.name ?? outletId]}
               max={5}
               allowFiles
@@ -182,10 +185,10 @@ export function WorkOrderFormPage() {
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button type="button" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-              {submitting ? <Spinner className="h-4 w-4" /> : 'Create'}
+              {submitting ? <Spinner className="h-4 w-4" /> : tx('Create')}
             </Button>
           </div>
         </CardContent>

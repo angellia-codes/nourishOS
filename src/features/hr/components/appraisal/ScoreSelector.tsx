@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { APPRAISAL_SCORE_LABELS, type AppraisalScore } from '@/types'
 
@@ -12,6 +13,7 @@ interface ScoreSelectorProps {
 const SCORES: AppraisalScore[] = [1, 2, 3, 4, 5]
 
 export function ScoreSelector({ value, onChange, subjectLabel, disabled }: ScoreSelectorProps) {
+  useLang()
   const [hovered, setHovered] = useState<AppraisalScore | null>(null)
   const displayed = hovered ?? value
 
@@ -19,7 +21,7 @@ export function ScoreSelector({ value, onChange, subjectLabel, disabled }: Score
     <div className="flex flex-col items-end gap-1.5">
       <div
         role="radiogroup"
-        aria-label={`Score for ${subjectLabel}`}
+        aria-label={tx('Score for {subjectLabel}', { subjectLabel })}
         className="flex gap-1.5"
         onMouseLeave={() => setHovered(null)}
       >

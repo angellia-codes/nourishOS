@@ -6,6 +6,7 @@ import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { COLLECTIONS } from '@/constants'
 import { toLoadFailure, useFirestoreDoc, useToast } from '@/hooks'
 import { subscribeToEmployees } from '@/features/hr/services/employeeService'
+import { tx, useLang } from '@/lib/i18n'
 import * as inventoryService from '../inventoryService'
 import { MOVEMENT_TYPE_LABELS, locationName } from '../inventoryFormat'
 import type { Employee, InventoryItem, StockMovement } from '@/types'
@@ -24,6 +25,7 @@ import type { Employee, InventoryItem, StockMovement } from '@/types'
  * what void-and-re-record already does correctly.
  */
 export function StockMovementEditPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { itemId, movementId } = useParams<{ itemId: string; movementId: string }>()
@@ -83,8 +85,8 @@ export function StockMovementEditPage() {
       <div className="mx-auto max-w-xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Movement unavailable"
-          description="That entry may have been removed, or your account can't read this ledger."
+          title={tx('Movement unavailable')}
+          description={tx("That entry may have been removed, or your account can't read this ledger.")}
         />
       </div>
     )
@@ -113,10 +115,10 @@ export function StockMovementEditPage() {
         reason: reason.trim(),
         employeeId: issuedToEmployee ? employeeId : null,
       })
-      toast.success('Movement updated.')
+      toast.success(tx('Movement updated.'))
       navigate(`/hr/inventory/${itemId}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update that movement.')
+      toast.error(err instanceof Error ? err.message : tx('Could not update that movement.'))
     } finally {
       setSubmitting(false)
     }
@@ -127,10 +129,10 @@ export function StockMovementEditPage() {
     setSubmitting(true)
     try {
       await inventoryService.voidStockMovement({ movementId, reason: voidReason.trim() })
-      toast.success('Movement voided and stock reversed.')
+      toast.success(tx('Movement voided and stock reversed.'))
       navigate(`/hr/inventory/${itemId}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not void that movement.')
+      toast.error(err instanceof Error ? err.message : tx('Could not void that movement.'))
     } finally {
       setSubmitting(false)
     }
@@ -139,7 +141,7 @@ export function StockMovementEditPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Correct Movement</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Correct Movement')}</h1>
         <p className="text-sm text-muted-foreground">
           {MOVEMENT_TYPE_LABELS[movement.movementType]} · {locationName(movement.outletId)}
           {item ? ` · ${item.name}` : ''}
@@ -149,8 +151,7 @@ export function StockMovementEditPage() {
       {movement.isVoided && (
         <Card>
           <CardContent className="p-4 text-sm text-muted-foreground">
-            This entry is already voided{movement.voidReason ? `: ${movement.voidReason}` : '.'} Its stock effect has
-            been reversed and it can no longer be edited.
+            {tx('This entry is already voided{value} Its stock effect has been reversed and it can no longer be edited.', { value: movement.voidReason ? `: ${movement.voidReason}` : '.' })}
           </CardContent>
         </Card>
       )}
@@ -158,22 +159,21 @@ export function StockMovementEditPage() {
       {!movement.isVoided && (
         <Card>
           <CardHeader>
-            <CardTitle>Correct the entry</CardTitle>
+            <CardTitle>{tx('Correct the entry')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {isTransfer ? (
               <p className="text-sm text-muted-foreground">
-                A transfer is a paired ledger entry across two locations, so it can't be edited in place. Void it below
-                and record a fresh transfer instead.
+                {tx("A transfer is a paired ledger entry across two locations, so it can't be edited in place. Void it below and record a fresh transfer instead.")}
               </p>
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {item?.hasSizes && (
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="size">Size</Label>
+                      <Label htmlFor="size">{tx('Size')}</Label>
                       <Select id="size" value={sizeVariant} onChange={(e) => setSizeVariant(e.target.value)}>
-                        <option value="">Select a size…</option>
+                        <option value="">{tx('Select a size…')}</option>
                         {item.sizes.map((size) => (
                           <option key={size} value={size}>
                             {size}
@@ -183,7 +183,7 @@ export function StockMovementEditPage() {
                     </div>
                   )}
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="quantity">Quantity</Label>
+                    <Label htmlFor="quantity">{tx('Quantity')}</Label>
                     <Input
                       id="quantity"
                       type="number"
@@ -198,15 +198,15 @@ export function StockMovementEditPage() {
 
                 {issuedToEmployee && (
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="employeeSearch">Issued to</Label>
+                    <Label htmlFor="employeeSearch">{tx('Issued to')}</Label>
                     <Input
                       id="employeeSearch"
-                      placeholder="Search by name…"
+                      placeholder={tx('Search by name…')}
                       value={employeeSearch}
                       onChange={(e) => setEmployeeSearch(e.target.value)}
                     />
                     <Select id="employee" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
-                      <option value="">Select an employee…</option>
+                      <option value="">{tx('Select an employee…')}</option>
                       {filteredEmployees.map((employee) => (
                         <option key={employee.id} value={employee.id}>
                           {employee.fullName}
@@ -217,7 +217,7 @@ export function StockMovementEditPage() {
                 )}
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="reason">Reason</Label>
+                  <Label htmlFor="reason">{tx('Reason')}</Label>
                   <Textarea
                     id="reason"
                     rows={2}
@@ -228,13 +228,12 @@ export function StockMovementEditPage() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Unit cost stays as recorded ({movement.unitCost.toLocaleString('id-ID')} IDR) — repricing the item
-                  never rewrites past movements.
+                  {tx('Unit cost stays as recorded ({value} IDR) — repricing the item never rewrites past movements.', { value: movement.unitCost.toLocaleString('id-ID') })}
                 </p>
 
                 <div className="flex justify-end">
                   <Button onClick={() => void handleSave()} disabled={!canSave}>
-                    Save changes
+                    {tx('Save changes')}
                   </Button>
                 </div>
               </>
@@ -246,15 +245,14 @@ export function StockMovementEditPage() {
       {!movement.isVoided && (
         <Card>
           <CardHeader>
-            <CardTitle>Void this entry</CardTitle>
+            <CardTitle>{tx('Void this entry')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              Reverses this entry's effect on stock on hand and marks it voided. The row stays in the ledger for audit.
-              {movement.linkedMovementId ? ' Its paired transfer leg is voided at the same time.' : ''}
+              {tx("Reverses this entry's effect on stock on hand and marks it voided. The row stays in the ledger for audit.{value}", { value: movement.linkedMovementId ? ` ${tx('Its paired transfer leg is voided at the same time.')}` : '' })}
             </p>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="voidReason">Why is it being voided?</Label>
+              <Label htmlFor="voidReason">{tx('Why is it being voided?')}</Label>
               <Textarea
                 id="voidReason"
                 rows={2}
@@ -265,7 +263,7 @@ export function StockMovementEditPage() {
             </div>
             <div className="flex justify-end">
               <Button variant="danger" onClick={() => void handleVoid()} disabled={submitting || voidReason.trim() === ''}>
-                Void movement
+                {tx('Void movement')}
               </Button>
             </div>
           </CardContent>
@@ -274,7 +272,7 @@ export function StockMovementEditPage() {
 
       <div className="flex justify-end">
         <Button variant="secondary" onClick={() => navigate(`/hr/inventory/${itemId}`)} disabled={submitting}>
-          Back to item
+          {tx('Back to item')}
         </Button>
       </div>
     </div>

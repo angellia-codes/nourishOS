@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface SignaturePadProps {
@@ -16,6 +17,7 @@ interface SignaturePadProps {
  * canvas — this is genuinely new UI, not a reuse.
  */
 export function SignaturePad({ onCapture, disabled }: SignaturePadProps) {
+  useLang()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
   const [hasDrawn, setHasDrawn] = useState(false)
@@ -88,10 +90,10 @@ export function SignaturePad({ onCapture, disabled }: SignaturePadProps) {
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={handleClear} disabled={disabled || !hasDrawn}>
-          Clear
+          {tx('Clear')}
         </Button>
         <Button type="button" size="sm" onClick={handleCapture} disabled={disabled || !hasDrawn}>
-          Use signature
+          {tx('Use signature')}
         </Button>
       </div>
     </div>

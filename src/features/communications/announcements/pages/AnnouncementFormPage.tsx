@@ -16,8 +16,9 @@ import {
 } from '@/components/ui'
 import { FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, ROLE_LABELS, PERMISSIONS } from '@/constants'
-import { NOTIFICATION_PRIORITY, type NotificationPriority } from '@/constants/statuses'
+import { NOTIFICATION_PRIORITY, type NotificationPriority, codeLabel } from '@/constants/statuses'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as announcementService from '../announcementService'
 import { ANNOUNCEMENT_CATEGORY_LABELS } from '../announcementFormat'
 import type { AnnouncementCategory } from '@/types'
@@ -47,6 +48,7 @@ function CheckOption({ checked, onChange, label }: { checked: boolean; onChange:
  * files are attached from the detail page once the draft exists.
  */
 export function AnnouncementFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { announcementId } = useParams<{ announcementId: string }>()
@@ -79,7 +81,7 @@ export function AnnouncementFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That announcement no longer exists.')
+          toast.error(tx('That announcement no longer exists.'))
           navigate('/communications/announcements')
           return
         }
@@ -115,16 +117,16 @@ export function AnnouncementFormPage() {
       if (announcementId) {
         await announcementService.updateAnnouncement({ ...input, announcementId })
         if (publishNow) await announcementService.publishAnnouncement(announcementId)
-        toast.success(publishNow ? 'Announcement published.' : 'Announcement updated.')
+        toast.success(publishNow ? tx('Announcement published.') : tx('Announcement updated.'))
         navigate(`/communications/announcements/${announcementId}`)
         return
       }
 
       const { announcementId: newId } = await announcementService.createAnnouncement({ ...input, publishNow })
-      toast.success(publishNow ? 'Announcement published.' : 'Draft saved.')
+      toast.success(publishNow ? tx('Announcement published.') : tx('Draft saved.'))
       navigate(`/communications/announcements/${newId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the announcement.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save the announcement.'))
     } finally {
       setSubmitting(false)
     }
@@ -136,34 +138,34 @@ export function AnnouncementFormPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="text-xl font-semibold text-foreground">
-        {isEdit ? 'Edit Announcement' : 'New Announcement'}
+        {isEdit ? tx('Edit Announcement') : tx('New Announcement')}
       </h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Content</CardTitle>
+          <CardTitle>{tx('Content')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">{tx('Title')}</Label>
             <Input id="title" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="body">Content</Label>
+            <Label htmlFor="body">{tx('Content')}</Label>
             <Textarea
               id="body"
               rows={10}
               value={body}
               maxLength={8000}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Plain text. Line breaks are kept as written."
+              placeholder={tx('Plain text. Line breaks are kept as written.')}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category">{tx('Category')}</Label>
               <Select
                 id="category"
                 value={category}
@@ -172,14 +174,14 @@ export function AnnouncementFormPage() {
                 {Object.entries(ANNOUNCEMENT_CATEGORY_LABELS).map(([value, label]) => (
                   <option key={value} value={value} disabled={value === 'emergency' && !canBroadcast}>
                     {label}
-                    {value === 'emergency' ? ' (Broadcast)' : ''}
+                    {value === 'emergency' ? ` ${tx('(Broadcast)')}` : ''}
                   </option>
                 ))}
               </Select>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="priority">Priority</Label>
+              <Label htmlFor="priority">{tx('Priority')}</Label>
               <Select
                 id="priority"
                 value={priority}
@@ -187,7 +189,7 @@ export function AnnouncementFormPage() {
               >
                 {Object.values(NOTIFICATION_PRIORITY).map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {codeLabel(value)}
                   </option>
                 ))}
               </Select>
@@ -197,58 +199,58 @@ export function AnnouncementFormPage() {
           {category === 'emergency' && (
             <p className="flex items-start gap-2 rounded-md bg-status-rejected/10 p-3 text-sm text-status-rejected">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              This is a broadcast (communications.md §13). Everyone in the audience is notified immediately.
+              {tx('This is a broadcast (communications.md §13). Everyone in the audience is notified immediately.')}
             </p>
           )}
 
           <CheckOption
             checked={isPinned}
             onChange={() => setIsPinned((pinned) => !pinned)}
-            label="Pin to the top of the feed"
+            label={tx('Pin to the top of the feed')}
           />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Audience</CardTitle>
+          <CardTitle>{tx('Audience')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
-            Leave a group empty to reach everyone in it. All three empty means company-wide.
+            {tx('Leave a group empty to reach everyone in it. All three empty means company-wide.')}
           </p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audienceOutlets">Outlets</Label>
+              <Label htmlFor="audienceOutlets">{tx('Outlets')}</Label>
               <MultiSelect
                 id="audienceOutlets"
                 options={OUTLET_OPTIONS}
                 value={outletIds}
                 onChange={setOutletIds}
-                emptyLabel="All outlets"
+                emptyLabel={tx('All outlets')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audienceDepartments">Departments</Label>
+              <Label htmlFor="audienceDepartments">{tx('Departments')}</Label>
               <MultiSelect
                 id="audienceDepartments"
                 options={DEPARTMENT_OPTIONS}
                 value={departmentIds}
                 onChange={setDepartmentIds}
-                emptyLabel="All departments"
-                searchPlaceholder="Search departments…"
+                emptyLabel={tx('All departments')}
+                searchPlaceholder={tx('Search departments…')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="audienceRoles">Roles</Label>
+              <Label htmlFor="audienceRoles">{tx('Roles')}</Label>
               <MultiSelect
                 id="audienceRoles"
                 options={ROLE_OPTIONS}
                 value={roleIds}
                 onChange={setRoleIds}
-                emptyLabel="All roles"
-                searchPlaceholder="Search roles…"
+                emptyLabel={tx('All roles')}
+                searchPlaceholder={tx('Search roles…')}
               />
             </div>
           </div>
@@ -257,21 +259,21 @@ export function AnnouncementFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         {!isPublished && (
           <Button variant="secondary" onClick={() => void handleSubmit(false)} disabled={!canSubmit}>
-            Save draft
+            {tx('Save draft')}
           </Button>
         )}
         {isPublished ? (
           <Button onClick={() => void handleSubmit(false)} disabled={!canSubmit}>
-            Save changes
+            {tx('Save changes')}
           </Button>
         ) : (
           canPublish && (
             <Button onClick={() => void handleSubmit(true)} disabled={!canSubmit}>
-              Publish now
+              {tx('Publish now')}
             </Button>
           )
         )}

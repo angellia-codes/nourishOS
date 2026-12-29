@@ -1,3 +1,4 @@
+import { APPROVAL_ACTION_LABELS } from '@/constants/statuses'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Archive, Banknote, Check, Lock, Pencil, Send, X } from 'lucide-react'
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui'
 import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
@@ -52,6 +54,7 @@ const HISTORY_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'error
  * doesn't own the decision itself (approval_engine.md §19).
  */
 export function ExpenseDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { expenseRequestId } = useParams<{ expenseRequestId: string }>()
@@ -125,7 +128,7 @@ export function ExpenseDetailPage() {
       <LoadError
         failure={toLoadFailure(error)}
         onRetry={retry}
-        deniedText="You can only open your own requests, your department's, or — for Finance — any of them."
+        deniedText={tx("You can only open your own requests, your department's, or — for Finance — any of them.")}
         className="max-w-2xl"
       />
     )
@@ -137,8 +140,8 @@ export function ExpenseDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Expense request unavailable"
-          description="You can only open your own requests, your department's, or — for Finance — any of them."
+          title={tx('Expense request unavailable')}
+          description={tx("You can only open your own requests, your department's, or — for Finance — any of them.")}
         />
       </div>
     )
@@ -150,10 +153,10 @@ export function ExpenseDetailPage() {
   const missingItems = expense.items.length === 0
   const canSubmit = editable && !missingReceipt && !missingItems
   const isCashAdvance = expense.paymentCategory === 'cashAdvance'
-  const receiptCardTitle = isCashAdvance ? 'Quotation / Item Photo' : 'Invoice'
+  const receiptCardTitle = isCashAdvance ? tx('Quotation / Item Photo') : tx('Invoice')
   const receiptHint = isCashAdvance
-    ? 'Attach a quotation or a photo of the item before submitting.'
-    : 'Attach an invoice before submitting.'
+    ? tx('Attach a quotation or a photo of the item before submitting.')
+    : tx('Attach an invoice before submitting.')
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true)
@@ -161,7 +164,7 @@ export function ExpenseDetailPage() {
       await action()
       toast.success(success)
     } catch (actionError) {
-      toast.error(actionError instanceof Error ? actionError.message : 'That did not work.')
+      toast.error(actionError instanceof Error ? actionError.message : tx('That did not work.'))
     } finally {
       setBusy(false)
     }
@@ -179,12 +182,12 @@ export function ExpenseDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.approveStep({ approvalRequestId, comments: decisionComment.trim() || undefined })
-      toast.success('Approved.')
+      toast.success(tx('Approved.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not approve.')
+      toast.error(error instanceof Error ? error.message : tx('Could not approve.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -195,12 +198,12 @@ export function ExpenseDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.rejectStep({ approvalRequestId, comments: decisionComment.trim() })
-      toast.success('Rejected.')
+      toast.success(tx('Rejected.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject.')
+      toast.error(error instanceof Error ? error.message : tx('Could not reject.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -210,7 +213,7 @@ export function ExpenseDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/finance')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Expense Requests
+        {tx('Expense Requests')}
       </Button>
 
       <Card>
@@ -224,10 +227,9 @@ export function ExpenseDetailPage() {
             <Badge variant="neutral">{EXPENSE_CATEGORY_LABELS[expense.category]}</Badge>
             <Badge variant="neutral">{PAYMENT_CATEGORY_LABELS[expense.paymentCategory]}</Badge>
           </div>
-          <CardTitle>{expense.requestNumber ?? 'Unsubmitted draft'}</CardTitle>
+          <CardTitle>{expense.requestNumber ?? tx('Unsubmitted draft')}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            {names[expense.requestedBy] ?? 'Requester'} · spent {formatDate(expense.expenseDate)}
-            {expense.paidAt && ` · paid ${formatDateTime(expense.paidAt)}`}
+            {tx('{requestedBy} · spent {expenseDate}{value}', { requestedBy: names[expense.requestedBy] ?? tx('Requester'), expenseDate: formatDate(expense.expenseDate), value: expense.paidAt && ` ${tx('· paid {paidAt}', { paidAt: formatDateTime(expense.paidAt) })}` })}
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -243,7 +245,7 @@ export function ExpenseDetailPage() {
               </div>
             ))}
             <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2">
-              <span className="text-sm font-medium text-foreground">Total</span>
+              <span className="text-sm font-medium text-foreground">{tx('Total')}</span>
               <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
                 {formatIdr(expense.totalAmount)}
               </span>
@@ -252,13 +254,13 @@ export function ExpenseDetailPage() {
 
           {expense.notes && (
             <div className="rounded-md border border-border p-3">
-              <p className="text-xs font-medium text-muted-foreground">Notes</p>
+              <p className="text-xs font-medium text-muted-foreground">{tx('Notes')}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{expense.notes}</p>
             </div>
           )}
 
           {expense.paymentReference && (
-            <p className="text-xs text-muted-foreground">Payment reference: {expense.paymentReference}</p>
+            <p className="text-xs text-muted-foreground">{tx('Payment reference: {paymentReference}', { paymentReference: expense.paymentReference })}</p>
           )}
         </CardContent>
       </Card>
@@ -269,7 +271,7 @@ export function ExpenseDetailPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {receipts.length === 0 && !editable ? (
-            <p className="text-sm text-muted-foreground">Nothing attached.</p>
+            <p className="text-sm text-muted-foreground">{tx('Nothing attached.')}</p>
           ) : (
             <FileList files={receipts} />
           )}
@@ -283,7 +285,7 @@ export function ExpenseDetailPage() {
         <div className="flex flex-col items-end gap-2">
           {(missingReceipt || missingItems) && (
             <p className="text-xs text-muted-foreground">
-              {missingItems ? 'Add at least one item before submitting.' : receiptHint}
+              {missingItems ? tx('Add at least one item before submitting.') : receiptHint}
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
@@ -293,16 +295,16 @@ export function ExpenseDetailPage() {
               onClick={() => navigate(`/finance/expenses/${expenseRequestId}/edit`)}
             >
               <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-              Edit
+              {tx('Edit')}
             </Button>
             <Button
               disabled={busy || !canSubmit}
               onClick={() =>
-                void run(() => expenseService.submitExpenseRequest(expenseRequestId), 'Submitted for approval.')
+                void run(() => expenseService.submitExpenseRequest(expenseRequestId), tx('Submitted for approval.'))
               }
             >
               <Send className="mr-1 h-4 w-4" aria-hidden="true" />
-              Submit for approval
+              {tx('Submit for approval')}
             </Button>
           </div>
         </div>
@@ -312,18 +314,18 @@ export function ExpenseDetailPage() {
         <PermissionGuard permission={PERMISSIONS.EXPENSE_REQUESTS_PAY}>
           <Card>
             <CardHeader>
-              <CardTitle>Payment</CardTitle>
+              <CardTitle>{tx('Payment')}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap items-end gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <label htmlFor="paymentReference" className="text-sm text-muted-foreground">
-                  Payment reference (optional)
+                  {tx('Payment reference (optional)')}
                 </label>
                 <Input
                   id="paymentReference"
                   value={paymentReference}
                   maxLength={120}
-                  placeholder="Transfer reference, voucher number…"
+                  placeholder={tx('Transfer reference, voucher number…')}
                   onChange={(e) => setPaymentReference(e.target.value)}
                 />
               </div>
@@ -336,12 +338,12 @@ export function ExpenseDetailPage() {
                         expenseRequestId,
                         paymentReference: paymentReference.trim() || undefined,
                       }),
-                    'Marked as paid.',
+                    tx('Marked as paid.'),
                   )
                 }
               >
                 <Banknote className="mr-1 h-4 w-4" aria-hidden="true" />
-                Mark paid
+                {tx('Mark paid')}
               </Button>
             </CardContent>
           </Card>
@@ -358,11 +360,11 @@ export function ExpenseDetailPage() {
                 void run(async () => {
                   await expenseService.closeExpenseRequest(expenseRequestId)
                   navigate('/finance')
-                }, 'Expense request closed.')
+                }, tx('Expense request closed.'))
               }
             >
               <Archive className="mr-1 h-4 w-4" aria-hidden="true" />
-              Close
+              {tx('Close')}
             </Button>
           </div>
         </PermissionGuard>
@@ -371,16 +373,16 @@ export function ExpenseDetailPage() {
       {(canDecide || history.length > 0) && (
         <Card>
           <CardHeader>
-            <CardTitle>Approval</CardTitle>
+            <CardTitle>{tx('Approval')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {canDecide && (
               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-                <p className="text-sm text-foreground">This request is waiting on your decision.</p>
+                <p className="text-sm text-foreground">{tx('This request is waiting on your decision.')}</p>
                 <Textarea
-                  aria-label="Decision comment"
+                  aria-label={tx('Decision comment')}
                   rows={2}
-                  placeholder={rejecting ? 'Reason for rejecting (required)' : 'Comment (optional)'}
+                  placeholder={rejecting ? tx('Reason for rejecting (required)') : tx('Comment (optional)')}
                   value={decisionComment}
                   onChange={(e) => setDecisionComment(e.target.value)}
                 />
@@ -393,21 +395,21 @@ export function ExpenseDetailPage() {
                         onClick={() => void handleReject()}
                       >
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Confirm reject
+                        {tx('Confirm reject')}
                       </Button>
                       <Button variant="ghost" disabled={decisionBusy} onClick={() => setRejecting(false)}>
-                        Back
+                        {tx('Back')}
                       </Button>
                     </>
                   ) : (
                     <>
                       <Button disabled={decisionBusy} onClick={() => void handleApprove()}>
                         <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Approve
+                        {tx('Approve')}
                       </Button>
                       <Button variant="secondary" disabled={decisionBusy} onClick={() => setRejecting(true)}>
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Reject
+                        {tx('Reject')}
                       </Button>
                     </>
                   )}
@@ -422,7 +424,7 @@ export function ExpenseDetailPage() {
                     variant={HISTORY_VARIANT[entry.action] ?? 'default'}
                     title={
                       <>
-                        <span className="font-medium">{names[entry.approverUid] ?? 'Approver'}</span> — {entry.action}
+                        <span className="font-medium">{names[entry.approverUid] ?? tx('Approver')}</span> — {APPROVAL_ACTION_LABELS[entry.action] ?? entry.action}
                         {entry.comments ? `: "${entry.comments}"` : ''}
                       </>
                     }

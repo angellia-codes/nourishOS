@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Stamp, Check, PenLine, X } from 'lucide-react'
 import { Button, StatusPill, Textarea } from '@/components/ui'
 import { useAuth, useLoadState, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { approvalService, userService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -34,6 +35,7 @@ const MAX_ROWS = 5
  * callable's — `canActOnApprovalRequest` only decides whether to draw a button.
  */
 export function PendingApprovalsWidget() {
+  useLang()
   const { user, profile } = useAuth()
   const uid = user?.uid ?? null
   const roleId = profile?.roleId ?? null
@@ -90,7 +92,7 @@ export function PendingApprovalsWidget() {
         {decisions.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Needs your decision
+              {tx('Needs your decision')}
             </h3>
             {decisions.map(({ step, request }) => (
               <ApprovalDecisionRow
@@ -102,7 +104,7 @@ export function PendingApprovalsWidget() {
             ))}
             {allDecisions.length > MAX_ROWS && (
               <Button size="sm" variant="ghost" className="self-start" onClick={() => setExpanded((value) => !value)}>
-                {expanded ? 'Show fewer' : `Show all ${allDecisions.length}`}
+                {expanded ? tx('Show fewer') : tx('Show all {allDecisionsCount}', { allDecisionsCount: allDecisions.length })}
               </Button>
             )}
           </section>
@@ -111,7 +113,7 @@ export function PendingApprovalsWidget() {
         {mine.length > 0 && (
           <section className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Your submissions
+              {tx('Your submissions')}
             </h3>
             {mine.map((request) => (
               <WidgetRow
@@ -123,7 +125,7 @@ export function PendingApprovalsWidget() {
                     {approvalResourceLabel(request.module, request.resourceType)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Submitted {formatRelativeTime(request.createdAt)}
+                    {tx('Submitted {createdAt}', { createdAt: formatRelativeTime(request.createdAt) })}
                   </p>
                 </div>
                 <StatusPill
@@ -154,6 +156,7 @@ function ApprovalDecisionRow({
   requesterName?: string
   canDecide: boolean
 }) {
+  useLang()
   const toast = useToast()
   const [rejecting, setRejecting] = useState(false)
   const [comment, setComment] = useState('')
@@ -172,17 +175,17 @@ function ApprovalDecisionRow({
           approvalRequestId: request.id,
           comments: comment.trim() || undefined,
         })
-        toast.success('Approved.')
+        toast.success(tx('Approved.'))
       } else {
         await approvalService.rejectStep({ approvalRequestId: request.id, comments: comment.trim() })
-        toast.success('Rejected.')
+        toast.success(tx('Rejected.'))
       }
       setComment('')
       setRejecting(false)
       // The queue is a live approvalSteps subscription — the row leaves on its
       // own once the step closes out, so nothing is refetched here.
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'That did not work.')
+      toast.error(error instanceof Error ? error.message : tx('That did not work.'))
     } finally {
       setBusy(false)
     }
@@ -200,7 +203,7 @@ function ApprovalDecisionRow({
             <p className="truncate text-sm font-medium text-foreground">{label}</p>
           )}
           <p className="text-xs text-muted-foreground">
-            {requesterName ?? 'Someone'} · {formatRelativeTime(request.createdAt)}
+            {requesterName ?? tx('Someone')} · {formatRelativeTime(request.createdAt)}
           </p>
         </div>
         <StatusPill
@@ -214,9 +217,9 @@ function ApprovalDecisionRow({
         <>
           {rejecting && (
             <Textarea
-              aria-label="Reason for rejecting"
+              aria-label={tx('Reason for rejecting')}
               rows={2}
-              placeholder="Reason for rejecting (required)"
+              placeholder={tx('Reason for rejecting (required)')}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
             />
@@ -226,10 +229,10 @@ function ApprovalDecisionRow({
               <>
                 <Button size="sm" variant="danger" disabled={busy || !comment.trim()} onClick={() => void decide('reject')}>
                   <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                  Confirm reject
+                  {tx('Confirm reject')}
                 </Button>
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>
-                  Back
+                  {tx('Back')}
                 </Button>
               </>
             ) : (
@@ -240,17 +243,17 @@ function ApprovalDecisionRow({
                   // approveStep rejects a signing step with no signature.
                   <Button size="sm" onClick={() => navigate(to)}>
                     <PenLine className="mr-1 h-4 w-4" aria-hidden="true" />
-                    Review &amp; sign
+                    {tx('Review & sign')}
                   </Button>
                 ) : (
                   <Button size="sm" disabled={busy} onClick={() => void decide('approve')}>
                     <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                    Approve
+                    {tx('Approve')}
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => setRejecting(true)}>
                   <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                  Reject
+                  {tx('Reject')}
                 </Button>
               </>
             )}

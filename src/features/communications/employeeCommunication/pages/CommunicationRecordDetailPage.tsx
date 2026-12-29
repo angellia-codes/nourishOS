@@ -1,3 +1,4 @@
+import { APPROVAL_ACTION_LABELS } from '@/constants/statuses'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArrowLeft, BadgeCheck, Check, Lock, Pencil, Printer, Send, X } from 'lucide-react'
@@ -19,6 +20,7 @@ import {
 import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, PERMISSIONS, POSITION_LABELS } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS } from '@/constants/hr'
+import { tx, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { toLoadFailure, useAuth, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { approvalService, userService } from '@/services/shared'
@@ -94,6 +96,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
  * form. No PDF library is involved.
  */
 export function CommunicationRecordDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { recordId } = useParams<{ recordId: string }>()
@@ -179,7 +182,7 @@ export function CommunicationRecordDetailPage() {
       <LoadError
         failure={toLoadFailure(error)}
         onRetry={retry}
-        deniedText="HR and management read their own scope; an employee reads only their own record, once it has been signed off."
+        deniedText={tx('HR and management read their own scope; an employee reads only their own record, once it has been signed off.')}
         className="max-w-2xl"
       />
     )
@@ -191,8 +194,8 @@ export function CommunicationRecordDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Communication record unavailable"
-          description="HR and management read their own scope; an employee reads only their own record, once it has been signed off."
+          title={tx('Communication record unavailable')}
+          description={tx('HR and management read their own scope; an employee reads only their own record, once it has been signed off.')}
         />
       </div>
     )
@@ -209,7 +212,7 @@ export function CommunicationRecordDetailPage() {
       await action()
       toast.success(success)
     } catch (actionError) {
-      toast.error(actionError instanceof Error ? actionError.message : 'That did not work.')
+      toast.error(actionError instanceof Error ? actionError.message : tx('That did not work.'))
     } finally {
       setBusy(false)
     }
@@ -227,12 +230,12 @@ export function CommunicationRecordDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.approveStep({ approvalRequestId, comments: decisionComment.trim() || undefined })
-      toast.success('Approved.')
+      toast.success(tx('Approved.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not approve.')
+      toast.error(error instanceof Error ? error.message : tx('Could not approve.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -243,12 +246,12 @@ export function CommunicationRecordDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.rejectStep({ approvalRequestId, comments: decisionComment.trim() })
-      toast.success('Rejected.')
+      toast.success(tx('Rejected.'))
       setDecisionComment('')
       setRejecting(false)
       loadHistory()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject.')
+      toast.error(error instanceof Error ? error.message : tx('Could not reject.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -259,11 +262,11 @@ export function CommunicationRecordDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Button variant="ghost" onClick={() => navigate('/communications/employee')}>
           <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-          Communication
+          {tx('Communication')}
         </Button>
         <Button variant="secondary" onClick={() => window.print()}>
           <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
-          Print / Save as PDF
+          {tx('Print / Save as PDF')}
         </Button>
       </div>
 
@@ -288,29 +291,29 @@ export function CommunicationRecordDetailPage() {
         <CardContent className="flex flex-col gap-4">
           <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-muted-foreground">Name</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Name')}</dt>
               <dd className="text-foreground">{record.employeeName ?? record.employeeId}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Employee ID</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Employee ID')}</dt>
               <dd className="font-mono text-foreground">{record.employeeNumber ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Department</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Department')}</dt>
               <dd className="text-foreground">{labelIn(DEPARTMENTS, record.departmentId)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Outlet</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Outlet')}</dt>
               <dd className="text-foreground">{labelIn(OUTLETS, record.outletId)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Position</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Position')}</dt>
               <dd className="text-foreground">
                 {POSITION_LABELS[record.position as keyof typeof POSITION_LABELS] ?? record.position ?? '—'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Created</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Created')}</dt>
               <dd className="text-foreground">{formatDate(record.createdAt)}</dd>
             </div>
           </dl>
@@ -330,9 +333,9 @@ export function CommunicationRecordDetailPage() {
             {record.incident?.time && ` · ${record.incident.time}`}
             {record.incident?.location && ` · ${record.incident.location}`}
           </p>
-          <Field label="Details" value={record.incident?.details} />
-          <Field label="Code of Conduct reference" value={record.incident?.codeOfConductReference} />
-          <Field label="Disciplinary procedure reference" value={record.incident?.policyReference} />
+          <Field label={tx('Details')} value={record.incident?.details} />
+          <Field label={tx('Code of Conduct reference')} value={record.incident?.codeOfConductReference} />
+          <Field label={tx('Disciplinary procedure reference')} value={record.incident?.policyReference} />
         </CardContent>
       </Card>
 
@@ -347,25 +350,25 @@ export function CommunicationRecordDetailPage() {
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(record.employeeStatement?.submittedAt)}
                 {record.employeeStatement?.enteredOnBehalf
-                  ? ` · entered on the employee's behalf by ${names[record.employeeStatement.submittedBy] ?? 'HR'}`
+                  ? ` ${tx("· entered on the employee's behalf by {submittedBy}", { submittedBy: names[record.employeeStatement.submittedBy] ?? 'HR' })}`
                   : ''}
               </p>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">No statement submitted.</p>
+            <p className="text-sm text-muted-foreground">{tx('No statement submitted.')}</p>
           )}
 
           {canWriteStatement && (
             <div className="flex flex-col gap-2 print:hidden">
               <Textarea
-                aria-label="Employee statement"
+                aria-label={tx('Employee statement')}
                 rows={4}
                 value={statement}
                 maxLength={5000}
                 placeholder={
                   isSubject
-                    ? 'Your account of what happened. Once submitted it cannot be edited.'
-                    : "The employee's statement, as written on the form."
+                    ? tx('Your account of what happened. Once submitted it cannot be edited.')
+                    : tx("The employee's statement, as written on the form.")
                 }
                 onChange={(e) => setStatement(e.target.value)}
               />
@@ -376,11 +379,11 @@ export function CommunicationRecordDetailPage() {
                   onClick={() =>
                     void run(
                       () => service.submitEmployeeStatement({ recordId, text: statement.trim() }),
-                      'Statement submitted.',
+                      tx('Statement submitted.'),
                     )
                   }
                 >
-                  Submit statement
+                  {tx('Submit statement')}
                 </Button>
               </div>
             </div>
@@ -394,8 +397,8 @@ export function CommunicationRecordDetailPage() {
             <SectionTitle section="proposedAction" />
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Field label="Category" value={PROPOSED_ACTION_CATEGORY_LABELS[record.proposedAction.category]} />
-            <Field label="Target date" value={record.proposedAction?.targetDate} />
+            <Field label={tx('Category')} value={PROPOSED_ACTION_CATEGORY_LABELS[record.proposedAction.category]} />
+            <Field label={tx('Target date')} value={record.proposedAction?.targetDate} />
           </CardContent>
         </Card>
       )}
@@ -408,14 +411,13 @@ export function CommunicationRecordDetailPage() {
           <p className="text-foreground">{DISCIPLINARY_TYPE_LABELS[record.type]}</p>
           {record.validUntil ? (
             <p className="text-muted-foreground">
-              Valid {formatDate(record.validFrom)} — {formatDate(record.validUntil)}
-              {validity && ` · ${validity}`}
+              {tx('Valid {validFrom} — {validUntil}{value}', { validFrom: formatDate(record.validFrom), validUntil: formatDate(record.validUntil), value: validity && ` · ${validity}` })}
             </p>
           ) : (
             <p className="text-muted-foreground">
               {record.validityDays
-                ? `Valid for ${record.validityDays} days from the date the employee acknowledges receipt.`
-                : 'No validity period — this record does not expire.'}
+                ? tx('Valid for {validityDays} days from the date the employee acknowledges receipt.', { validityDays: record.validityDays })
+                : tx('No validity period — this record does not expire.')}
             </p>
           )}
         </CardContent>
@@ -429,7 +431,7 @@ export function CommunicationRecordDetailPage() {
           <CardContent className="flex flex-col gap-3">
             {record.repeatIncident?.nextExpectedAction && (
               <Field
-                label="Next expected action"
+                label={tx('Next expected action')}
                 value={DISCIPLINARY_TYPE_LABELS[record.repeatIncident.nextExpectedAction]}
               />
             )}
@@ -441,7 +443,7 @@ export function CommunicationRecordDetailPage() {
                   navigate(`/communications/employee/${record.repeatIncident?.linkedPreviousRecordId ?? ''}`)
                 }
               >
-                Open the linked previous communication
+                {tx('Open the linked previous communication')}
               </button>
             )}
           </CardContent>
@@ -468,9 +470,9 @@ export function CommunicationRecordDetailPage() {
               />
               <p className="text-xs text-muted-foreground">
                 {formatDateTime(record.acknowledgement.at)}
-                {record.acknowledgement.signedName && ` · signed ${record.acknowledgement.signedName}`}
+                {record.acknowledgement.signedName && ` ${tx('· signed {signedName}', { signedName: record.acknowledgement.signedName })}`}
                 {record.acknowledgement.witnessedBy &&
-                  ` · witnessed by ${names[record.acknowledgement.witnessedBy] ?? 'HR'}`}
+                  ` ${tx('· witnessed by {witnessedBy}', { witnessedBy: names[record.acknowledgement.witnessedBy] ?? 'HR' })}`}
               </p>
               {record.acknowledgement.circumstances && (
                 <p className="whitespace-pre-wrap text-sm text-foreground">{record.acknowledgement.circumstances}</p>
@@ -478,7 +480,7 @@ export function CommunicationRecordDetailPage() {
             </div>
           ) : (
             <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-              {awaitingEmployee ? 'Awaiting the employee.' : 'Not yet reached — the record must clear the GM first.'}
+              {awaitingEmployee ? tx('Awaiting the employee.') : tx('Not yet reached — the record must clear the GM first.')}
             </p>
           )}
 
@@ -486,7 +488,7 @@ export function CommunicationRecordDetailPage() {
             <div className="flex flex-col gap-3 border-t border-border pt-3 print:hidden">
               {canManage && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="ackStatus">Outcome</Label>
+                  <Label htmlFor="ackStatus">{tx('Outcome')}</Label>
                   <Select
                     id="ackStatus"
                     value={ackStatus}
@@ -500,24 +502,24 @@ export function CommunicationRecordDetailPage() {
               )}
               {ackStatus === 'acknowledged' ? (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="signedName">Name, typed as a signature</Label>
+                  <Label htmlFor="signedName">{tx('Name, typed as a signature')}</Label>
                   <Input
                     id="signedName"
                     value={signedName}
                     maxLength={500}
-                    placeholder={record.employeeName ?? 'Full name'}
+                    placeholder={record.employeeName ?? tx('Full name')}
                     onChange={(e) => setSignedName(e.target.value)}
                   />
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="circumstances">Circumstances *</Label>
+                  <Label htmlFor="circumstances">{tx('Circumstances *')}</Label>
                   <Textarea
                     id="circumstances"
                     rows={3}
                     value={circumstances}
                     maxLength={5000}
-                    placeholder="Who was present, what was said, and why the employee did not sign."
+                    placeholder={tx('Who was present, what was said, and why the employee did not sign.')}
                     onChange={(e) => setCircumstances(e.target.value)}
                   />
                 </div>
@@ -535,12 +537,12 @@ export function CommunicationRecordDetailPage() {
                           signedName: signedName.trim() || undefined,
                           circumstances: circumstances.trim() || undefined,
                         }),
-                      'Acknowledgement recorded.',
+                      tx('Acknowledgement recorded.'),
                     )
                   }
                 >
                   <BadgeCheck className="mr-1 h-4 w-4" aria-hidden="true" />
-                  Record acknowledgement
+                  {tx('Record acknowledgement')}
                 </Button>
               </div>
             </div>
@@ -555,11 +557,11 @@ export function CommunicationRecordDetailPage() {
         <CardContent className="flex flex-col gap-4">
           {canDecide && (
             <div className="flex flex-col gap-2 rounded-md border border-border p-3 print:hidden">
-              <p className="text-sm text-foreground">This record is waiting on your decision.</p>
+              <p className="text-sm text-foreground">{tx('This record is waiting on your decision.')}</p>
               <Textarea
-                aria-label="Decision comment"
+                aria-label={tx('Decision comment')}
                 rows={2}
-                placeholder={rejecting ? 'Reason for rejecting (required)' : 'Comment (optional)'}
+                placeholder={rejecting ? tx('Reason for rejecting (required)') : tx('Comment (optional)')}
                 value={decisionComment}
                 onChange={(e) => setDecisionComment(e.target.value)}
               />
@@ -572,21 +574,21 @@ export function CommunicationRecordDetailPage() {
                       onClick={() => void handleReject()}
                     >
                       <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Confirm reject
+                      {tx('Confirm reject')}
                     </Button>
                     <Button variant="ghost" disabled={decisionBusy} onClick={() => setRejecting(false)}>
-                      Back
+                      {tx('Back')}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Button disabled={decisionBusy} onClick={() => void handleApprove()}>
                       <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Approve
+                      {tx('Approve')}
                     </Button>
                     <Button variant="secondary" disabled={decisionBusy} onClick={() => setRejecting(true)}>
                       <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Reject
+                      {tx('Reject')}
                     </Button>
                   </>
                 )}
@@ -595,7 +597,7 @@ export function CommunicationRecordDetailPage() {
           )}
           {history.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {record.status === 'draft' ? 'Not yet submitted for signing.' : 'No approval actions recorded yet.'}
+              {record.status === 'draft' ? tx('Not yet submitted for signing.') : tx('No approval actions recorded yet.')}
             </p>
           ) : (
             <Timeline>
@@ -605,7 +607,7 @@ export function CommunicationRecordDetailPage() {
                   variant={HISTORY_VARIANT[entry.action] ?? 'default'}
                   title={
                     <>
-                      <span className="font-medium">{names[entry.approverUid] ?? 'Approver'}</span> — {entry.action}
+                      <span className="font-medium">{names[entry.approverUid] ?? tx('Approver')}</span> — {APPROVAL_ACTION_LABELS[entry.action] ?? entry.action}
                       {entry.comments ? `: "${entry.comments}"` : ''}
                     </>
                   }
@@ -625,7 +627,7 @@ export function CommunicationRecordDetailPage() {
                   {party.en} / <span className="italic">{party.id}</span>
                 </span>
                 <span className="border-t border-foreground/60 pt-1 text-[10px] text-foreground/60">
-                  Name &amp; date / Nama &amp; tanggal
+                  {tx('Name & date / Nama & tanggal')}
                 </span>
               </div>
             ))}
@@ -637,11 +639,11 @@ export function CommunicationRecordDetailPage() {
           reads what is attached. */}
       <Card className="print:hidden">
         <CardHeader>
-          <CardTitle>Attachments</CardTitle>
+          <CardTitle>{tx('Attachments')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {attachments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No supporting documents attached.</p>
+            <p className="text-sm text-muted-foreground">{tx('No supporting documents attached.')}</p>
           ) : (
             <FileList files={attachments} />
           )}
@@ -653,11 +655,11 @@ export function CommunicationRecordDetailPage() {
       <PermissionGuard anyOf={[PERMISSIONS.EMPLOYEES_COMMUNICATE, PERMISSIONS.EMPLOYEES_UPDATE]}>
         <Card className="print:hidden">
           <CardHeader>
-            <CardTitle>Investigation notes</CardTitle>
+            <CardTitle>{tx('Investigation notes')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {record.investigationNotes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No notes yet.</p>
+              <p className="text-sm text-muted-foreground">{tx('No notes yet.')}</p>
             ) : (
               <Timeline>
                 {record.investigationNotes.map((entry, index) => (
@@ -665,7 +667,7 @@ export function CommunicationRecordDetailPage() {
                     key={index}
                     title={
                       <>
-                        <span className="font-medium">{names[entry.authoredBy] ?? 'Author'}</span> — {entry.note}
+                        <span className="font-medium">{names[entry.authoredBy] ?? tx('Author')}</span> — {entry.note}
                       </>
                     }
                     timestamp={formatDateTime(entry.authoredAt)}
@@ -675,11 +677,11 @@ export function CommunicationRecordDetailPage() {
             )}
             <div className="flex flex-col gap-2">
               <Textarea
-                aria-label="Investigation note"
+                aria-label={tx('Investigation note')}
                 rows={2}
                 value={note}
                 maxLength={2000}
-                placeholder="Add an internal note…"
+                placeholder={tx('Add an internal note…')}
                 onChange={(e) => setNote(e.target.value)}
               />
               <div className="flex justify-end">
@@ -690,10 +692,10 @@ export function CommunicationRecordDetailPage() {
                     void run(async () => {
                       await service.addInvestigationNote({ recordId, note: note.trim() })
                       setNote('')
-                    }, 'Note added.')
+                    }, tx('Note added.'))
                   }
                 >
-                  Add note
+                  {tx('Add note')}
                 </Button>
               </div>
             </div>
@@ -709,19 +711,19 @@ export function CommunicationRecordDetailPage() {
             onClick={() => navigate(`/communications/employee/${recordId}/edit`)}
           >
             <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-            Edit
+            {tx('Edit')}
           </Button>
           <Button
             disabled={busy}
             onClick={() =>
               void run(
                 () => service.submitCommunicationRecord(recordId),
-                'Submitted. Routed to the first approver.',
+                tx('Submitted. Routed to the first approver.'),
               )
             }
           >
             <Send className="mr-1 h-4 w-4" aria-hidden="true" />
-            Submit for review
+            {tx('Submit for review')}
           </Button>
         </div>
       )}
@@ -729,16 +731,16 @@ export function CommunicationRecordDetailPage() {
       {canManage && ['active', 'expired', 'open'].includes(record.status) && (
         <Card className="print:hidden">
           <CardHeader>
-            <CardTitle>Close this case</CardTitle>
+            <CardTitle>{tx('Close this case')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap items-end gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Label htmlFor="closureReason">Reason (optional)</Label>
+              <Label htmlFor="closureReason">{tx('Reason (optional)')}</Label>
               <Input
                 id="closureReason"
                 value={closureReason}
                 maxLength={5000}
-                placeholder="Why the case is being closed."
+                placeholder={tx('Why the case is being closed.')}
                 onChange={(e) => setClosureReason(e.target.value)}
               />
             </div>
@@ -748,12 +750,12 @@ export function CommunicationRecordDetailPage() {
               onClick={() =>
                 void run(
                   () => service.closeCommunicationRecord({ recordId, closureReason: closureReason.trim() || undefined }),
-                  'Communication record closed.',
+                  tx('Communication record closed.'),
                 )
               }
             >
               <Archive className="mr-1 h-4 w-4" aria-hidden="true" />
-              Close
+              {tx('Close')}
             </Button>
           </CardContent>
         </Card>

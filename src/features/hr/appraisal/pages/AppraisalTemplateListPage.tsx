@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
 import { useNavigate } from 'react-router-dom'
 import { ClipboardCheck, RotateCcw, Sparkles } from 'lucide-react'
 import { Badge, Button, Card, CardContent, Spinner, Tabs } from '@/components/ui'
@@ -16,10 +16,11 @@ type View = 'current' | 'archived'
 
 /** §6 — one row per position: its latest template's status, and a Generate action when appraisable with no approved instrument yet. */
 function PageHeading() {
+  useLang()
   return (
     <div>
-      <h1 className="text-xl font-semibold text-foreground">Appraisal Templates</h1>
-      <p className="text-sm text-muted-foreground">One instrument per position, generated from Key Responsibilities.</p>
+      <h1 className="text-xl font-semibold text-foreground">{tx('Appraisal Templates')}</h1>
+      <p className="text-sm text-muted-foreground">{tx('One instrument per position, generated from Key Responsibilities.')}</p>
     </div>
   )
 }
@@ -44,10 +45,10 @@ export function AppraisalTemplateListPage() {
     setGeneratingId(positionId)
     try {
       const { templateId } = await appraisalService.generateAppraisalTemplate(positionId)
-      toast.success('Template drafted — review before approving.')
+      toast.success(tx('Template drafted — review before approving.'))
       navigate(`/hr/appraisal-templates/${templateId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not generate a template.')
+      toast.error(error instanceof Error ? error.message : tx('Could not generate a template.'))
     } finally {
       setGeneratingId(null)
     }
@@ -58,10 +59,10 @@ export function AppraisalTemplateListPage() {
     setRestoringId(templateId)
     try {
       const { templateStatus } = await appraisalService.restoreAppraisalTemplate(templateId)
-      toast.success(`Template restored (${templateStatus}).`)
+      toast.success(tx('Template restored ({templateStatus}).', { templateStatus: TEMPLATE_STATUS_LABELS[templateStatus as keyof typeof TEMPLATE_STATUS_LABELS] }))
       setTemplates(await appraisalService.listAppraisalTemplates())
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not restore that template.')
+      toast.error(error instanceof Error ? error.message : tx('Could not restore that template.'))
     } finally {
       setRestoringId(null)
     }
@@ -96,11 +97,11 @@ export function AppraisalTemplateListPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<ClipboardCheck className="h-8 w-8" aria-hidden="true" />}
-          title="No appraisable positions yet"
-          description="Seed or create positions in Positions Master first."
+          title={tx('No appraisable positions yet')}
+          description={tx('Seed or create positions in Positions Master first.')}
           action={
             <Button variant="secondary" onClick={() => navigate('/positions')}>
-              Go to Positions
+              {tx('Go to Positions')}
             </Button>
           }
         />
@@ -114,8 +115,8 @@ export function AppraisalTemplateListPage() {
 
       <Tabs
         items={[
-          { value: 'current', label: 'Positions' },
-          { value: 'archived', label: `Archived templates (${archivedTemplates.length})` },
+          { value: 'current', label: tx('Positions') },
+          { value: 'archived', label: tx('Archived templates ({archivedTemplatesCount})', { archivedTemplatesCount: archivedTemplates.length }) },
         ]}
         value={view}
         onValueChange={(value) => setView(value as View)}
@@ -126,8 +127,8 @@ export function AppraisalTemplateListPage() {
           {archivedTemplates.length === 0 ? (
             <EmptyState
               icon={<ClipboardCheck className="h-8 w-8" aria-hidden="true" />}
-              title="No archived templates"
-              description="Archived templates appear here and can be restored."
+              title={tx('No archived templates')}
+              description={tx('Archived templates appear here and can be restored.')}
             />
           ) : (
             archivedTemplates.map((t) => (
@@ -140,8 +141,7 @@ export function AppraisalTemplateListPage() {
                   >
                     <p className="truncate font-medium text-foreground">{titleByPositionId.get(t.positionId) ?? t.positionId}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      v{t.version} · was {t.archivedFromStatus ?? 'draft'}
-                      {t.archivedAt ? ` · archived ${t.archivedAt.slice(0, 10)}` : ''}
+                      {tx('v{version} · was {archivedFromStatus}{value}', { version: t.version, archivedFromStatus: TEMPLATE_STATUS_LABELS[t.archivedFromStatus ?? 'draft'], value: t.archivedAt ? ` ${tx('· archived {value}', { value: t.archivedAt.slice(0, 10) })}` : '' })}
                     </p>
                   </button>
                   <PermissionGuard permission={PERMISSIONS.APPRAISAL_TEMPLATES_APPROVE}>
@@ -156,7 +156,7 @@ export function AppraisalTemplateListPage() {
                       ) : (
                         <>
                           <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
-                          Restore
+                          {tx('Restore')}
                         </>
                       )}
                     </Button>
@@ -186,7 +186,7 @@ export function AppraisalTemplateListPage() {
                         v{latest.version}
                       </button>
                     ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">No template yet</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{tx('No template yet')}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -203,7 +203,7 @@ export function AppraisalTemplateListPage() {
                         ) : (
                           <>
                             <Sparkles className="mr-1 h-4 w-4" aria-hidden="true" />
-                            {latest ? 'Regenerate' : 'Generate'}
+                            {latest ? tx('Regenerate') : tx('Generate')}
                           </>
                         )}
                       </Button>

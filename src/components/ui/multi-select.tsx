@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
@@ -34,8 +35,9 @@ export function MultiSelect<T extends string>({
   value,
   onChange,
   emptyLabel,
-  searchPlaceholder = 'Search…',
+  searchPlaceholder = tx('Search…'),
 }: MultiSelectProps<T>) {
+  useLang()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
 
@@ -54,7 +56,7 @@ export function MultiSelect<T extends string>({
       ? emptyLabel
       : picked.length <= 2
         ? picked.map((option) => option.label).join(', ')
-        : `${picked.length} selected`
+        : tx('{pickedCount} selected', { pickedCount: picked.length })
 
   const needle = query.trim().toLowerCase()
   const visible = needle ? options.filter((option) => option.label.toLowerCase().includes(needle)) : options
@@ -93,7 +95,7 @@ export function MultiSelect<T extends string>({
           <button
             type="button"
             className="fixed inset-0 z-30 cursor-default"
-            aria-label="Close"
+            aria-label={tx('Close')}
             tabIndex={-1}
             onClick={close}
           />
@@ -110,7 +112,7 @@ export function MultiSelect<T extends string>({
             )}
             <div role="listbox" aria-multiselectable="true" className="flex max-h-72 flex-col gap-1 overflow-y-auto p-2">
               {visible.length === 0 ? (
-                <p className="px-2 py-3 text-sm text-muted-foreground">No matches.</p>
+                <p className="px-2 py-3 text-sm text-muted-foreground">{tx('No matches.')}</p>
               ) : (
                 visible.map((option) => (
                   <label
@@ -125,10 +127,10 @@ export function MultiSelect<T extends string>({
             </div>
             <div className="flex justify-between gap-2 border-t border-border p-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])} disabled={value.length === 0}>
-                Clear
+                {tx('Clear')}
               </Button>
               <Button type="button" variant="secondary" size="sm" onClick={close}>
-                Done
+                {tx('Done')}
               </Button>
             </div>
           </div>

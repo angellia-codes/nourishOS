@@ -13,6 +13,7 @@ import {
   TableSkeleton,
 } from '@/components/shared'
 import { OUTLETS, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCurrency } from '@/utils'
 import * as payrollService from '../payrollService'
 import { formatPeriod } from '../payslipFormat'
@@ -25,23 +26,23 @@ const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) 
  * stays generic. Never colour alone — the icon carries the same meaning.
  */
 export const BATCH_STATUS_DISPLAY: Record<PayrollBatchStatus, { tone: StatusTone; icon: LucideIcon; label: string }> = {
-  draft: { tone: 'draft', icon: CircleDashed, label: 'Draft' },
-  submitted: { tone: 'info', icon: Send, label: 'Submitted' },
-  pendingApproval: { tone: 'warning', icon: Clock, label: 'Pending approval' },
-  approved: { tone: 'success', icon: CheckCircle2, label: 'Approved' },
-  rejected: { tone: 'error', icon: XCircle, label: 'Rejected' },
-  completed: { tone: 'closed', icon: CheckCircle2, label: 'Completed' },
+  draft: { tone: 'draft', icon: CircleDashed, get label() { return tx('Draft') } },
+  submitted: { tone: 'info', icon: Send, get label() { return tx('Submitted') } },
+  pendingApproval: { tone: 'warning', icon: Clock, get label() { return tx('Pending approval') } },
+  approved: { tone: 'success', icon: CheckCircle2, get label() { return tx('Approved') } },
+  rejected: { tone: 'error', icon: XCircle, get label() { return tx('Rejected') } },
+  completed: { tone: 'closed', icon: CheckCircle2, get label() { return tx('Completed') } },
 }
 
 function buildColumns(onOpen: (batchId: string) => void): ReportTableColumn<PayrollBatch>[] {
   return [
-    { header: 'Period', value: (b) => formatPeriod(b.period) },
-    { header: 'Outlet', value: (b) => (b.outletId ? (OUTLET_NAMES[b.outletId] ?? b.outletId) : 'All outlets') },
-    { header: 'Employees', value: (b) => String(b.rowCount), align: 'right' },
-    { header: 'Take home pay', value: (b) => formatCurrency(b.totals.totalTakeHomePay), align: 'right' },
-    { header: 'Employer cost', value: (b) => formatCurrency(b.totals.totalEmployerCost), align: 'right' },
+    { header: tx('Period'), value: (b) => formatPeriod(b.period) },
+    { header: tx('Outlet'), value: (b) => (b.outletId ? (OUTLET_NAMES[b.outletId] ?? b.outletId) : tx('All outlets')) },
+    { header: tx('Employees'), value: (b) => String(b.rowCount), align: 'right' },
+    { header: tx('Take home pay'), value: (b) => formatCurrency(b.totals.totalTakeHomePay), align: 'right' },
+    { header: tx('Employer cost'), value: (b) => formatCurrency(b.totals.totalEmployerCost), align: 'right' },
     {
-      header: 'Status',
+      header: tx('Status'),
       value: (b) => {
         const display = BATCH_STATUS_DISPLAY[b.status]
         return display ? (
@@ -56,7 +57,7 @@ function buildColumns(onOpen: (batchId: string) => void): ReportTableColumn<Payr
       align: 'right',
       value: (b) => (
         <Button variant="ghost" size="sm" onClick={() => onOpen(b.id)}>
-          Open
+          {tx('Open::verb')}
         </Button>
       ),
     },
@@ -72,6 +73,7 @@ function buildColumns(onOpen: (batchId: string) => void): ReportTableColumn<Payr
  * reached through the batch rather than listed here.
  */
 export function PayrollBatchListPage() {
+  useLang()
   const navigate = useNavigate()
   const [batches, setBatches] = useState<PayrollBatch[] | null>(null)
   const [periodFilter, setPeriodFilter] = useState('')
@@ -100,22 +102,22 @@ export function PayrollBatchListPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Payroll</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Payroll')}</h1>
           <p className="text-sm text-muted-foreground">
-            One batch per period. Payslips become readable once the batch is approved.
+            {tx('One batch per period. Payslips become readable once the batch is approved.')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PermissionGuard permission={PERMISSIONS.PAYROLL_MANAGE_COMPONENTS}>
             <Button variant="secondary" onClick={() => navigate('/hr/payroll/components')}>
               <SlidersHorizontal className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Components
+              {tx('Components')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.PAYROLL_IMPORT}>
             <Button onClick={() => navigate('/hr/payroll/import')}>
               <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Import
+              {tx('Import')}
             </Button>
           </PermissionGuard>
         </div>
@@ -125,10 +127,10 @@ export function PayrollBatchListPage() {
         <Select
           value={periodFilter}
           onChange={(e) => setPeriodFilter(e.target.value)}
-          aria-label="Filter by period"
+          aria-label={tx('Filter by period')}
           className="max-w-xs"
         >
-          <option value="">All periods</option>
+          <option value="">{tx('All periods')}</option>
           {periods.map((period) => (
             <option key={period} value={period}>
               {formatPeriod(period)}
@@ -136,7 +138,7 @@ export function PayrollBatchListPage() {
           ))}
         </Select>
         <Button variant="ghost" size="sm" onClick={() => navigate('/hr/payroll/revenue')}>
-          Monthly revenue
+          {tx('Monthly revenue')}
         </Button>
       </div>
 
@@ -144,18 +146,18 @@ export function PayrollBatchListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Payroll is limited to HR Manager, Finance, GM, Director and Super Admin."
+          deniedText={tx('Payroll is limited to HR Manager, Finance, GM, Director and Super Admin.')}
         />
       ) : batches === null ? (
         <TableSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No payroll batches yet"
-          description="Import a month's CSV to create the first batch."
+          title={tx('No payroll batches yet')}
+          description={tx("Import a month's CSV to create the first batch.")}
           action={
             <PermissionGuard permission={PERMISSIONS.PAYROLL_IMPORT}>
               <Button variant="secondary" onClick={() => navigate('/hr/payroll/import')}>
-                Import payroll
+                {tx('Import payroll')}
               </Button>
             </PermissionGuard>
           }

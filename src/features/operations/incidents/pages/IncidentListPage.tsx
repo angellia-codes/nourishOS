@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardContent, Select, StatusPill } from '@/componen
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as incidentService from '../incidentService'
 import {
   INCIDENT_SEVERITY_LABELS,
@@ -21,6 +22,7 @@ const OPEN_STATUSES: IncidentStatus[] = ['reported', 'underReview', 'investigati
 
 /** Incident Report log — incident-report.md §1/§10. */
 export function IncidentListPage() {
+  useLang()
   const navigate = useNavigate()
 
   const [incidents, setIncidents] = useState<IncidentReport[] | null>(null)
@@ -41,24 +43,24 @@ export function IncidentListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Incident Reports</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Incident Reports')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={incidents !== null} failure={failure}>
-              {openCount} open · {criticalOpenCount} critical open
+              {tx('{openCount} open · {criticalOpenCount} critical open', { openCount, criticalOpenCount })}
             </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.INCIDENTS_CREATE}>
           <Button type="button" onClick={() => navigate('/operations/incidents/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Report Incident
+            {tx('Report Incident')}
           </Button>
         </PermissionGuard>
       </div>
 
       <div className="max-w-xs">
-        <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | IncidentStatus)}>
-          <option value="all">All statuses</option>
+        <Select aria-label={tx('Filter by status')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'all' | IncidentStatus)}>
+          <option value="all">{tx('All statuses')}</option>
           {Object.entries(INCIDENT_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -73,22 +75,22 @@ export function IncidentListPage() {
         <ListSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
-          title={incidents.length === 0 ? 'No incidents reported yet' : 'No incidents with this status'}
+          title={incidents.length === 0 ? tx('No incidents reported yet') : tx('No incidents with this status')}
           description={
             incidents.length === 0
-              ? 'Report anything that hurt someone, damaged something or nearly did.'
-              : 'Show every status to see the rest.'
+              ? tx('Report anything that hurt someone, damaged something or nearly did.')
+              : tx('Show every status to see the rest.')
           }
           action={
             incidents.length === 0 ? (
               <PermissionGuard permission={PERMISSIONS.INCIDENTS_CREATE}>
                 <Button variant="secondary" onClick={() => navigate('/operations/incidents/new')}>
-                  Report an incident
+                  {tx('Report an incident')}
                 </Button>
               </PermissionGuard>
             ) : (
               <Button variant="secondary" onClick={() => setStatusFilter('all')}>
-                Show all statuses
+                {tx('Show all statuses')}
               </Button>
             )
           }

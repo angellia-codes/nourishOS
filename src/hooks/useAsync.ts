@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { tx } from '@/lib/i18n'
 
 interface UseAsyncState<TResult> {
   data: TResult | null
@@ -29,7 +30,7 @@ export function useAsync<TArgs extends unknown[], TResult>(asyncFn: (...args: TA
         setState({ data: result, loading: false, error: null })
         return result
       } catch (err) {
-        const error = err instanceof Error ? err : new Error('An unexpected error occurred.')
+        const error = err instanceof Error ? err : new Error(tx('An unexpected error occurred.'))
         setState({ data: null, loading: false, error })
         throw error
       }

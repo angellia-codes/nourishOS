@@ -3,6 +3,7 @@ import { FileSignature } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
+import { tx, useLang } from '@/lib/i18n'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Employee } from '@/types'
 
@@ -33,6 +34,7 @@ interface DueRow {
  * subscription, so no new query shape and no index.
  */
 export function ContractRenewalsDueWidget() {
+  useLang()
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -81,10 +83,10 @@ export function ContractRenewalsDueWidget() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{row.employee.fullName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {row.kind === 'contract' ? 'Contract ends' : 'Probation ends'} {row.date}
+                  {row.kind === 'contract' ? tx('Contract ends') : tx('Probation ends')} {row.date}
                 </p>
               </div>
-              <StatusPill tone={urgent ? 'error' : 'warning'} label={urgent ? 'Urgent' : 'Upcoming'} icon={FileSignature} />
+              <StatusPill tone={urgent ? 'error' : 'warning'} label={urgent ? tx('Urgent') : tx('Upcoming')} icon={FileSignature} />
             </WidgetRow>
           )
         })}

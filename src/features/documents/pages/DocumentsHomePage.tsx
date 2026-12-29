@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, BookText, FileText } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The Documents hub — documents.md §4 plus FEATURE_SPECIFICATIONS.md Module 4's
@@ -14,31 +15,32 @@ const SUB_MODULES = [
   {
     to: '/documents/job-descriptions',
     icon: FileText,
-    title: 'Job Descriptions',
-    description: 'Job description PDFs by department and role.',
+    get title() { return tx('Job Descriptions') },
+    get description() { return tx('Job description PDFs by department and role.') },
   },
   {
     to: '/documents/sop-library',
     icon: BookText,
-    title: 'SOP Library',
-    description: 'Approved standard operating procedures by department.',
+    get title() { return tx('SOP Library') },
+    get description() { return tx('Approved standard operating procedures by department.') },
   },
   {
     to: '/documents/bible',
     icon: BookOpen,
-    title: "Nourish's Bible",
-    description: 'Grooming, menus, service standards, SOPs and company forms in one book.',
+    get title() { return tx("Nourish's Bible") },
+    get description() { return tx('Grooming, menus, service standards, SOPs and company forms in one book.') },
   },
 ]
 
 export function DocumentsHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Documents</h1>
-        <p className="text-sm text-muted-foreground">Company registers and reference documents.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Documents')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Company registers and reference documents.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -52,7 +54,7 @@ export function DocumentsHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

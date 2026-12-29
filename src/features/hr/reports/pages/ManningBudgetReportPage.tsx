@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLoadState } from '@/hooks'
 import { EmptyState, LoadError, ReportTable, type ReportTableColumn, TableSkeleton } from '@/components/shared'
 import { OUTLETS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCurrency } from '@/utils'
 import * as employeeService from '@/features/hr/services/employeeService'
 import * as recruitmentService from '@/features/recruitment/recruitmentService'
@@ -31,14 +32,14 @@ interface SeasonalBudgetRow {
 }
 
 const BUDGET_COLUMNS: ReportTableColumn<SeasonalBudgetRow>[] = [
-  { header: 'Outlet', value: (r) => r.outletName },
-  { header: 'Department', value: (r) => r.departmentName },
-  { header: 'Budgeted', value: (r) => String(r.budgetedOpenings), align: 'right' },
-  { header: 'Filled', value: (r) => String(r.filledCount), align: 'right' },
-  { header: 'Gap', value: (r) => String(r.gap), align: 'right' },
-  { header: 'Active Now', value: (r) => String(r.activeHeadcount), align: 'right' },
-  { header: 'Avg Active (Low Season)', value: (r) => (r.avgActiveLowSeason?.toFixed(1) ?? '—'), align: 'right' },
-  { header: 'Avg Active (High Season)', value: (r) => (r.avgActiveHighSeason?.toFixed(1) ?? '—'), align: 'right' },
+  { get header() { return tx('Outlet') }, value: (r) => r.outletName },
+  { get header() { return tx('Department') }, value: (r) => r.departmentName },
+  { get header() { return tx('Budgeted') }, value: (r) => String(r.budgetedOpenings), align: 'right' },
+  { get header() { return tx('Filled') }, value: (r) => String(r.filledCount), align: 'right' },
+  { get header() { return tx('Gap') }, value: (r) => String(r.gap), align: 'right' },
+  { get header() { return tx('Active Now') }, value: (r) => String(r.activeHeadcount), align: 'right' },
+  { get header() { return tx('Avg Active (Low Season)') }, value: (r) => (r.avgActiveLowSeason?.toFixed(1) ?? '—'), align: 'right' },
+  { get header() { return tx('Avg Active (High Season)') }, value: (r) => (r.avgActiveHighSeason?.toFixed(1) ?? '—'), align: 'right' },
 ]
 
 interface CostVsRevenueRow {
@@ -54,12 +55,12 @@ interface CostVsRevenueRow {
 const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) => [o.id, o.name]))
 
 const COST_COLUMNS: ReportTableColumn<CostVsRevenueRow>[] = [
-  { header: 'Outlet', value: (r) => r.outletName },
-  { header: 'Month', value: (r) => r.periodMonth },
-  { header: 'Manning Cost (Net)', value: (r) => formatCurrency(r.manningCost), align: 'right' },
-  { header: 'Revenue', value: (r) => (r.revenue === null ? '—' : formatCurrency(r.revenue)), align: 'right' },
+  { get header() { return tx('Outlet') }, value: (r) => r.outletName },
+  { get header() { return tx('Month') }, value: (r) => r.periodMonth },
+  { get header() { return tx('Manning Cost (Net)') }, value: (r) => formatCurrency(r.manningCost), align: 'right' },
+  { get header() { return tx('Revenue') }, value: (r) => (r.revenue === null ? '—' : formatCurrency(r.revenue)), align: 'right' },
   {
-    header: 'Cost as % of Revenue',
+    get header() { return tx('Cost as % of Revenue') },
     value: (r) => (r.costPercentOfRevenue === null ? '—' : `${r.costPercentOfRevenue.toFixed(1)}%`),
     align: 'right',
   },
@@ -73,6 +74,7 @@ const COST_COLUMNS: ReportTableColumn<CostVsRevenueRow>[] = [
  * spend this report used to show moved to the Inventory Cost report.
  */
 export function ManningBudgetReportPage() {
+  const lang = useLang()
   const [requisitions, setRequisitions] = useState<Requisition[] | null>(null)
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [costSummary, setCostSummary] = useState<ManningCostSummaryRow[] | null>(null)
@@ -117,7 +119,7 @@ export function ManningBudgetReportPage() {
         avgActiveHighSeason: high?.avgActiveHeadcount ?? null,
       }
     })
-  }, [requisitions, employees, asOfIso])
+  }, [requisitions, employees, asOfIso, lang])
 
   const costRows: CostVsRevenueRow[] = useMemo(() => {
     const revenueByKey = new Map(revenue.map((r) => [`${r.outletId}::${r.periodMonth}`, r.amount]))
@@ -134,14 +136,14 @@ export function ManningBudgetReportPage() {
         costPercentOfRevenue: revenueAmount && revenueAmount > 0 ? (cost.totalNet / revenueAmount) * 100 : null,
       }
     })
-  }, [costSummary, revenue])
+  }, [costSummary, revenue, lang])
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Manning Budget &amp; Cost Report</h1>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Manning Budget & Cost Report')}</h1>
         <p className="text-sm text-muted-foreground">
-          Budgeted vs actual headcount by season, and manning cost vs monthly revenue.
+          {tx('Budgeted vs actual headcount by season, and manning cost vs monthly revenue.')}
         </p>
       </div>
 
@@ -149,33 +151,33 @@ export function ManningBudgetReportPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your role can't view manpower requests, which this report is built from."
+          deniedText={tx("Your role can't view manpower requests, which this report is built from.")}
         />
       ) : requisitions === null || employees === null ? (
         <TableSkeleton columns={4} />
       ) : (
         <>
           <div>
-            <h2 className="mb-2 text-base font-medium text-foreground">Budget vs Actual, by Season</h2>
+            <h2 className="mb-2 text-base font-medium text-foreground">{tx('Budget vs Actual, by Season')}</h2>
             {budgetRows.length === 0 ? (
-              <EmptyState title="No budgeted requisitions" description="No approved, budgeted manpower requests yet." />
+              <EmptyState title={tx('No budgeted requisitions')} description={tx('No approved, budgeted manpower requests yet.')} />
             ) : (
               <ReportTable columns={BUDGET_COLUMNS} rows={budgetRows} rowKey={(r) => `${r.outletId}::${r.departmentId}`} />
             )}
           </div>
 
           <div>
-            <h2 className="mb-2 text-base font-medium text-foreground">Manning Cost vs Revenue</h2>
+            <h2 className="mb-2 text-base font-medium text-foreground">{tx('Manning Cost vs Revenue')}</h2>
             {costFailure ? (
               <LoadError
                 failure={costFailure}
                 onRetry={retryCost}
-                deniedText="Manning cost is limited to HR Manager, General Manager, Director and Super Admin."
+                deniedText={tx('Manning cost is limited to HR Manager, General Manager, Director and Super Admin.')}
               />
             ) : costSummary === null ? (
               <TableSkeleton rows={3} columns={4} />
             ) : costRows.length === 0 ? (
-              <EmptyState title="No payroll or revenue data yet" description="Import payroll and record monthly revenue to populate this table." />
+              <EmptyState title={tx('No payroll or revenue data yet')} description={tx('Import payroll and record monthly revenue to populate this table.')} />
             ) : (
               <ReportTable columns={COST_COLUMNS} rows={costRows} rowKey={(r) => r.key} />
             )}

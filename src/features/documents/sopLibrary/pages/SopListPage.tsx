@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Select } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError } from '@/components/shared'
 import { DEPARTMENTS, ROLES } from '@/constants'
 import { useLoadState, useRole } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as sopService from '../sopService'
 import type { Sop } from '@/types'
 
@@ -21,6 +22,7 @@ const DEPARTMENT_NAMES: Record<string, string> = Object.fromEntries(
  * that is the real denial, not a client-side check.
  */
 export function SopListPage() {
+  useLang()
   const navigate = useNavigate()
   const { isRole } = useRole()
   const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
@@ -56,11 +58,10 @@ export function SopListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">SOP Library</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('SOP Library')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={rows !== null} failure={failure}>
-              {rows?.length} SOP{rows?.length === 1 ? '' : 's'} across{' '}
-              {new Set(rows?.map((row) => row.departmentId)).size} department(s)
+              {tx('{rowsCount} SOP{s} across {size} department(s)', { rowsCount: rows?.length, s: rows?.length === 1 ? '' : 's', size: new Set(rows?.map((row) => row.departmentId)).size })}
             </LoadedCount>
           </p>
         </div>
@@ -68,11 +69,11 @@ export function SopListPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => navigate('/documents/sop-library/access')}>
               <Settings2 className="mr-1 h-4 w-4" aria-hidden="true" />
-              Module Access
+              {tx('Module Access')}
             </Button>
             <Button onClick={() => navigate('/documents/sop-library/new')}>
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Add SOP
+              {tx('Add SOP')}
             </Button>
           </div>
         )}
@@ -82,11 +83,11 @@ export function SopListPage() {
           the width from outside rather than via className on the select itself. */}
       <div className="sm:max-w-xs">
         <Select
-          aria-label="Filter by department"
+          aria-label={tx('Filter by department')}
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
         >
-          <option value="all">All departments</option>
+          <option value="all">{tx('All departments')}</option>
           {DEPARTMENTS.map((department) => (
             <option key={department.id} value={department.id}>
               {department.name}
@@ -99,28 +100,28 @@ export function SopListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your role isn't on the access list for the SOP library. Ask a super admin to add it."
+          deniedText={tx("Your role isn't on the access list for the SOP library. Ask a super admin to add it.")}
         />
       ) : rows === null ? (
         <ListSkeleton />
       ) : grouped.length === 0 ? (
         <EmptyState
-          title={rows.length === 0 ? 'No SOPs yet' : 'No SOPs for this department'}
+          title={rows.length === 0 ? tx('No SOPs yet') : tx('No SOPs for this department')}
           description={
             rows.length === 0
               ? isSuperAdmin
-                ? 'Add the first one — pick a department, give it a number and topic, then paste its Drive link.'
-                : 'A super admin has not added any SOPs yet.'
-              : 'Show every department to see the rest.'
+                ? tx('Add the first one — pick a department, give it a number and topic, then paste its Drive link.')
+                : tx('A super admin has not added any SOPs yet.')
+              : tx('Show every department to see the rest.')
           }
           action={
             rows.length > 0 ? (
               <Button variant="secondary" onClick={() => setDepartmentFilter('all')}>
-                Show all departments
+                {tx('Show all departments')}
               </Button>
             ) : isSuperAdmin ? (
               <Button variant="secondary" onClick={() => navigate('/documents/sop-library/new')}>
-                Add an SOP
+                {tx('Add an SOP')}
               </Button>
             ) : undefined
           }
@@ -143,12 +144,12 @@ export function SopListPage() {
                     <a href={row.driveUrl} target="_blank" rel="noopener noreferrer">
                       <Button variant="secondary" type="button">
                         <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Open in Drive
+                        {tx('Open in Drive')}
                       </Button>
                     </a>
                     {isSuperAdmin && (
                       <Button variant="secondary" onClick={() => navigate(`/documents/sop-library/${row.id}/edit`)}>
-                        Edit
+                        {tx('Edit')}
                       </Button>
                     )}
                   </div>

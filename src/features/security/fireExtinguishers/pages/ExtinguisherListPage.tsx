@@ -6,6 +6,7 @@ import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } fro
 import { OUTLETS, PERMISSIONS } from '@/constants'
 import { useAuth, useLoadState } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
+import { tx, useLang } from '@/lib/i18n'
 import * as aparService from '../fireExtinguisherService'
 import {
   EXTINGUISHER_STATUS_ICON,
@@ -25,6 +26,7 @@ import type { FireExtinguisher, Task } from '@/types'
  * list, never stored (§2.1), so the outlet filter is also the coverage count.
  */
 export function ExtinguisherListPage() {
+  useLang()
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const [units, setUnits] = useState<FireExtinguisher[] | null>(null)
@@ -63,17 +65,17 @@ export function ExtinguisherListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Fire Extinguishers</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Fire Extinguishers')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={units !== null} failure={failure}>
-              {visible.length} registered unit{visible.length === 1 ? '' : 's'} &middot; HR-P&amp;P-03
+              {tx('{visibleCount} registered unit{s} · HR-P&P-03', { visibleCount: visible.length, s: visible.length === 1 ? '' : 's' })}
             </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
           <Button onClick={() => navigate('/security/fire-extinguishers/new')}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Register unit
+            {tx('Register unit')}
           </Button>
         </PermissionGuard>
       </div>
@@ -83,8 +85,8 @@ export function ExtinguisherListPage() {
           <CardContent className="flex items-center gap-3 p-4">
             <ClipboardCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <div className="flex-1">
-              <p className="font-medium text-foreground">{formatPeriodMonth(currentPeriodMonth())} inspection round</p>
-              <p className="text-xs text-muted-foreground">Assigned to you — record each unit as you walk the building.</p>
+              <p className="font-medium text-foreground">{tx('{value} inspection round', { value: formatPeriodMonth(currentPeriodMonth()) })}</p>
+              <p className="text-xs text-muted-foreground">{tx('Assigned to you — record each unit as you walk the building.')}</p>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </CardContent>
@@ -92,11 +94,11 @@ export function ExtinguisherListPage() {
       )}
 
       <Select
-        aria-label="Filter by outlet"
+        aria-label={tx('Filter by outlet')}
         value={outletFilter}
         onChange={(event) => setOutletFilter(event.target.value)}
       >
-        <option value="">All outlets</option>
+        <option value="">{tx('All outlets')}</option>
         {OUTLETS.map((outlet) => (
           <option key={outlet.id} value={outlet.id}>
             {outlet.name}
@@ -110,12 +112,12 @@ export function ExtinguisherListPage() {
         <ListSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
-          title={units.length === 0 ? 'No extinguishers registered' : 'None registered at this outlet'}
-          description="Nothing in this module works until every cylinder is logged — one pass per outlet with type, weight, location and expiry."
+          title={units.length === 0 ? tx('No extinguishers registered') : tx('None registered at this outlet')}
+          description={tx('Nothing in this module works until every cylinder is logged — one pass per outlet with type, weight, location and expiry.')}
           action={
             <PermissionGuard permission={PERMISSIONS.APAR_MANAGE}>
               <Button variant="secondary" onClick={() => navigate('/security/fire-extinguishers/new')}>
-                Register an extinguisher
+                {tx('Register an extinguisher')}
               </Button>
             </PermissionGuard>
           }
@@ -143,10 +145,10 @@ export function ExtinguisherListPage() {
                       icon={EXTINGUISHER_STATUS_ICON.expired}
                       label={
                         days === null
-                          ? 'No expiry set'
+                          ? tx('No expiry set')
                           : days <= 0
-                            ? `Expired ${unit.expiryDate}`
-                            : `Expires in ${days}d`
+                            ? tx('Expired {expiryDate}', { expiryDate: unit.expiryDate })
+                            : tx('Expires in {days}d', { days })
                       }
                     />
                   </div>

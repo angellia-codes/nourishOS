@@ -1,0 +1,17 @@
+export const auth: Record<string, string> = {
+  'One Platform. Every Department. Every Outlet.': 'Satu Platform. Semua Departemen. Semua Outlet.',
+  'Sign in with Google': 'Masuk dengan Google',
+  'Nourish Group Indonesia': 'Nourish Group Indonesia',
+  'Page Not Found': 'Halaman Tidak Ditemukan',
+  'The page you\'re looking for doesn\'t exist.': 'Halaman yang Anda cari tidak ada.',
+  'Back to Dashboard': 'Kembali ke Dasbor',
+  'Registration failed. Please try again.': 'Pendaftaran gagal. Silakan coba lagi.',
+  'Complete your registration': 'Lengkapi pendaftaran Anda',
+  'Signed in as {email}. Tell us where you work — your role decides what you can access.': 'Masuk sebagai {email}. Beri tahu kami tempat Anda bekerja — peran Anda menentukan apa yang bisa diakses.',
+  'Full Name *': 'Nama Lengkap *',
+  'As it appears on your KTP': 'Sesuai KTP',
+  Register: 'Daftar',
+  'Access Restricted': 'Akses Terbatas',
+  'You do not have permission to access this resource.': 'Anda tidak memiliki izin untuk membuka halaman ini.',
+  'Sign Out': 'Keluar',
+}

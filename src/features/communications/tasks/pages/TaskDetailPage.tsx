@@ -14,6 +14,8 @@ import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { MentionAutocomplete } from '@/features/communications/chat/components/MentionAutocomplete'
 import { COLLECTIONS } from '@/constants'
 import { toLoadFailure, useAuth, useFirestoreDoc, useToast } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { taskService, userService } from '@/services/shared'
 import { formatDate, formatDateTime, formatRelativeTime, isPast } from '@/utils'
 import {
@@ -34,6 +36,7 @@ import type { Task, TaskComment } from '@/types'
  * would be a lie in the UI.
  */
 export function TaskDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { taskId } = useParams<{ taskId: string }>()
@@ -67,7 +70,7 @@ export function TaskDetailPage() {
       <LoadError
         failure={toLoadFailure(error)}
         onRetry={retry}
-        deniedText="You can only open a task you were assigned or that you created."
+        deniedText={tx('You can only open a task you were assigned or that you created.')}
         className="max-w-2xl"
       />
     )
@@ -79,8 +82,8 @@ export function TaskDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Task unavailable"
-          description="You can only open a task you were assigned or that you created."
+          title={tx('Task unavailable')}
+          description={tx('You can only open a task you were assigned or that you created.')}
         />
       </div>
     )
@@ -98,7 +101,7 @@ export function TaskDetailPage() {
       await action()
       toast.success(success)
     } catch (actionError) {
-      toast.error(actionError instanceof Error ? actionError.message : 'That did not work.')
+      toast.error(actionError instanceof Error ? actionError.message : tx('That did not work.'))
     } finally {
       setBusy(false)
     }
@@ -108,7 +111,7 @@ export function TaskDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/communications/tasks')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Tasks
+        {tx('Tasks')}
       </Button>
 
       <Card>
@@ -117,45 +120,44 @@ export function TaskDetailPage() {
             <StatusPill
               tone={overdue ? 'error' : TASK_STATUS_TONE[task.taskStatus]}
               icon={TASK_STATUS_ICON[overdue ? 'overdue' : task.taskStatus]}
-              label={overdue ? 'Overdue' : TASK_STATUS_LABELS[task.taskStatus]}
+              label={overdue ? tx('Overdue') : TASK_STATUS_LABELS[task.taskStatus]}
             />
-            <Badge variant={TASK_PRIORITY_VARIANT[task.priority]}>{task.priority}</Badge>
+            <Badge variant={TASK_PRIORITY_VARIANT[task.priority]}>{codeLabel(task.priority)}</Badge>
             <Badge variant="neutral">{TASK_TYPE_LABELS[task.taskType]}</Badge>
           </div>
-          <CardTitle>{task.title}</CardTitle>
+          <CardTitle>{txServer(task.title)}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {task.description && <p className="whitespace-pre-wrap text-sm text-foreground">{task.description}</p>}
+          {task.description && <p className="whitespace-pre-wrap text-sm text-foreground">{txServer(task.description)}</p>}
 
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-muted-foreground">Assigned to</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Assigned to')}</dt>
               <dd className="text-foreground">{task.assignedTo.map(nameOf).join(', ')}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Assigned by</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Assigned by')}</dt>
               <dd className="text-foreground">{nameOf(task.assignedBy)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Source</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Source')}</dt>
               <dd className="text-foreground">{task.sourceModule}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Due</dt>
+              <dt className="text-xs text-muted-foreground">{tx('Due')}</dt>
               <dd className={overdue ? 'text-status-rejected' : 'text-foreground'}>
-                {task.dueDate ? formatDate(task.dueDate) : 'No due date'}
+                {task.dueDate ? formatDate(task.dueDate) : tx('No due date')}
               </dd>
             </div>
           </dl>
 
           {task.taskStatus === 'completed' && (
             <p className="text-xs text-muted-foreground">
-              Completed by {nameOf(task.completedBy ?? '')} on {formatDateTime(task.completedAt)}
-              {task.completionComment ? ` — "${task.completionComment}"` : ''}
+              {tx('Completed by {value} on {completedAt}{value2}', { value: nameOf(task.completedBy ?? ''), completedAt: formatDateTime(task.completedAt), value2: task.completionComment ? ` — "${task.completionComment}"` : '' })}
             </p>
           )}
           {task.taskStatus === 'cancelled' && task.cancellationReason && (
-            <p className="text-xs text-muted-foreground">Cancelled — {task.cancellationReason}</p>
+            <p className="text-xs text-muted-foreground">{tx('Cancelled — {cancellationReason}', { cancellationReason: task.cancellationReason })}</p>
           )}
         </CardContent>
       </Card>
@@ -166,19 +168,19 @@ export function TaskDetailPage() {
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void run(() => taskService.cancelTask({ taskId }), 'Task cancelled.')}
+              onClick={() => void run(() => taskService.cancelTask({ taskId }), tx('Task cancelled.'))}
             >
               <XCircle className="mr-1 h-4 w-4" aria-hidden="true" />
-              Cancel task
+              {tx('Cancel task')}
             </Button>
           )}
           {isAssignee && (
             <Button
               disabled={busy}
-              onClick={() => void run(() => taskService.completeTask({ taskId }), 'Task completed.')}
+              onClick={() => void run(() => taskService.completeTask({ taskId }), tx('Task completed.'))}
             >
               <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-              Mark complete
+              {tx('Mark complete')}
             </Button>
           )}
         </div>
@@ -186,13 +188,13 @@ export function TaskDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Comments</CardTitle>
+          <CardTitle>{tx('Comments')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {comments.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <MessageSquare className="h-4 w-4" aria-hidden="true" />
-              No comments yet.
+              {tx('No comments yet.')}
             </p>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -216,7 +218,7 @@ export function TaskDetailPage() {
                 onMentionedUidsChange={setMentionedUids}
                 rows={3}
                 maxLength={2000}
-                placeholder="Add a comment — type @ to mention someone"
+                placeholder={tx('Add a comment — type @ to mention someone')}
               />
               <Button
                 className="self-end"
@@ -226,10 +228,10 @@ export function TaskDetailPage() {
                     await taskService.addTaskComment({ taskId, body: draft.trim(), mentionedUids })
                     setDraft('')
                     setMentionedUids([])
-                  }, 'Comment added.')
+                  }, tx('Comment added.'))
                 }
               >
-                Comment
+                {tx('Comment')}
               </Button>
             </div>
           )}

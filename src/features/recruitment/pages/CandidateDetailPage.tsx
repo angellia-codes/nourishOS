@@ -16,6 +16,7 @@ import {
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import * as recruitmentService from '../recruitmentService'
 import {
   CANDIDATE_SOURCE_LABELS,
@@ -62,11 +63,11 @@ const NEXT_STAGES: Record<CandidateStage, CandidateStage[]> = {
   'ST-08': [],
 }
 
-const RECOMMENDATION_LABELS: Record<InterviewRecommendation, string> = {
+const RECOMMENDATION_LABELS: Record<InterviewRecommendation, string> = txMap({
   proceed: 'Proceed',
   hold: 'Hold',
   reject: 'Reject',
-}
+})
 
 /** All six default to 3 so "no opinion" is the middle of the scale, not a blank. */
 const BLANK_SCORECARD = Object.fromEntries(SCORECARD_CRITERIA.map((key) => [key, 3])) as Record<
@@ -74,14 +75,15 @@ const BLANK_SCORECARD = Object.fromEntries(SCORECARD_CRITERIA.map((key) => [key,
   number
 >
 
-const OUTCOME_LABELS: Record<string, string> = {
+const OUTCOME_LABELS: Record<string, string> = txMap({
   pending: 'Awaiting outcome',
   pass: 'Pass',
   fail: 'Fail',
   noShow: 'No show',
-}
+})
 
 export function CandidateDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -141,11 +143,11 @@ export function CandidateDetailPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That candidate no longer exists."
+          title={tx('Not found')}
+          description={tx('That candidate no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to candidates
+              {tx('Back to candidates')}
             </Button>
           }
         />
@@ -162,14 +164,14 @@ export function CandidateDetailPage() {
   const nextStages = NEXT_STAGES[current]
 
   async function handleDelete() {
-    if (!window.confirm(`Delete ${candidateLabel}? This cannot be undone.`)) return
+    if (!window.confirm(tx('Delete {candidateLabel}? This cannot be undone.', { candidateLabel }))) return
     setBusy(true)
     try {
       await recruitmentService.deleteCandidate(id)
-      toast.success('Candidate deleted.')
+      toast.success(tx('Candidate deleted.'))
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not delete the candidate.')
+      toast.error(error instanceof Error ? error.message : tx('Could not delete the candidate.'))
       setBusy(false)
     }
   }
@@ -184,7 +186,7 @@ export function CandidateDetailPage() {
         joinDate: targetStage === 'ST-06' ? joinDate : undefined,
         reason: stageReason.trim() || undefined,
       })
-      toast.success(`Moved to ${CANDIDATE_STAGE_LABELS[targetStage as CandidateStage]}.`)
+      toast.success(tx('Moved to {value}.', { value: CANDIDATE_STAGE_LABELS[targetStage as CandidateStage] }))
       setTargetStage('')
       setStageReason('')
       if (onboardingChecklistId) {
@@ -193,7 +195,7 @@ export function CandidateDetailPage() {
       }
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not move the candidate.')
+      toast.error(error instanceof Error ? error.message : tx('Could not move the candidate.'))
     } finally {
       setBusy(false)
     }
@@ -213,7 +215,7 @@ export function CandidateDetailPage() {
         concerns: concerns.trim() || undefined,
         notes: interviewNotes.trim() || undefined,
       })
-      toast.success('Interview outcome recorded.')
+      toast.success(tx('Interview outcome recorded.'))
       setScoringId(null)
       setScorecard(BLANK_SCORECARD)
       setStrengths('')
@@ -221,7 +223,7 @@ export function CandidateDetailPage() {
       setInterviewNotes('')
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not record the outcome.')
+      toast.error(error instanceof Error ? error.message : tx('Could not record the outcome.'))
     } finally {
       setBusy(false)
     }
@@ -231,7 +233,7 @@ export function CandidateDetailPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back to candidates">
+          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back to candidates')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
@@ -246,7 +248,7 @@ export function CandidateDetailPage() {
             label={CANDIDATE_STAGE_LABELS[current]}
           />
           {canDelete && (
-            <Button variant="ghost" size="sm" onClick={handleDelete} disabled={busy} aria-label="Delete candidate">
+            <Button variant="ghost" size="sm" onClick={handleDelete} disabled={busy} aria-label={tx('Delete candidate')}>
               <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
             </Button>
           )}
@@ -256,41 +258,40 @@ export function CandidateDetailPage() {
       <Card>
         <CardContent className="grid grid-cols-1 gap-3 p-4 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Applied for</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Applied for')}</p>
             <p>{candidate.positionApplied}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Source</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Source')}</p>
             <p>{CANDIDATE_SOURCE_LABELS[candidate.source] ?? candidate.source}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Phone</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Phone')}</p>
             <p>{candidate.phone}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Email</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Email')}</p>
             <p>{candidate.email ?? '—'}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Days in stage</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Days in stage')}</p>
             <p>{daysInStage(candidate.stageChangedAt)}</p>
           </div>
           {candidate.currentStage === 'ST-06' && (
             <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Time to hire</p>
-              <p>{timeToHireDays(candidate) ?? '—'} days</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Time to hire')}</p>
+              <p>{tx('{candidate} days', { candidate: timeToHireDays(candidate) ?? '—' })}</p>
             </div>
           )}
           <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Interview scores</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Interview scores')}</p>
             <p>
-              HR {candidate.hrInterviewScore ?? '—'} · User {candidate.userInterviewScore ?? '—'} · GM{' '}
-              {candidate.gmInterviewScore ?? '—'}
+              {tx('HR {hrInterviewScore} · User {userInterviewScore} · GM {gmInterviewScore}', { hrInterviewScore: candidate.hrInterviewScore ?? '—', userInterviewScore: candidate.userInterviewScore ?? '—', gmInterviewScore: candidate.gmInterviewScore ?? '—' })}
             </p>
           </div>
           {candidate.notes && (
             <div className="sm:col-span-2">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Notes</p>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">{tx('Notes')}</p>
               <p className="whitespace-pre-wrap">{candidate.notes}</p>
             </div>
           )}
@@ -310,14 +311,14 @@ export function CandidateDetailPage() {
       {canManage && nextStages.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Move stage</CardTitle>
+            <CardTitle>{tx('Move stage')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 p-4 pt-0">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="stageTarget">Next stage</Label>
+                <Label htmlFor="stageTarget">{tx('Next stage')}</Label>
                 <Select id="stageTarget" value={targetStage} onChange={(e) => setTargetStage(e.target.value)}>
-                  <option value="">Select…</option>
+                  <option value="">{tx('Select…')}</option>
                   {nextStages.map((stage) => (
                     <option key={stage} value={stage}>
                       {CANDIDATE_STAGE_LABELS[stage]}
@@ -328,7 +329,7 @@ export function CandidateDetailPage() {
 
               {targetStage === 'ST-06' && (
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="stageJoinDate">Join date *</Label>
+                  <Label htmlFor="stageJoinDate">{tx('Join date *')}</Label>
                   <Input
                     id="stageJoinDate"
                     type="date"
@@ -340,7 +341,7 @@ export function CandidateDetailPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="stageReason">Reason / note</Label>
+              <Label htmlFor="stageReason">{tx('Reason / note')}</Label>
               <Input id="stageReason" value={stageReason} onChange={(e) => setStageReason(e.target.value)} />
             </div>
 
@@ -350,7 +351,7 @@ export function CandidateDetailPage() {
                 disabled={!targetStage || (targetStage === 'ST-06' && !joinDate)}
                 loading={busy}
               >
-                {targetStage === 'ST-06' ? 'Hire & start onboarding' : 'Move'}
+                {targetStage === 'ST-06' ? tx('Hire & start onboarding') : tx('Move')}
               </Button>
             </div>
           </CardContent>
@@ -359,18 +360,18 @@ export function CandidateDetailPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Interviews ({interviews.length})
+          {tx('Interviews ({interviewsCount})', { interviewsCount: interviews.length })}
         </h2>
         {canManage && (
           <Button variant="secondary" onClick={() => navigate(`/recruitment/candidates/${id}/interviews/new`)}>
             <CalendarPlus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Schedule interview
+            {tx('Schedule interview')}
           </Button>
         )}
       </div>
 
       {interviews.length === 0 ? (
-        <EmptyState title="No interviews yet" description="Scheduling one also puts it on the Calendar." />
+        <EmptyState title={tx('No interviews yet')} description={tx('Scheduling one also puts it on the Calendar.')} />
       ) : (
         interviews.map((interview) => (
           <Card key={interview.id}>
@@ -401,19 +402,19 @@ export function CandidateDetailPage() {
 
               {interview.recommendation && (
                 <p className="text-sm text-muted-foreground">
-                  Recommendation: <span className="text-foreground">{RECOMMENDATION_LABELS[interview.recommendation]}</span>
+                  {tx('Recommendation:')}{' '}<span className="text-foreground">{RECOMMENDATION_LABELS[interview.recommendation]}</span>
                 </p>
               )}
 
               {interview.strengths && (
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Strengths:</span> {interview.strengths}
+                  <span className="font-medium text-foreground">{tx('Strengths:')}</span> {interview.strengths}
                 </p>
               )}
 
               {interview.concerns && (
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Concerns:</span> {interview.concerns}
+                  <span className="font-medium text-foreground">{tx('Concerns:')}</span> {interview.concerns}
                 </p>
               )}
 
@@ -424,20 +425,20 @@ export function CandidateDetailPage() {
                   <div className="flex flex-col gap-2 rounded-md bg-sunken p-3">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`outcome-${interview.id}`}>Outcome</Label>
+                        <Label htmlFor={`outcome-${interview.id}`}>{tx('Outcome')}</Label>
                         <Select
                           id={`outcome-${interview.id}`}
                           value={outcome}
                           onChange={(e) => setOutcome(e.target.value as 'pass' | 'fail' | 'noShow')}
                         >
-                          <option value="pass">Pass</option>
-                          <option value="fail">Fail</option>
-                          <option value="noShow">No show</option>
+                          <option value="pass">{tx('Pass')}</option>
+                          <option value="fail">{tx('Fail')}</option>
+                          <option value="noShow">{tx('No show')}</option>
                         </Select>
                       </div>
                       {outcome !== 'noShow' && (
                         <div className="flex flex-col gap-1.5">
-                          <Label htmlFor={`recommendation-${interview.id}`}>Recommendation</Label>
+                          <Label htmlFor={`recommendation-${interview.id}`}>{tx('Recommendation')}</Label>
                           <Select
                             id={`recommendation-${interview.id}`}
                             value={recommendation}
@@ -481,41 +482,41 @@ export function CandidateDetailPage() {
                     {outcome !== 'noShow' && (
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Textarea
-                          aria-label="Strengths"
+                          aria-label={tx('Strengths')}
                           rows={2}
-                          placeholder="Strengths"
+                          placeholder={tx('Strengths')}
                           value={strengths}
                           onChange={(e) => setStrengths(e.target.value)}
                         />
                         <Textarea
-                          aria-label="Concerns"
+                          aria-label={tx('Concerns')}
                           rows={2}
-                          placeholder="Concerns"
+                          placeholder={tx('Concerns')}
                           value={concerns}
                           onChange={(e) => setConcerns(e.target.value)}
                         />
                       </div>
                     )}
                     <Textarea
-                      aria-label="Interview notes"
+                      aria-label={tx('Interview notes')}
                       rows={3}
-                      placeholder="Notes"
+                      placeholder={tx('Notes')}
                       value={interviewNotes}
                       onChange={(e) => setInterviewNotes(e.target.value)}
                     />
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" onClick={() => setScoringId(null)} disabled={busy}>
-                        Cancel
+                        {tx('Cancel')}
                       </Button>
                       <Button onClick={() => handleRecordOutcome(interview.id)} loading={busy}>
-                        Save outcome
+                        {tx('Save outcome')}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div>
                     <Button variant="secondary" onClick={() => setScoringId(interview.id)}>
-                      Record outcome
+                      {tx('Record outcome')}
                     </Button>
                   </div>
                 )

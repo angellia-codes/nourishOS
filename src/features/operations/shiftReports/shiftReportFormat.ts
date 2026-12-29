@@ -1,20 +1,21 @@
 import { OUTLETS } from '@/constants'
+import { tx, txMap } from '@/lib/i18n'
 import type { ShiftReport, ShiftReportIssue, ShiftReportType, UnavailableCategory } from '@/types'
 
 /** Same civil-date rendering the rest of Operations uses — Lost & Found re-exports it the same way. */
 export { formatReportDate } from '../dailyUpdates/dailyUpdateFormat'
 
-export const REPORT_TYPE_LABELS: Record<ShiftReportType, string> = {
+export const REPORT_TYPE_LABELS: Record<ShiftReportType, string> = txMap({
   opening: 'Opening Shift',
   closing: 'Closing Shift',
-}
+})
 
 /** opening_closing_shift_report_template.md §3's three N/A tables, collapsed into one categorised list. */
-export const UNAVAILABLE_CATEGORY_LABELS: Record<UnavailableCategory, string> = {
+export const UNAVAILABLE_CATEGORY_LABELS: Record<UnavailableCategory, string> = txMap({
   food: 'Food',
   cakeGelato: 'Cake / Gelato',
   beverage: 'Beverage',
-}
+})
 
 /** Outlet ids are stored, not names — the feed and detail pages show the label. */
 export function outletName(outletId: string): string {
@@ -31,15 +32,15 @@ export function todayWita(): string {
 
 /** The §6 issue fields, in template order, so the feed and the carry-forward banner agree on what "flagged" means. */
 export const ISSUE_FIELDS = [
-  { key: 'complaints', label: 'Complaints' },
-  { key: 'customerFeedback', label: 'Customer feedback' },
-  { key: 'absent', label: 'Absent' },
-  { key: 'sickLeave', label: 'Sick leave' },
-  { key: 'permission', label: 'Permission' },
-  { key: 'maintenance', label: 'Maintenance' },
-  { key: 'equipment', label: 'Equipment' },
-  { key: 'hygiene', label: 'Cleaning / hygiene' },
-  { key: 'stock', label: 'Stock / inventory' },
+  { key: 'complaints', get label() { return tx('Complaints') } },
+  { key: 'customerFeedback', get label() { return tx('Customer feedback') } },
+  { key: 'absent', get label() { return tx('Absent') } },
+  { key: 'sickLeave', get label() { return tx('Sick leave') } },
+  { key: 'permission', get label() { return tx('Permission') } },
+  { key: 'maintenance', get label() { return tx('Maintenance') } },
+  { key: 'equipment', get label() { return tx('Equipment') } },
+  { key: 'hygiene', get label() { return tx('Cleaning / hygiene') } },
+  { key: 'stock', get label() { return tx('Stock / inventory') } },
 ] as const satisfies readonly { key: keyof ShiftReport; label: string }[]
 
 /** Every issue the manager ticked "Yes" on. Drives the feed badges and the closing form's carry-forward card. */

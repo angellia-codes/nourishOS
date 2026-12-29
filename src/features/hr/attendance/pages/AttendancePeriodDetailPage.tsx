@@ -12,6 +12,7 @@ import {
 } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as attendanceService from '../attendanceService'
 import { formatPeriod, PERIOD_STATUS_DISPLAY, totalEntitledLeave } from '../attendanceFormat'
 import { ValidationIssueList } from '@/features/hr/payroll/components/import'
@@ -24,6 +25,7 @@ import type { AttendancePeriod, AttendanceRecord } from '@/types'
  * PayrollBatchDetailPage.tsx.
  */
 export function AttendancePeriodDetailPage() {
+  useLang()
   const { periodId = '' } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -48,9 +50,9 @@ export function AttendancePeriodDetailPage() {
     setSubmitting(true)
     try {
       await attendanceService.submitAttendancePeriod(periodId)
-      toast.success('Submitted for approval. HR reviews it first.')
+      toast.success(tx('Submitted for approval. HR reviews it first.'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not submit the period.')
+      toast.error(error instanceof Error ? error.message : tx('Could not submit the period.'))
     } finally {
       setSubmitting(false)
     }
@@ -63,7 +65,7 @@ export function AttendancePeriodDetailPage() {
   if (period === null) {
     return (
       <div className="mx-auto max-w-3xl">
-        <EmptyState title="Period not found" description="It may have been removed, or you may not have access." />
+        <EmptyState title={tx('Period not found')} description={tx('It may have been removed, or you may not have access.')} />
       </div>
     )
   }
@@ -72,26 +74,26 @@ export function AttendancePeriodDetailPage() {
   const canCorrect = period.status === 'approved'
 
   const columns: ReportTableColumn<AttendanceRecord>[] = [
-    { header: 'Employee', value: (r) => r.employeeNumber },
-    { header: 'Name', value: (r) => r.employeeNameSnapshot },
-    { header: 'Department', value: (r) => r.departmentSnapshot },
+    { header: tx('Employee'), value: (r) => r.employeeNumber },
+    { header: tx('Name'), value: (r) => r.employeeNameSnapshot },
+    { header: tx('Department'), value: (r) => r.departmentSnapshot },
     { header: 'WD', value: (r) => String(r.days.WD), align: 'right' },
-    { header: 'Entitled leave', value: (r) => String(totalEntitledLeave(r)), align: 'right' },
+    { header: tx('Entitled leave'), value: (r) => String(totalEntitledLeave(r)), align: 'right' },
     { header: 'UL', value: (r) => String(r.days.UL), align: 'right' },
-    { header: 'Late', value: (r) => String(r.lateCount), align: 'right' },
+    { header: tx('Late'), value: (r) => String(r.lateCount), align: 'right' },
   ]
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/attendance')} aria-label="Back">
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/attendance')} aria-label={tx('Back')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-xl font-semibold text-foreground">{formatPeriod(period.period)}</h1>
             <p className="text-sm text-muted-foreground">
-              {period.recordCount} employee(s) · {period.importFileName}
+              {tx('{recordCount} employee(s) · {importFileName}', { recordCount: period.recordCount, importFileName: period.importFileName })}
             </p>
           </div>
         </div>
@@ -100,7 +102,7 @@ export function AttendancePeriodDetailPage() {
             <PermissionGuard permission={PERMISSIONS.ATTENDANCE_IMPORT}>
               <Button onClick={handleSubmit} loading={submitting}>
                 <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Submit for approval
+                {tx('Submit for approval')}
               </Button>
             </PermissionGuard>
           )}
@@ -111,7 +113,7 @@ export function AttendancePeriodDetailPage() {
                 onClick={() => navigate(`/hr/attendance/import?correcting=${period.period}`)}
               >
                 <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                File a correction
+                {tx('File a correction')}
               </Button>
             </PermissionGuard>
           )}
@@ -120,7 +122,7 @@ export function AttendancePeriodDetailPage() {
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle>Totals</CardTitle>
+          <CardTitle>{tx('Totals')}</CardTitle>
           {(() => {
             const display = PERIOD_STATUS_DISPLAY[period.status]
             return display ? (
@@ -132,25 +134,25 @@ export function AttendancePeriodDetailPage() {
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
-            <Figure label="Employees" value={String(period.totals.headcount)} />
-            <Figure label="Total working days" value={String(period.totals.totalWD)} />
-            <Figure label="Entitled leave days" value={String(period.totals.totalEntitledLeave)} />
-            <Figure label="Unpaid leave days" value={String(period.totals.totalUL)} />
+            <Figure label={tx('Employees')} value={String(period.totals.headcount)} />
+            <Figure label={tx('Total working days')} value={String(period.totals.totalWD)} />
+            <Figure label={tx('Entitled leave days')} value={String(period.totals.totalEntitledLeave)} />
+            <Figure label={tx('Unpaid leave days')} value={String(period.totals.totalUL)} />
           </dl>
           {period.supersedesPeriodId && (
             <p className="mt-3 text-xs text-muted-foreground">
-              This is a correction — it supersedes the original period once approved.
+              {tx('This is a correction — it supersedes the original period once approved.')}
             </p>
           )}
           {period.supersededByPeriodId && (
             <p className="mt-3 text-xs text-warning">
-              This period has been superseded by a correction.{' '}
+              {tx('This period has been superseded by a correction.')}{' '}
               <button
                 type="button"
                 className="underline"
                 onClick={() => navigate(`/hr/attendance/periods/${period.supersededByPeriodId}`)}
               >
-                View the correction
+                {tx('View the correction')}
               </button>
               .
             </p>
@@ -161,7 +163,7 @@ export function AttendancePeriodDetailPage() {
       {period.warnings.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Warnings from import</CardTitle>
+            <CardTitle>{tx('Warnings from import')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ValidationIssueList issues={period.warnings} severity="warning" />
@@ -171,16 +173,16 @@ export function AttendancePeriodDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Records</CardTitle>
+          <CardTitle>{tx('Records')}</CardTitle>
         </CardHeader>
         <CardContent>
           {records.length === 0 ? (
             <EmptyState
-              title={period.status === 'approved' ? 'No records' : 'Records are not readable yet'}
+              title={period.status === 'approved' ? tx('No records') : tx('Records are not readable yet')}
               description={
                 period.status === 'approved'
-                  ? 'This period is approved but holds no records.'
-                  : 'The records exist but stay sealed until the period is approved — that is what the approval authorises.'
+                  ? tx('This period is approved but holds no records.')
+                  : tx('The records exist but stay sealed until the period is approved — that is what the approval authorises.')
               }
             />
           ) : (

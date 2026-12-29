@@ -1,3 +1,4 @@
+import { tx, useLang } from '@/lib/i18n'
 import { formatPeriod } from '../../payslipFormat'
 import type { Payslip } from '@/types'
 
@@ -15,18 +16,19 @@ import type { Payslip } from '@/types'
  * already issued — cosmetic, and not something the renderer should paper over.
  */
 export function PayslipHeader({ payslip }: { payslip: Payslip }) {
+  useLang()
   const fields: [string, string][] = [
-    ['Employee ID', payslip.employeeNumber],
-    ['Name', payslip.fullName],
-    ['Outlet', payslip.outletName],
-    ['Status', payslip.taxStatus ?? '-'],
-    ['Position', payslip.position || '-'],
-    ['Salary Month', formatPeriod(payslip.period)],
+    [tx('Employee ID'), payslip.employeeNumber],
+    [tx('Name'), payslip.fullName],
+    [tx('Outlet'), payslip.outletName],
+    [tx('Status'), payslip.taxStatus ?? '-'],
+    [tx('Position'), payslip.position || '-'],
+    [tx('Salary Month'), formatPeriod(payslip.period)],
   ]
 
   return (
     <header>
-      <h1 className="text-lg font-semibold">Payslip</h1>
+      <h1 className="text-lg font-semibold">{tx('Payslip')}</h1>
       <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
         {fields.map(([label, value]) => (
           <div key={label} className="flex gap-2">

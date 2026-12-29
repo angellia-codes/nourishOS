@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 // DESIGN.md §4 — breadcrumbs display on all pages except Dashboard.
@@ -14,8 +15,9 @@ export interface BreadcrumbProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export function Breadcrumb({ items, className, ...props }: BreadcrumbProps) {
+  useLang()
   return (
-    <nav aria-label="Breadcrumb" className={cn('flex items-center text-sm', className)} {...props}>
+    <nav aria-label={tx('Breadcrumb')} className={cn('flex items-center text-sm', className)} {...props}>
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => {
           const isLast = index === items.length - 1

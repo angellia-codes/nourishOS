@@ -1,3 +1,5 @@
+import { tx, txKey, txMap } from '@/lib/i18n'
+
 /**
  * Exit Interview (Digitized F009) — exit-interview.md.
  *
@@ -20,7 +22,7 @@ export const JOIN_REASONS = [
   'other',
 ] as const
 
-export const JOIN_REASON_LABELS: Record<(typeof JOIN_REASONS)[number], string> = {
+export const JOIN_REASON_LABELS: Record<(typeof JOIN_REASONS)[number], string> = txMap({
   establishedCompany: 'Established company',
   companyReputation: 'Company reputation',
   friendReferral: 'Friend/family referral',
@@ -28,7 +30,7 @@ export const JOIN_REASON_LABELS: Record<(typeof JOIN_REASONS)[number], string> =
   salaryIncrease: 'Salary increase',
   trainingProgram: 'Training program',
   other: 'Other',
-}
+})
 
 export const EXIT_REASONS = [
   'personal',
@@ -45,7 +47,7 @@ export const EXIT_REASONS = [
   'other',
 ] as const
 
-export const EXIT_REASON_LABELS: Record<(typeof EXIT_REASONS)[number], string> = {
+export const EXIT_REASON_LABELS: Record<(typeof EXIT_REASONS)[number], string> = txMap({
   personal: 'Personal reasons',
   continuingStudy: 'Continuing study',
   health: 'Health',
@@ -58,18 +60,18 @@ export const EXIT_REASON_LABELS: Record<(typeof EXIT_REASONS)[number], string> =
   pension: 'Pension',
   contractExpiration: 'Contract expiration',
   other: 'Other',
-}
+})
 
 export const INTENDED_TENURES = ['0-3m', '4-6m', '6-9m', '12m', '2y', '>2y'] as const
 
-export const INTENDED_TENURE_LABELS: Record<(typeof INTENDED_TENURES)[number], string> = {
+export const INTENDED_TENURE_LABELS: Record<(typeof INTENDED_TENURES)[number], string> = txMap({
   '0-3m': '0–3 months',
   '4-6m': '4–6 months',
   '6-9m': '6–9 months',
   '12m': '12 months',
   '2y': '2 years',
   '>2y': 'More than 2 years',
-}
+})
 
 export interface ExitInterviewRatingItemDef {
   section: 'company' | 'manager' | 'culture'
@@ -80,40 +82,40 @@ export interface ExitInterviewRatingItemDef {
 /** 12 company + 14 manager + 6 culture = 32, matching F009's item count. */
 export const EXIT_INTERVIEW_RATING_ITEMS: readonly ExitInterviewRatingItemDef[] = [
   // Section H — Company (12)
-  { section: 'company', itemKey: 'seniorManagement', itemLabel: 'Senior management' },
-  { section: 'company', itemKey: 'companyDirection', itemLabel: 'Company direction and vision' },
-  { section: 'company', itemKey: 'companyReputation', itemLabel: 'Company reputation' },
-  { section: 'company', itemKey: 'workEnvironment', itemLabel: 'Physical work environment' },
-  { section: 'company', itemKey: 'compensationFairness', itemLabel: 'Pay fairness' },
-  { section: 'company', itemKey: 'benefitsSatisfaction', itemLabel: 'Benefits' },
-  { section: 'company', itemKey: 'workLifeBalance', itemLabel: 'Work-life balance' },
-  { section: 'company', itemKey: 'careerGrowth', itemLabel: 'Career growth opportunities' },
-  { section: 'company', itemKey: 'trainingOpportunities', itemLabel: 'Training opportunities' },
-  { section: 'company', itemKey: 'jobSecurity', itemLabel: 'Job security' },
-  { section: 'company', itemKey: 'companyPolicies', itemLabel: 'Company policies' },
-  { section: 'company', itemKey: 'overallCompany', itemLabel: 'Overall satisfaction with the company' },
+  { section: 'company', itemKey: 'seniorManagement', itemLabel: txKey('Senior management') },
+  { section: 'company', itemKey: 'companyDirection', itemLabel: txKey('Company direction and vision') },
+  { section: 'company', itemKey: 'companyReputation', itemLabel: txKey('Company reputation') },
+  { section: 'company', itemKey: 'workEnvironment', itemLabel: txKey('Physical work environment') },
+  { section: 'company', itemKey: 'compensationFairness', itemLabel: txKey('Pay fairness') },
+  { section: 'company', itemKey: 'benefitsSatisfaction', itemLabel: txKey('Benefits') },
+  { section: 'company', itemKey: 'workLifeBalance', itemLabel: txKey('Work-life balance') },
+  { section: 'company', itemKey: 'careerGrowth', itemLabel: txKey('Career growth opportunities') },
+  { section: 'company', itemKey: 'trainingOpportunities', itemLabel: txKey('Training opportunities') },
+  { section: 'company', itemKey: 'jobSecurity', itemLabel: txKey('Job security') },
+  { section: 'company', itemKey: 'companyPolicies', itemLabel: txKey('Company policies') },
+  { section: 'company', itemKey: 'overallCompany', itemLabel: txKey('Overall satisfaction with the company') },
 
   // Section I — Manager (14)
-  { section: 'manager', itemKey: 'managerCommunication', itemLabel: 'My manager communicated clearly' },
-  { section: 'manager', itemKey: 'managerFeedback', itemLabel: 'My manager gave useful feedback' },
-  { section: 'manager', itemKey: 'managerFairness', itemLabel: 'My manager treated me fairly' },
-  { section: 'manager', itemKey: 'managerSupport', itemLabel: 'My manager supported my development' },
-  { section: 'manager', itemKey: 'managerAvailability', itemLabel: 'My manager was available when needed' },
-  { section: 'manager', itemKey: 'managerRecognition', itemLabel: 'My manager recognized good work' },
-  { section: 'manager', itemKey: 'managerConflictHandling', itemLabel: 'My manager handled conflicts well' },
-  { section: 'manager', itemKey: 'managerDelegation', itemLabel: 'My manager delegated tasks clearly' },
-  { section: 'manager', itemKey: 'managerListening', itemLabel: 'My manager listened to concerns' },
-  { section: 'manager', itemKey: 'managerConsistency', itemLabel: 'My manager was consistent' },
-  { section: 'manager', itemKey: 'managerRespect', itemLabel: 'My manager treated me with respect' },
-  { section: 'manager', itemKey: 'managerGoalSetting', itemLabel: 'My manager set clear goals' },
-  { section: 'manager', itemKey: 'managerTeamMorale', itemLabel: 'My manager kept team morale up' },
-  { section: 'manager', itemKey: 'overallManager', itemLabel: 'Overall satisfaction with my manager' },
+  { section: 'manager', itemKey: 'managerCommunication', itemLabel: txKey('My manager communicated clearly') },
+  { section: 'manager', itemKey: 'managerFeedback', itemLabel: txKey('My manager gave useful feedback') },
+  { section: 'manager', itemKey: 'managerFairness', itemLabel: txKey('My manager treated me fairly') },
+  { section: 'manager', itemKey: 'managerSupport', itemLabel: txKey('My manager supported my development') },
+  { section: 'manager', itemKey: 'managerAvailability', itemLabel: txKey('My manager was available when needed') },
+  { section: 'manager', itemKey: 'managerRecognition', itemLabel: txKey('My manager recognized good work') },
+  { section: 'manager', itemKey: 'managerConflictHandling', itemLabel: txKey('My manager handled conflicts well') },
+  { section: 'manager', itemKey: 'managerDelegation', itemLabel: txKey('My manager delegated tasks clearly') },
+  { section: 'manager', itemKey: 'managerListening', itemLabel: txKey('My manager listened to concerns') },
+  { section: 'manager', itemKey: 'managerConsistency', itemLabel: txKey('My manager was consistent') },
+  { section: 'manager', itemKey: 'managerRespect', itemLabel: txKey('My manager treated me with respect') },
+  { section: 'manager', itemKey: 'managerGoalSetting', itemLabel: txKey('My manager set clear goals') },
+  { section: 'manager', itemKey: 'managerTeamMorale', itemLabel: txKey('My manager kept team morale up') },
+  { section: 'manager', itemKey: 'overallManager', itemLabel: txKey('Overall satisfaction with my manager') },
 
   // Section J — Culture (6)
-  { section: 'culture', itemKey: 'teamCollaboration', itemLabel: 'Team collaboration' },
-  { section: 'culture', itemKey: 'companyValues', itemLabel: 'Alignment with company values' },
-  { section: 'culture', itemKey: 'inclusivity', itemLabel: 'Inclusivity and respect among colleagues' },
-  { section: 'culture', itemKey: 'communicationCulture', itemLabel: 'Openness of communication across the company' },
-  { section: 'culture', itemKey: 'changeManagement', itemLabel: 'How well the company handles change' },
-  { section: 'culture', itemKey: 'overallCulture', itemLabel: 'Overall satisfaction with company culture' },
+  { section: 'culture', itemKey: 'teamCollaboration', itemLabel: txKey('Team collaboration') },
+  { section: 'culture', itemKey: 'companyValues', itemLabel: txKey('Alignment with company values') },
+  { section: 'culture', itemKey: 'inclusivity', itemLabel: txKey('Inclusivity and respect among colleagues') },
+  { section: 'culture', itemKey: 'communicationCulture', itemLabel: txKey('Openness of communication across the company') },
+  { section: 'culture', itemKey: 'changeManagement', itemLabel: txKey('How well the company handles change') },
+  { section: 'culture', itemKey: 'overallCulture', itemLabel: txKey('Overall satisfaction with company culture') },
 ]

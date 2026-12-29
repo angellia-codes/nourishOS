@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Input, Select, StatusPill } from '@/componen
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { EQUIPMENT_ALL_OUTLET_ROLES, EQUIPMENT_CATEGORY_LABELS, EQUIPMENT_CRITICALITY_LABELS, EQUIPMENT_CSV_COLUMNS, EQUIPMENT_STATUS_LABELS, OUTLETS, OUTLET_AREAS, PERMISSIONS } from '@/constants'
 import { useAuth, useLoadState } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { downloadCsv, toCsv, type CsvColumn } from '@/utils/csv'
 import * as equipmentService from '../equipmentService'
 import {
@@ -17,26 +18,27 @@ import {
 import type { Equipment } from '@/types'
 
 const EXPORT_COLUMNS: CsvColumn<Equipment>[] = [
-  { header: 'name', value: (e) => e.name },
-  { header: 'category', value: (e) => e.category },
-  { header: 'outletCode', value: (e) => e.outletId },
-  { header: 'area', value: (e) => e.area },
-  { header: 'equipmentType', value: (e) => e.equipmentType ?? '' },
-  { header: 'manufacturer', value: (e) => e.manufacturer ?? '' },
-  { header: 'model', value: (e) => e.model ?? '' },
-  { header: 'serialNumber', value: (e) => e.serialNumber ?? '' },
-  { header: 'locationDetail', value: (e) => e.locationDetail ?? '' },
-  { header: 'departmentCode', value: (e) => e.departmentId ?? '' },
-  { header: 'criticality', value: (e) => (e.criticalityOverridden ? e.criticality : '') },
-  { header: 'installDate', value: (e) => e.installDate ?? '' },
-  { header: 'warrantyExpiryDate', value: (e) => e.warrantyExpiryDate ?? '' },
-  { header: 'serviceVendorName', value: (e) => e.serviceVendorName ?? '' },
-  { header: 'assetCode', value: (e) => e.assetCode },
-  { header: 'notes', value: (e) => e.notes ?? '' },
+  { get header() { return 'name' }, value: (e) => e.name },
+  { get header() { return 'category' }, value: (e) => e.category },
+  { get header() { return 'outletCode' }, value: (e) => e.outletId },
+  { get header() { return 'area' }, value: (e) => e.area },
+  { get header() { return 'equipmentType' }, value: (e) => e.equipmentType ?? '' },
+  { get header() { return 'manufacturer' }, value: (e) => e.manufacturer ?? '' },
+  { get header() { return 'model' }, value: (e) => e.model ?? '' },
+  { get header() { return 'serialNumber' }, value: (e) => e.serialNumber ?? '' },
+  { get header() { return 'locationDetail' }, value: (e) => e.locationDetail ?? '' },
+  { get header() { return 'departmentCode' }, value: (e) => e.departmentId ?? '' },
+  { get header() { return 'criticality' }, value: (e) => (e.criticalityOverridden ? e.criticality : '') },
+  { get header() { return 'installDate' }, value: (e) => e.installDate ?? '' },
+  { get header() { return 'warrantyExpiryDate' }, value: (e) => e.warrantyExpiryDate ?? '' },
+  { get header() { return 'serviceVendorName' }, value: (e) => e.serviceVendorName ?? '' },
+  { get header() { return 'assetCode' }, value: (e) => e.assetCode },
+  { get header() { return 'notes' }, value: (e) => e.notes ?? '' },
 ]
 
 /** equipment-master-design.md §8 — list/filter/search over the register. */
 export function EquipmentListPage() {
+  useLang()
   const navigate = useNavigate()
   const { profile } = useAuth()
   const [equipment, setEquipment] = useState<Equipment[] | null>(null)
@@ -105,50 +107,50 @@ export function EquipmentListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Equipment</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Equipment')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={equipment !== null} failure={failure}>
-              {visible.length} asset{visible.length === 1 ? '' : 's'}
+              {tx('{visibleCount} asset{s}', { visibleCount: visible.length, s: visible.length === 1 ? '' : 's' })}
             </LoadedCount>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={handleExport}>
             <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Export
+            {tx('Export')}
           </Button>
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_IMPORT}>
             <Button variant="secondary" onClick={() => navigate('/engineering/assets/import')}>
               <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Import
+              {tx('Import')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
             <Button onClick={() => navigate('/engineering/assets/new')}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Register equipment
+              {tx('Register equipment')}
             </Button>
           </PermissionGuard>
         </div>
       </div>
 
       <Input
-        aria-label="Search by name, asset code, or serial number"
-        placeholder="Search name, asset code, or serial number…"
+        aria-label={tx('Search by name, asset code, or serial number')}
+        placeholder={tx('Search name, asset code, or serial number…')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
         <Select
-          aria-label="Filter by outlet"
+          aria-label={tx('Filter by outlet')}
           value={outletFilter}
           onChange={(event) => {
             setOutletFilter(event.target.value)
             setAreaFilter('')
           }}
         >
-          <option value="">All outlets</option>
+          <option value="">{tx('All outlets')}</option>
           {OUTLETS.map((outlet) => (
             <option key={outlet.id} value={outlet.id}>
               {outlet.name}
@@ -156,20 +158,20 @@ export function EquipmentListPage() {
           ))}
         </Select>
         <Select
-          aria-label="Filter by area"
+          aria-label={tx('Filter by area')}
           value={areaFilter}
           disabled={!outletFilter}
           onChange={(event) => setAreaFilter(event.target.value)}
         >
-          <option value="">All areas</option>
+          <option value="">{tx('All areas')}</option>
           {(OUTLET_AREAS[outletFilter] ?? []).map((area) => (
             <option key={area} value={area}>
               {area}
             </option>
           ))}
         </Select>
-        <Select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-          <option value="">All categories</option>
+        <Select aria-label={tx('Filter by category')} value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+          <option value="">{tx('All categories')}</option>
           {Object.entries(EQUIPMENT_CATEGORY_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -177,11 +179,11 @@ export function EquipmentListPage() {
           ))}
         </Select>
         <Select
-          aria-label="Filter by criticality"
+          aria-label={tx('Filter by criticality')}
           value={criticalityFilter}
           onChange={(event) => setCriticalityFilter(event.target.value)}
         >
-          <option value="">All criticalities</option>
+          <option value="">{tx('All criticalities')}</option>
           {Object.entries(EQUIPMENT_CRITICALITY_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -189,12 +191,12 @@ export function EquipmentListPage() {
           ))}
         </Select>
         <Select
-          aria-label="Show decommissioned"
+          aria-label={tx('Show decommissioned')}
           value={showDecommissioned ? 'yes' : 'no'}
           onChange={(event) => setShowDecommissioned(event.target.value === 'yes')}
         >
-          <option value="no">Active register</option>
-          <option value="yes">Include decommissioned</option>
+          <option value="no">{tx('Active register')}</option>
+          <option value="yes">{tx('Include decommissioned')}</option>
         </Select>
       </div>
 
@@ -202,28 +204,28 @@ export function EquipmentListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="You may not have access to this outlet's equipment. If this looks wrong, contact Engineering."
+          deniedText={tx("You may not have access to this outlet's equipment. If this looks wrong, contact Engineering.")}
         />
       ) : equipment === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
-          title={equipment.length === 0 ? 'No equipment registered yet' : 'No equipment matches these filters'}
+          title={equipment.length === 0 ? tx('No equipment registered yet') : tx('No equipment matches these filters')}
           description={
             equipment.length === 0
-              ? 'Register the first asset, or import the whole list from a CSV.'
-              : 'Clear the filters to see every active asset.'
+              ? tx('Register the first asset, or import the whole list from a CSV.')
+              : tx('Clear the filters to see every active asset.')
           }
           action={
             equipment.length === 0 ? (
               <PermissionGuard permission={PERMISSIONS.EQUIPMENT_MANAGE}>
                 <Button variant="secondary" onClick={() => navigate('/engineering/assets/new')}>
-                  Register equipment
+                  {tx('Register equipment')}
                 </Button>
               </PermissionGuard>
             ) : (
               <Button variant="secondary" onClick={clearFilters}>
-                Clear filters
+                {tx('Clear filters')}
               </Button>
             )
           }

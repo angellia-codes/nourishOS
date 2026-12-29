@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardContent, StatusPill } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { BoardSkeleton, EmptyState, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as projectService from '../projectService'
 import {
   COLUMN_ICON,
@@ -31,6 +32,7 @@ import type { Project } from '@/types'
  * section above the board rather than a sixth phantom column.
  */
 export function ProjectBoardPage() {
+  useLang()
   const navigate = useNavigate()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -47,18 +49,17 @@ export function ProjectBoardPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Projects</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Projects')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={projects !== null} failure={failure}>
-              {onBoard.length} on the board
-              {atRiskCount > 0 ? ` · ${atRiskCount} past target date` : ''}
+              {tx('{onBoardCount} on the board{value}', { onBoardCount: onBoard.length, value: atRiskCount > 0 ? ` ${tx('· {atRiskCount} past target date', { atRiskCount })}` : '' })}
             </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.PROJECTS_CREATE}>
           <Button type="button" onClick={() => navigate('/operations/projects/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Project
+            {tx('New Project')}
           </Button>
         </PermissionGuard>
       </div>
@@ -66,7 +67,7 @@ export function ProjectBoardPage() {
       {pending.length > 0 && (
         <Card>
           <CardContent className="flex flex-col gap-2 p-4">
-            <p className="text-sm font-medium text-foreground">Awaiting approval</p>
+            <p className="text-sm font-medium text-foreground">{tx('Awaiting approval')}</p>
             {pending.map((project) => (
               <button
                 key={project.id}
@@ -92,8 +93,8 @@ export function ProjectBoardPage() {
         <BoardSkeleton />
       ) : onBoard.length === 0 ? (
         <EmptyState
-          title="Nothing on the board"
-          description="Approved projects appear here across the five columns."
+          title={tx('Nothing on the board')}
+          description={tx('Approved projects appear here across the five columns.')}
         />
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2">
@@ -126,14 +127,14 @@ export function ProjectBoardPage() {
                           {isAtRisk(project) && (
                             <span className="inline-flex items-center gap-1 text-xs text-error">
                               <TriangleAlert className="h-3 w-3" aria-hidden="true" />
-                              Past target
+                              {tx('Past target')}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground">Target {project.targetDate}</p>
+                        <p className="text-xs text-muted-foreground">{tx('Target {targetDate}', { targetDate: project.targetDate })}</p>
                         {progress.total > 0 && (
                           <p className="text-xs text-muted-foreground">
-                            {progress.done}/{progress.total} milestones ({progress.percent}%)
+                            {tx('{done}/{total} milestones ({percent}%)', { done: progress.done, total: progress.total, percent: progress.percent })}
                           </p>
                         )}
                       </CardContent>

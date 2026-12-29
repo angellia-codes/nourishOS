@@ -1,5 +1,6 @@
 import { CheckCircle2, CircleDashed, Clock, Lock, Send, XCircle, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { tx, dateLocale } from '@/lib/i18n'
 import type { AttendanceCode, AttendanceCodeClass, AttendancePeriodStatus, AttendanceRecord } from '@/types'
 
 /** attendance.md §2 — code labels, EN/ID. Statutory names keep their official Indonesian forms (§2.1). */
@@ -34,17 +35,17 @@ export function formatPeriod(period: string): string {
   const [year, month] = period.split('-')
   const date = new Date(Number(year), Number(month) - 1, 1)
   if (Number.isNaN(date.getTime())) return period
-  return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  return date.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
 }
 
 /** Each module owns its own status → {tone, icon, label} mapping; StatusPill stays generic (never colour alone). */
 export const PERIOD_STATUS_DISPLAY: Record<AttendancePeriodStatus, { tone: StatusTone; icon: LucideIcon; label: string }> = {
-  draft: { tone: 'draft', icon: CircleDashed, label: 'Draft' },
-  submitted: { tone: 'info', icon: Send, label: 'Submitted' },
-  pendingApproval: { tone: 'warning', icon: Clock, label: 'Pending approval' },
-  approved: { tone: 'success', icon: CheckCircle2, label: 'Approved' },
-  rejected: { tone: 'error', icon: XCircle, label: 'Rejected' },
-  closed: { tone: 'closed', icon: Lock, label: 'Closed' },
+  draft: { tone: 'draft', icon: CircleDashed, get label() { return tx('Draft') } },
+  submitted: { tone: 'info', icon: Send, get label() { return tx('Submitted') } },
+  pendingApproval: { tone: 'warning', icon: Clock, get label() { return tx('Pending approval') } },
+  approved: { tone: 'success', icon: CheckCircle2, get label() { return tx('Approved') } },
+  rejected: { tone: 'error', icon: XCircle, get label() { return tx('Rejected') } },
+  closed: { tone: 'closed', icon: Lock, get label() { return tx('Closed') } },
 }
 
 /** §7.2 — Σ WD ÷ (Σ WD + Σ UL). */

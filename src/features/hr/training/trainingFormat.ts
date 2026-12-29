@@ -1,4 +1,4 @@
-import { tOrEn, type Lang } from '@/lib/i18n'
+import { tOrEn, type Lang, tx, txMap } from '@/lib/i18n'
 import { BookOpen, CheckCircle2, Lock, XCircle, GraduationCap, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
 import type {
@@ -48,23 +48,23 @@ export function bilingual(text: BilingualText | undefined | null, lang: Lang): s
   return tOrEn(text, lang) || '—'
 }
 
-export const PHASE_LABELS: Record<TrainingPhase, string> = {
+export const PHASE_LABELS: Record<TrainingPhase, string> = txMap({
   onboarding: 'Onboarding',
   upskilling: 'Upskilling',
-}
+})
 
 /** §3 — phase collapsed four perfectly collinear sheet columns; this is the half worth showing on a row. */
-export const PHASE_HINT: Record<TrainingPhase, string> = {
+export const PHASE_HINT: Record<TrainingPhase, string> = txMap({
   onboarding: 'Mandatory · assessed',
   upskilling: 'Optional · not assessed',
-}
+})
 
-export const ASSIGNMENT_STATUS_LABELS: Record<TrainingAssignmentStatus, string> = {
+export const ASSIGNMENT_STATUS_LABELS: Record<TrainingAssignmentStatus, string> = txMap({
   locked: 'Locked',
   assigned: 'Assigned',
   completed: 'Completed',
   cancelled: 'Cancelled',
-}
+})
 
 export const ASSIGNMENT_STATUS_TONE: Record<TrainingAssignmentStatus, StatusTone> = {
   locked: 'neutral',
@@ -85,23 +85,23 @@ export const PASSED_ICON: LucideIcon = GraduationCap
 /** "45 min" / "1h 30m" — durations come from the sheet in minutes, five distinct values. */
 export function formatDuration(minutes: number | undefined): string {
   if (!minutes) return '—'
-  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60) return tx('{minutes} min', { minutes })
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`
 }
 
-export const RECURRENCE_LABELS: Record<TrainingRecurrenceType, string> = {
+export const RECURRENCE_LABELS: Record<TrainingRecurrenceType, string> = txMap({
   none: 'Once',
   interval: 'Repeats',
   manual: 'On request',
-}
+})
 
 /** The sheet's original frequency wording, preserved verbatim at ingestion (§3). */
 export function recurrenceSummary(binding: TrainingBinding): string {
   const { type, intervalMonths, recurrenceNote } = binding.recurrence
   if (recurrenceNote) return recurrenceNote
-  if (type === 'interval' && intervalMonths) return `Every ${intervalMonths} month${intervalMonths === 1 ? '' : 's'}`
+  if (type === 'interval' && intervalMonths) return tx('Every {intervalMonths} month{s}', { intervalMonths, s: intervalMonths === 1 ? '' : 's' })
   return RECURRENCE_LABELS[type]
 }
 
@@ -111,10 +111,10 @@ export function lockReason(
   titleFor: (topicId: string) => string,
   completedTopicIds: Set<string>,
 ): string {
-  if (!binding) return 'Locked'
+  if (!binding) return tx('Locked')
   const missing = binding.prerequisiteTopicIds.filter((topicId) => !completedTopicIds.has(topicId))
-  if (missing.length > 0) return `Needs first: ${missing.map(titleFor).join(', ')}`
-  if (binding.allCoreTopics) return 'Needs every onboarding topic in your department completed'
-  if (binding.minTenureMonths) return `Opens after ${binding.minTenureMonths} months of service`
-  return 'Locked'
+  if (missing.length > 0) return tx('Needs first: {value}', { value: missing.map(titleFor).join(', ') })
+  if (binding.allCoreTopics) return tx('Needs every onboarding topic in your department completed')
+  if (binding.minTenureMonths) return tx('Opens after {minTenureMonths} months of service', { minTenureMonths: binding.minTenureMonths })
+  return tx('Locked')
 }

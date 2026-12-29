@@ -5,6 +5,8 @@ import { Badge, Button, Card, CardContent, Select, StatusPill, Tabs, TabPanel } 
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS, CROSS_OUTLET_ROLES } from '@/constants'
 import { useAuth, useLoadState, usePermissions } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { formatRelativeTime } from '@/utils'
 import * as announcementService from '../announcementService'
 import {
@@ -30,6 +32,7 @@ type TabValue = 'feed' | 'manage'
  * merged into one broader query.
  */
 export function AnnouncementListPage() {
+  useLang()
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const { can } = usePermissions()
@@ -93,17 +96,17 @@ export function AnnouncementListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Announcements</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Announcements')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={feed !== null} failure={feedFailure}>
-              {unreadCount > 0 ? `${unreadCount} unread` : 'Nothing unread'}
+              {unreadCount > 0 ? tx('{unreadCount} unread', { unreadCount }) : tx('Nothing unread')}
             </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.ANNOUNCEMENTS_CREATE}>
           <Button onClick={() => navigate('/communications/announcements/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Announcement
+            {tx('New Announcement')}
           </Button>
         </PermissionGuard>
       </div>
@@ -113,19 +116,19 @@ export function AnnouncementListPage() {
           value={tab}
           onValueChange={(next) => setTab(next as TabValue)}
           items={[
-            { value: 'feed', label: 'For me' },
-            { value: 'manage', label: isElevated ? 'All announcements' : 'Mine' },
+            { value: 'feed', label: tx('For me') },
+            { value: 'manage', label: isElevated ? tx('All announcements') : tx('Mine') },
           ]}
         />
       )}
 
       <div className="sm:max-w-xs">
         <Select
-          aria-label="Filter by category"
+          aria-label={tx('Filter by category')}
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
-          <option value="all">All categories</option>
+          <option value="all">{tx('All categories')}</option>
           {Object.entries(ANNOUNCEMENT_CATEGORY_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -139,29 +142,29 @@ export function AnnouncementListPage() {
           <LoadError
             failure={failure}
             onRetry={tab === 'feed' ? retryFeed : retryManaged}
-            deniedText="Your account can't read the announcements register. Ask a super admin to check your role."
+            deniedText={tx("Your account can't read the announcements register. Ask a super admin to check your role.")}
           />
         ) : rows === null ? (
           <ListSkeleton />
         ) : visible.length === 0 && rows.length > 0 ? (
           <EmptyState
             icon={<Megaphone className="h-8 w-8" aria-hidden="true" />}
-            title="Nothing in this category"
-            description="Show every category to see the rest."
+            title={tx('Nothing in this category')}
+            description={tx('Show every category to see the rest.')}
             action={
               <Button variant="secondary" onClick={() => setCategoryFilter('all')}>
-                Show all categories
+                {tx('Show all categories')}
               </Button>
             }
           />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<Megaphone className="h-8 w-8" aria-hidden="true" />}
-            title={tab === 'feed' ? 'Nothing for you yet' : 'You have not written any yet'}
+            title={tab === 'feed' ? tx('Nothing for you yet') : tx('You have not written any yet')}
             description={
               tab === 'feed'
-                ? 'Announcements published to your outlet, department or role land here.'
-                : 'Drafts and published announcements you create will be listed here.'
+                ? tx('Announcements published to your outlet, department or role land here.')
+                : tx('Drafts and published announcements you create will be listed here.')
             }
           />
         ) : (
@@ -178,10 +181,10 @@ export function AnnouncementListPage() {
                     >
                       <div className="flex items-center gap-2">
                         {unread && (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label={tx('Unread')} />
                         )}
                         {row.isPinned && (
-                          <Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Pinned" />
+                          <Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label={tx('Pinned')} />
                         )}
                         {row.milestoneType && (
                           <span className="shrink-0" aria-label={MILESTONE_LABELS[row.milestoneType]}>
@@ -189,7 +192,7 @@ export function AnnouncementListPage() {
                           </span>
                         )}
                         <p className={unread ? 'truncate font-semibold text-foreground' : 'truncate text-foreground'}>
-                          {row.title}
+                          {row.milestoneType ? txServer(row.title) : row.title}
                         </p>
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -202,7 +205,7 @@ export function AnnouncementListPage() {
                         <Badge variant="neutral">🎉 {row.wishCount}</Badge>
                       )}
                       {row.priority !== 'medium' && (
-                        <Badge variant={PRIORITY_VARIANT[row.priority]}>{row.priority}</Badge>
+                        <Badge variant={PRIORITY_VARIANT[row.priority]}>{codeLabel(row.priority)}</Badge>
                       )}
                       {tab === 'manage' && (
                         <StatusPill

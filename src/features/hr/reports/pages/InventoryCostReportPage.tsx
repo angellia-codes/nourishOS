@@ -10,6 +10,7 @@ import {
   TableSkeleton,
 } from '@/components/shared'
 import { OUTLETS, DEPARTMENTS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCurrency } from '@/utils'
 import { INVENTORY_CATEGORY_LABELS } from '@/features/hr/inventory/inventoryFormat'
 import * as inventoryService from '@/features/hr/inventory/inventoryService'
@@ -17,25 +18,26 @@ import { buildInventoryCostRows, type InventoryCostRow } from '../utils/inventor
 import type { InventoryItem, MovementType, StockMovement } from '@/types'
 
 const MOVEMENT_TYPE_OPTIONS: { value: MovementType | ''; label: string }[] = [
-  { value: 'issue', label: 'Issued' },
-  { value: 'receive', label: 'Received' },
-  { value: '', label: 'All' },
+  { value: 'issue', get label() { return tx('Issued') } },
+  { value: 'receive', get label() { return tx('Received') } },
+  { value: '', get label() { return tx('All') } },
 ]
 
 type RankBy = 'item' | 'department' | 'outlet'
 
 const COLUMNS: ReportTableColumn<InventoryCostRow>[] = [
-  { header: 'Outlet', value: (r) => r.outletName },
-  { header: 'Department', value: (r) => r.departmentName },
-  { header: 'Item', value: (r) => r.itemName },
-  { header: 'Category', value: (r) => INVENTORY_CATEGORY_LABELS[r.category] ?? r.category },
-  { header: 'Month', value: (r) => r.periodMonth },
-  { header: 'Qty', value: (r) => String(r.quantity), align: 'right' },
-  { header: 'Total Cost', value: (r) => formatCurrency(r.totalCost), align: 'right' },
+  { get header() { return tx('Outlet') }, value: (r) => r.outletName },
+  { get header() { return tx('Department') }, value: (r) => r.departmentName },
+  { get header() { return tx('Item') }, value: (r) => r.itemName },
+  { get header() { return tx('Category') }, value: (r) => INVENTORY_CATEGORY_LABELS[r.category] ?? r.category },
+  { get header() { return tx('Month') }, value: (r) => r.periodMonth },
+  { get header() { return tx('Qty') }, value: (r) => String(r.quantity), align: 'right' },
+  { get header() { return tx('Total Cost') }, value: (r) => formatCurrency(r.totalCost), align: 'right' },
 ]
 
 /** Uniform/asset cost by outlet, department, item and month — supersedes the old outlet-only, receive-only Manning Cost report. */
 export function InventoryCostReportPage() {
+  const lang = useLang()
   const [movements, setMovements] = useState<StockMovement[] | null>(null)
   const [items, setItems] = useState<InventoryItem[] | null>(null)
   const [movementType, setMovementType] = useState<MovementType | ''>('issue')
@@ -65,7 +67,7 @@ export function InventoryCostReportPage() {
       itemId: itemId || undefined,
       periodMonth: periodMonth || undefined,
     })
-  }, [movements, items, movementType, outletId, departmentId, itemId, periodMonth])
+  }, [movements, items, movementType, outletId, departmentId, itemId, periodMonth, lang])
 
   const chartItems = useMemo(() => {
     const totals = new Map<string, number>()
@@ -74,41 +76,41 @@ export function InventoryCostReportPage() {
       totals.set(label, (totals.get(label) ?? 0) + row.totalCost)
     }
     return Array.from(totals.entries()).map(([label, value]) => ({ label, value }))
-  }, [rows, rankBy])
+  }, [rows, rankBy, lang])
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Inventory Cost Report</h1>
-        <p className="text-sm text-muted-foreground">Uniform and asset cost by outlet, department, item and month.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Inventory Cost Report')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Uniform and asset cost by outlet, department, item and month.')}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <Select value={movementType} onChange={(e) => setMovementType(e.target.value as MovementType | '')} aria-label="Movement type">
+        <Select value={movementType} onChange={(e) => setMovementType(e.target.value as MovementType | '')} aria-label={tx('Movement type')}>
           {MOVEMENT_TYPE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </Select>
-        <Select value={outletId} onChange={(e) => setOutletId(e.target.value)} aria-label="Filter by outlet">
-          <option value="">All outlets</option>
+        <Select value={outletId} onChange={(e) => setOutletId(e.target.value)} aria-label={tx('Filter by outlet')}>
+          <option value="">{tx('All outlets')}</option>
           {OUTLETS.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
             </option>
           ))}
         </Select>
-        <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} aria-label="Filter by department">
-          <option value="">All departments</option>
+        <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} aria-label={tx('Filter by department')}>
+          <option value="">{tx('All departments')}</option>
           {DEPARTMENTS.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
           ))}
         </Select>
-        <Select value={itemId} onChange={(e) => setItemId(e.target.value)} aria-label="Filter by item">
-          <option value="">All items</option>
+        <Select value={itemId} onChange={(e) => setItemId(e.target.value)} aria-label={tx('Filter by item')}>
+          <option value="">{tx('All items')}</option>
           {(items ?? []).map((i) => (
             <option key={i.id} value={i.id}>
               {i.name}
@@ -119,7 +121,7 @@ export function InventoryCostReportPage() {
           type="month"
           value={periodMonth}
           onChange={(e) => setPeriodMonth(e.target.value)}
-          aria-label="Filter by month"
+          aria-label={tx('Filter by month')}
           className="h-12 rounded-md border border-border bg-sunken px-3 text-sm text-foreground"
         />
       </div>
@@ -128,12 +130,12 @@ export function InventoryCostReportPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your role can't read the stock movement ledger, so cost can't be reported. Ask HR if you think that's wrong."
+          deniedText={tx("Your role can't read the stock movement ledger, so cost can't be reported. Ask HR if you think that's wrong.")}
         />
       ) : movements === null || items === null ? (
         <TableSkeleton columns={6} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No movements match these filters" description="Try another month, or widen the outlet and department." />
+        <EmptyState title={tx('No movements match these filters')} description={tx('Try another month, or widen the outlet and department.')} />
       ) : (
         <>
           <ReportTable
@@ -144,11 +146,11 @@ export function InventoryCostReportPage() {
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-base font-medium text-foreground">Highest to Lowest</h2>
-              <Select value={rankBy} onChange={(e) => setRankBy(e.target.value as RankBy)} aria-label="Rank by" className="w-40">
-                <option value="item">By Item</option>
-                <option value="department">By Department</option>
-                <option value="outlet">By Outlet</option>
+              <h2 className="text-base font-medium text-foreground">{tx('Highest to Lowest')}</h2>
+              <Select value={rankBy} onChange={(e) => setRankBy(e.target.value as RankBy)} aria-label={tx('Rank by')} className="w-40">
+                <option value="item">{tx('By Item')}</option>
+                <option value="department">{tx('By Department')}</option>
+                <option value="outlet">{tx('By Outlet')}</option>
               </Select>
             </div>
             <BarDiagram items={chartItems} valueFormatter={formatCurrency} />

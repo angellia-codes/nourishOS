@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select,
 import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, DEPARTMENT_ROLES, ROLES, ROLE_LABELS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as jobDescriptionService from '../jobDescriptionService'
 import type { Role } from '@/constants/roles'
 
@@ -20,6 +21,7 @@ const LIST_ROUTE = '/documents/job-descriptions'
  * two-step inline confirm because this design system has no Dialog primitive.
  */
 export function JobDescriptionFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { jobDescriptionId } = useParams<{ jobDescriptionId: string }>()
@@ -48,7 +50,7 @@ export function JobDescriptionFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          setLoadError('That job description no longer exists.')
+          setLoadError(tx('That job description no longer exists.'))
         } else {
           setDepartmentId(row.departmentId)
           setRoleId(row.roleId)
@@ -85,14 +87,14 @@ export function JobDescriptionFormPage() {
 
       if (jobDescriptionId) {
         await jobDescriptionService.updateJobDescription({ ...input, jobDescriptionId })
-        toast.success('Job description updated.')
+        toast.success(tx('Job description updated.'))
       } else {
         await jobDescriptionService.createJobDescription(input)
-        toast.success('Job description added.')
+        toast.success(tx('Job description added.'))
       }
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -103,10 +105,10 @@ export function JobDescriptionFormPage() {
     setSubmitting(true)
     try {
       await jobDescriptionService.deleteJobDescription(jobDescriptionId)
-      toast.success('Job description deleted.')
+      toast.success(tx('Job description deleted.'))
       navigate(LIST_ROUTE)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not delete. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Could not delete. Please try again.'))
       setSubmitting(false)
     }
   }
@@ -118,11 +120,11 @@ export function JobDescriptionFormPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Super admin only"
-          description="Only a super admin can add or edit job descriptions."
+          title={tx('Super admin only')}
+          description={tx('Only a super admin can add or edit job descriptions.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to Job Descriptions
+              {tx('Back to Job Descriptions')}
             </Button>
           }
         />
@@ -137,11 +139,11 @@ export function JobDescriptionFormPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
+          title={tx('Not found')}
           description={loadError}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to Job Descriptions
+              {tx('Back to Job Descriptions')}
             </Button>
           }
         />
@@ -152,14 +154,14 @@ export function JobDescriptionFormPage() {
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader>
-        <CardTitle>{isEdit ? 'Edit Job Description' : 'Add Job Description'}</CardTitle>
+        <CardTitle>{isEdit ? tx('Edit Job Description') : tx('Add Job Description')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Link to the PDF wherever it already lives — Drive, Dropbox, or any https link. Nothing is uploaded here.
+          {tx('Link to the PDF wherever it already lives — Drive, Dropbox, or any https link. Nothing is uploaded here.')}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jdDepartment">Department *</Label>
+          <Label htmlFor="jdDepartment">{tx('Department *')}</Label>
           <Select
             id="jdDepartment"
             value={departmentId}
@@ -168,7 +170,7 @@ export function JobDescriptionFormPage() {
               setRoleId('')
             }}
           >
-            <option value="">Select a department…</option>
+            <option value="">{tx('Select a department…')}</option>
             {DEPARTMENTS.map((department) => (
               <option key={department.id} value={department.id}>
                 {department.name}
@@ -178,14 +180,14 @@ export function JobDescriptionFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jdRole">Role *</Label>
+          <Label htmlFor="jdRole">{tx('Role *')}</Label>
           <Select
             id="jdRole"
             value={roleId}
             disabled={departmentId === ''}
             onChange={(e) => setRoleId(e.target.value)}
           >
-            <option value="">{departmentId === '' ? 'Select a department first' : 'Select a role…'}</option>
+            <option value="">{departmentId === '' ? tx('Select a department first') : tx('Select a role…')}</option>
             {roleOptions.map((role) => (
               <option key={role} value={role}>
                 {ROLE_LABELS[role]}
@@ -195,36 +197,36 @@ export function JobDescriptionFormPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jdTitle">Title *</Label>
+          <Label htmlFor="jdTitle">{tx('Title *')}</Label>
           <Input
             id="jdTitle"
             value={title}
             maxLength={160}
-            placeholder="e.g. Kitchen Leader — Job Description"
+            placeholder={tx('e.g. Kitchen Leader — Job Description')}
             onChange={(e) => setTitle(e.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jdPdfUrl">PDF link *</Label>
+          <Label htmlFor="jdPdfUrl">{tx('PDF link *')}</Label>
           <Input
             id="jdPdfUrl"
             type="url"
             value={pdfUrl}
-            placeholder="https://drive.google.com/file/d/…"
+            placeholder={tx('https://drive.google.com/file/d/…')}
             onChange={(e) => setPdfUrl(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">Must start with http:// or https://.</p>
+          <p className="text-xs text-muted-foreground">{tx('Must start with http:// or https://.')}</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jdNotes">Notes</Label>
+          <Label htmlFor="jdNotes">{tx('Notes')}</Label>
           <Textarea
             id="jdNotes"
             value={notes}
             maxLength={500}
             rows={3}
-            placeholder="Optional — revision date, who owns it, anything worth saying next to the link."
+            placeholder={tx('Optional — revision date, who owns it, anything worth saying next to the link.')}
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
@@ -234,15 +236,15 @@ export function JobDescriptionFormPage() {
             confirmingDelete ? (
               <div className="flex gap-2">
                 <Button variant="danger" onClick={handleDelete} loading={submitting}>
-                  Confirm delete
+                  {tx('Confirm delete')}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmingDelete(false)} disabled={submitting}>
-                  Keep
+                  {tx('Keep')}
                 </Button>
               </div>
             ) : (
               <Button variant="ghost" onClick={() => setConfirmingDelete(true)} disabled={submitting}>
-                Delete
+                {tx('Delete')}
               </Button>
             )
           ) : (
@@ -251,10 +253,10 @@ export function JobDescriptionFormPage() {
 
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={submitting}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button onClick={handleSubmit} disabled={!canSubmit} loading={submitting}>
-              {isEdit ? 'Save changes' : 'Add job description'}
+              {isEdit ? tx('Save changes') : tx('Add job description')}
             </Button>
           </div>
         </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ImageOff } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 import { fileService } from '@/services/shared'
 
 /** One stored, stamped photo. Opens full size, where the stamp is readable. */
 export function StoredPhoto({ storagePath, alt }: { storagePath: string; alt: string }) {
+  useLang()
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -30,16 +32,16 @@ export function StoredPhoto({ storagePath, alt }: { storagePath: string; alt: st
     // The file is there but this browser can't draw it, such as an older HEIC or PDF upload.
     if (url) {
       return (
-        <a href={url} target="_blank" rel="noopener noreferrer" className={box} aria-label={`Open file: ${alt}`}>
+        <a href={url} target="_blank" rel="noopener noreferrer" className={box} aria-label={tx('Open file: {alt}', { alt })}>
           <ImageOff className="h-4 w-4" aria-hidden="true" />
-          Open file
+          {tx('Open file')}
         </a>
       )
     }
     return (
       <div className={box}>
         <ImageOff className="h-4 w-4" aria-hidden="true" />
-        Photo unavailable
+        {tx('Photo unavailable')}
       </div>
     )
   }

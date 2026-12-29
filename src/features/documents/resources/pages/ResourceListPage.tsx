@@ -5,6 +5,7 @@ import { Button, Card, CardContent } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as documentResourceService from '../documentResourceService'
 import type { DocumentResourceKind } from '../documentResourceService'
 import type { DocumentResource } from '@/types'
@@ -18,6 +19,7 @@ interface ResourceListPageProps {
 
 /** Company Forms and Templates share this component — same shape, different kind/collection. See documentResourceService.ts. */
 export function ResourceListPage({ kind, title, description, basePath }: ResourceListPageProps) {
+  useLang()
   const navigate = useNavigate()
   const [rows, setRows] = useState<DocumentResource[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState(kind)
@@ -36,7 +38,7 @@ export function ResourceListPage({ kind, title, description, basePath }: Resourc
         <PermissionGuard permission={PERMISSIONS.DOCUMENTS_PUBLISH}>
           <Button onClick={() => navigate(`${basePath}/new`)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Add
+            {tx('Add')}
           </Button>
         </PermissionGuard>
       </div>
@@ -47,12 +49,12 @@ export function ResourceListPage({ kind, title, description, basePath }: Resourc
         <ListSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="Nothing here yet"
-          description="A super admin or HR manager hasn't added anything yet."
+          title={tx('Nothing here yet')}
+          description={tx("A super admin or HR manager hasn't added anything yet.")}
           action={
             <PermissionGuard permission={PERMISSIONS.DOCUMENTS_PUBLISH}>
               <Button variant="secondary" onClick={() => navigate(`${basePath}/new`)}>
-                Add the first one
+                {tx('Add the first one')}
               </Button>
             </PermissionGuard>
           }
@@ -69,12 +71,12 @@ export function ResourceListPage({ kind, title, description, basePath }: Resourc
                 <a href={row.driveUrl} target="_blank" rel="noopener noreferrer">
                   <Button variant="secondary" type="button">
                     <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />
-                    Open
+                    {tx('Open::verb')}
                   </Button>
                 </a>
                 <PermissionGuard permission={PERMISSIONS.DOCUMENTS_PUBLISH}>
                   <Button variant="secondary" onClick={() => navigate(`${basePath}/${row.id}/edit`)}>
-                    Edit
+                    {tx('Edit')}
                   </Button>
                 </PermissionGuard>
               </div>

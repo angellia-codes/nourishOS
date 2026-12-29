@@ -1,3 +1,4 @@
+import { txMap } from '@/lib/i18n'
 import type { BaseDocument } from './firestore.types'
 import type { ApprovalStatus } from '@/constants/statuses'
 import type { PositionId } from '@/constants/positions'
@@ -16,13 +17,13 @@ export type { ScorerModel }
 export type ApprovalModel = 'gm' | 'none'
 export type RatingBand = 'outstanding' | 'excellent' | 'good' | 'needsImprovement' | 'unsatisfactory'
 
-export const RATING_BAND_LABELS: Record<RatingBand, string> = {
+export const RATING_BAND_LABELS: Record<RatingBand, string> = txMap({
   outstanding: 'Outstanding',
   excellent: 'Excellent',
   good: 'Good',
   needsImprovement: 'Needs Improvement',
   unsatisfactory: 'Unsatisfactory',
-}
+})
 
 export interface AppraisalCriterion {
   criterionId: string
@@ -154,13 +155,13 @@ export interface AppraisalRecommendation {
 
 export type AppraisalScore = 1 | 2 | 3 | 4 | 5
 
-export const APPRAISAL_SCORE_LABELS: Record<AppraisalScore, string> = {
+export const APPRAISAL_SCORE_LABELS: Record<AppraisalScore, string> = txMap({
   1: 'Needs Improvement',
   2: 'Below Expectation',
   3: 'Meets Expectation',
   4: 'Exceeds Expectation',
   5: 'Outstanding',
-}
+})
 
 export interface AppraisalSubject {
   subjectId: string

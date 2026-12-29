@@ -1,3 +1,4 @@
+import { tx, useLang } from '@/lib/i18n'
 import { formatPayslipAmount } from '../../payslipFormat'
 import { PayslipLineRow } from './PayslipLineRow'
 import type { PayslipLineItem } from '@/types'
@@ -21,6 +22,7 @@ export function PayslipColumn({
   totalLabel: string
   total: number
 }) {
+  useLang()
   return (
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">{heading}</caption>
@@ -30,7 +32,7 @@ export function PayslipColumn({
             {heading}
           </th>
           <th scope="col" className="w-2/5 px-2 py-2 text-right font-semibold">
-            Amount
+            {tx('Amount')}
           </th>
         </tr>
       </thead>

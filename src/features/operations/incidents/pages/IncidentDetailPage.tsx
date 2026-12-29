@@ -4,6 +4,7 @@ import { ArrowLeft, ShieldAlert, Wrench } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner, StatusPill, Textarea } from '@/components/ui'
 import { DetailSkeleton, EmptyState, FileList, FileUpload, LoadError, PermissionGuard } from '@/components/shared'
 import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, usePermissions, useRole, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import * as incidentService from '../incidentService'
@@ -20,6 +21,7 @@ import {
 import type { FileMetadata, IncidentReport } from '@/types'
 
 export function IncidentDetailPage() {
+  useLang()
   const { incidentId } = useParams<{ incidentId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -51,10 +53,10 @@ export function IncidentDetailPage() {
   if (!incident) {
     return (
       <EmptyState
-        title="Incident not found"
+        title={tx('Incident not found')}
         action={
           <Button type="button" variant="secondary" onClick={() => navigate('/operations/incidents')}>
-            Back to incidents
+            {tx('Back to incidents')}
           </Button>
         }
       />
@@ -74,9 +76,9 @@ export function IncidentDetailPage() {
         status: nextStatus,
         resolutionSummary: requiresResolutionSummary ? resolutionSummary : undefined,
       })
-      toast.success(`Status moved to ${INCIDENT_STATUS_LABELS[nextStatus]}.`)
+      toast.success(tx('Status moved to {nextStatus}.', { nextStatus: INCIDENT_STATUS_LABELS[nextStatus] }))
     } catch {
-      toast.error('Failed to update status. Please try again.')
+      toast.error(tx('Failed to update status. Please try again.'))
     } finally {
       setAdvancing(false)
     }
@@ -87,11 +89,11 @@ export function IncidentDetailPage() {
     setAdvancing(true)
     try {
       await incidentService.reopenIncident(incident.id, reopenReason)
-      toast.success('Incident reopened.')
+      toast.success(tx('Incident reopened.'))
       setShowReopen(false)
       setReopenReason('')
     } catch {
-      toast.error('Failed to reopen incident. Please try again.')
+      toast.error(tx('Failed to reopen incident. Please try again.'))
     } finally {
       setAdvancing(false)
     }
@@ -100,7 +102,7 @@ export function IncidentDetailPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/incidents')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/operations/incidents')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div className="flex-1">
@@ -123,26 +125,25 @@ export function IncidentDetailPage() {
         <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <p>
-            Workplace injury — visibility of this record is already restricted at the Firestore rules layer to the reporter, the
-            routed HR Manager, and elevated roles (incident-report.md §7).
+            {tx('Workplace injury — visibility of this record is already restricted at the Firestore rules layer to the reporter, the routed HR Manager, and elevated roles (incident-report.md §7).')}
           </p>
         </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>What Happened</CardTitle>
+          <CardTitle>{tx('What Happened')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
           <p className="text-foreground">{incident.description}</p>
           <div className="grid grid-cols-1 gap-2 text-muted-foreground sm:grid-cols-2">
-            <p>Occurred: {formatIncidentDateTime(incident.occurredAt)}</p>
-            <p>Location: {incident.location}</p>
+            <p>{tx('Occurred: {occurredAt}', { occurredAt: formatIncidentDateTime(incident.occurredAt) })}</p>
+            <p>{tx('Location: {location}', { location: incident.location })}</p>
           </div>
           {incident.linkedWorkOrderId && (
             <p className="flex items-center gap-2 text-muted-foreground">
               <Wrench className="h-4 w-4" aria-hidden="true" />
-              Linked Work Order <span className="font-mono text-foreground">{incident.linkedWorkOrderId}</span>
+              {tx('Linked Work Order')}{' '}<span className="font-mono text-foreground">{incident.linkedWorkOrderId}</span>
             </p>
           )}
         </CardContent>
@@ -151,7 +152,7 @@ export function IncidentDetailPage() {
       {(incident.peopleInvolved.length > 0 || incident.witnesses.length > 0) && (
         <Card>
           <CardHeader>
-            <CardTitle>People Involved</CardTitle>
+            <CardTitle>{tx('People Involved')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
             {incident.peopleInvolved.map((person) => (
@@ -161,7 +162,7 @@ export function IncidentDetailPage() {
             ))}
             {incident.witnesses.map((witness) => (
               <p key={witness.name} className="text-foreground">
-                {witness.name} <span className="text-muted-foreground">— witness{witness.contact ? ` · ${witness.contact}` : ''}</span>
+                {witness.name} <span className="text-muted-foreground">{tx('— witness{value}', { value: witness.contact ? ` · ${witness.contact}` : '' })}</span>
               </p>
             ))}
           </CardContent>
@@ -170,18 +171,18 @@ export function IncidentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Immediate Response</CardTitle>
+          <CardTitle>{tx('Immediate Response')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
           <p className="text-foreground">{incident.immediateActionTaken}</p>
-          <p className="text-muted-foreground">Emergency services called: {incident.emergencyServicesCalled ? 'Yes' : 'No'}</p>
+          <p className="text-muted-foreground">{tx('Emergency services called: {value}', { value: incident.emergencyServicesCalled ? tx('Yes') : tx('No') })}</p>
         </CardContent>
       </Card>
 
       {incident.resolutionSummary && (
         <Card>
           <CardHeader>
-            <CardTitle>Resolution</CardTitle>
+            <CardTitle>{tx('Resolution')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-foreground">{incident.resolutionSummary}</CardContent>
         </Card>
@@ -189,7 +190,7 @@ export function IncidentDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Attachments</CardTitle>
+          <CardTitle>{tx('Attachments')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <FileList files={attachments} />
@@ -203,7 +204,7 @@ export function IncidentDetailPage() {
           {requiresResolutionSummary && (
             <div className="flex flex-col gap-1.5">
               <Textarea
-                placeholder="Resolution summary (required to resolve) *"
+                placeholder={tx('Resolution summary (required to resolve) *')}
                 value={resolutionSummary}
                 onChange={(e) => setResolutionSummary(e.target.value)}
               />
@@ -216,7 +217,7 @@ export function IncidentDetailPage() {
                 disabled={advancing || (requiresResolutionSummary && !resolutionSummary.trim())}
                 onClick={handleAdvance}
               >
-                {advancing ? <Spinner className="h-4 w-4" /> : `Move to ${INCIDENT_STATUS_LABELS[nextStatus]}`}
+                {advancing ? <Spinner className="h-4 w-4" /> : tx('Move to {nextStatus}', { nextStatus: INCIDENT_STATUS_LABELS[nextStatus] })}
               </Button>
             </div>
           )}
@@ -227,20 +228,20 @@ export function IncidentDetailPage() {
         {incident.status === 'closed' && !showReopen && (
           <div className="flex justify-end">
             <Button type="button" variant="ghost" onClick={() => setShowReopen(true)}>
-              Reopen
+              {tx('Reopen')}
             </Button>
           </div>
         )}
         {showReopen && (
           <Card>
             <CardHeader>
-              <CardTitle>Reopen Incident</CardTitle>
+              <CardTitle>{tx('Reopen Incident')}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <Textarea placeholder="Reason for reopening *" value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} />
+              <Textarea placeholder={tx('Reason for reopening *')} value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} />
               <div className="flex justify-end">
                 <Button type="button" variant="secondary" disabled={advancing || !reopenReason.trim()} onClick={handleReopen}>
-                  {advancing ? <Spinner className="h-4 w-4" /> : 'Confirm Reopen'}
+                  {advancing ? <Spinner className="h-4 w-4" /> : tx('Confirm Reopen')}
                 </Button>
               </div>
             </CardContent>

@@ -1,5 +1,6 @@
 import { FileText, Image as ImageIcon, X } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { fileService } from '@/services/shared'
 import { useToast } from '@/hooks'
 import { formatDate } from '@/utils'
@@ -13,15 +14,16 @@ interface FileListProps {
 }
 
 export function FileList({ files, onDeleted }: FileListProps) {
+  useLang()
   const toast = useToast()
 
   async function handleDelete(file: FileMetadata) {
     try {
       await fileService.deleteFile(file.id)
       onDeleted?.(file.id)
-      toast.success(`${file.originalName} removed.`)
+      toast.success(tx('{originalName} removed.', { originalName: file.originalName }))
     } catch {
-      toast.error('Failed to remove file.')
+      toast.error(tx('Failed to remove file.'))
     }
   }
 
@@ -30,7 +32,7 @@ export function FileList({ files, onDeleted }: FileListProps) {
       const url = await fileService.getFileDownloadUrl(file.storagePath)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch {
-      toast.error('Failed to open file.')
+      toast.error(tx('Failed to open file.'))
     }
   }
 
@@ -57,7 +59,7 @@ export function FileList({ files, onDeleted }: FileListProps) {
               size="icon"
               className="h-8 w-8"
               onClick={() => void handleDelete(file)}
-              aria-label={`Remove ${file.originalName}`}
+              aria-label={tx('Remove {originalName}', { originalName: file.originalName })}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>

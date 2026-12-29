@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Megaphone, Pin } from 'lucide-react'
 import { useAuth, useLoadState } from '@/hooks'
+import { tx, txServer, useLang } from '@/lib/i18n'
 import { formatRelativeTime } from '@/utils'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import * as announcementService from '@/features/communications/announcements/announcementService'
@@ -18,6 +19,7 @@ const MAX_ROWS = 5
  * Opening a row is what records the read, so this widget never writes.
  */
 export function AnnouncementsWidget() {
+  useLang()
   const { user } = useAuth()
   const uid = user?.uid ?? null
 
@@ -64,18 +66,18 @@ export function AnnouncementsWidget() {
     >
       <div className="flex flex-col gap-2">
         {unreadCount > 0 && (
-          <p className="text-xs text-muted-foreground">{unreadCount} unread</p>
+          <p className="text-xs text-muted-foreground">{tx('{unreadCount} unread', { unreadCount })}</p>
         )}
         {ordered.slice(0, MAX_ROWS).map((row) => {
           const unread = !readIds.has(row.id)
           return (
             <WidgetRow key={row.id} to={`/communications/announcements/${row.id}`}>
               <div className="flex min-w-0 items-center gap-2">
-                {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="Unread" />}
-                {row.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="Pinned" />}
+                {unread && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label={tx('Unread')} />}
+                {row.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label={tx('Pinned')} />}
                 <div className="min-w-0">
                   <p className={unread ? 'truncate text-sm font-semibold text-foreground' : 'truncate text-sm text-foreground'}>
-                    {row.title}
+                    {row.milestoneType ? txServer(row.title) : row.title}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {ANNOUNCEMENT_CATEGORY_LABELS[row.category]} ·{' '}

@@ -1,3 +1,4 @@
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface NumericScoreSelectorProps {
@@ -11,10 +12,11 @@ const SCORES = Array.from({ length: 10 }, (_, i) => i + 1)
 
 /** appraisal-v2-design.md §3.2 — the 1-10 criterion scale, distinct from v1's 1-5 named-label scale (ScoreSelector.tsx, unchanged, still used for historical v1 rendering). */
 export function NumericScoreSelector({ value, onChange, criterionLabel, disabled }: NumericScoreSelectorProps) {
+  useLang()
   return (
     <div
       role="radiogroup"
-      aria-label={`Score for ${criterionLabel}`}
+      aria-label={tx('Score for {criterionLabel}', { criterionLabel })}
       className="flex flex-wrap justify-end gap-1"
     >
       {SCORES.map((score) => {
@@ -25,7 +27,7 @@ export function NumericScoreSelector({ value, onChange, criterionLabel, disabled
             type="button"
             role="radio"
             aria-checked={isSelected}
-            aria-label={`${score} of 10`}
+            aria-label={tx('{score} of 10', { score })}
             disabled={disabled}
             onClick={() => onChange(score)}
             className={cn(

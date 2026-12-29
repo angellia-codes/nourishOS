@@ -1,5 +1,5 @@
 import { Card, Textarea } from '@/components/ui'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
 import { NumericScoreSelector } from './NumericScoreSelector'
 import type { AppraisalCriterion } from '@/types'
 
@@ -40,7 +40,7 @@ export function AppraisalCriterionScoreCard({
               <p className="font-medium text-foreground">{tOrEn(criterion.label, lang)}</p>
               {criterion.isLeadershipCriterion && (
                 <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
-                  Leadership
+                  {tx('Leadership')}
                 </span>
               )}
             </div>
@@ -55,7 +55,7 @@ export function AppraisalCriterionScoreCard({
       {needsNote && (
         <div className="mt-4 pl-9">
           <Textarea
-            placeholder="What would help here? This feeds into the AI training suggestions."
+            placeholder={tx('What would help here? This feeds into the AI training suggestions.')}
             value={note ?? ''}
             onChange={(e) => onNoteChange(e.target.value)}
             disabled={disabled}

@@ -1,3 +1,4 @@
+import { tx } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface SpinnerProps {
@@ -5,7 +6,7 @@ interface SpinnerProps {
   label?: string
 }
 
-export function Spinner({ className, label = 'Loading' }: SpinnerProps) {
+export function Spinner({ className, label = tx('Loading') }: SpinnerProps) {
   return (
     <div
       role="status"

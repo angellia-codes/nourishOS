@@ -1,3 +1,5 @@
+import { tx, useLang } from '@/lib/i18n'
+
 export interface BarDiagramItem {
   label: string
   value: number
@@ -16,11 +18,12 @@ interface BarDiagramProps {
  * instead of a PDF library elsewhere in this app).
  */
 export function BarDiagram({ items, valueFormatter = String, maxBars = 10 }: BarDiagramProps) {
+  useLang()
   const sorted = [...items].sort((a, b) => b.value - a.value).slice(0, maxBars)
   const max = Math.max(...sorted.map((i) => i.value), 1)
 
   if (sorted.length === 0) {
-    return <p className="text-sm text-muted-foreground">No data to chart.</p>
+    return <p className="text-sm text-muted-foreground">{tx('No data to chart.')}</p>
   }
 
   return (

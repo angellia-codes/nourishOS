@@ -9,6 +9,7 @@ import { outletName } from '@/features/security/securityFormat'
 import { RecentPatrols } from '@/features/security/components/RecentPatrols'
 import { ROLES, type Role } from '@/constants'
 import { useLoadState, useRole, useStampedPhotos, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { getCurrentPosition, calculateDistanceMeters } from '@/utils'
 import type { Checkpoint } from '@/types'
 import type { GeoCoordinates } from '@/utils/geolocation'
@@ -17,6 +18,7 @@ import type { GeoCoordinates } from '@/utils/geolocation'
 const PATROL_REVIEW_ROLES: Role[] = [ROLES.SECURITY, ROLES.GENERAL_MANAGER, ROLES.DIRECTOR, ROLES.SUPER_ADMIN]
 
 export function PatrolCapturePage() {
+  useLang()
   const { checkpointId } = useParams<{ checkpointId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -73,7 +75,7 @@ export function PatrolCapturePage() {
         notes: notes.trim() || undefined,
       })
     } catch {
-      toast.error('Failed to submit patrol. Please try again.')
+      toast.error(tx('Failed to submit patrol. Please try again.'))
       setIsSubmitting(false)
       return
     }
@@ -82,15 +84,15 @@ export function PatrolCapturePage() {
     try {
       await photos.uploadAll('patrolLog', patrolLogId)
     } catch {
-      toast.error('The patrol is logged, but the photo did not upload. Check the connection and submit again.')
+      toast.error(tx('The patrol is logged, but the photo did not upload. Check the connection and submit again.'))
       setIsSubmitting(false)
       return
     }
 
     if (withinGeofence) {
-      toast.success('Patrol logged.')
+      toast.success(tx('Patrol logged.'))
     } else {
-      toast.warning(`Patrol logged, but you're ~${distanceMeters}m from the checkpoint — flagged for review.`)
+      toast.warning(tx("Patrol logged, but you're ~{distanceMeters}m from the checkpoint — flagged for review.", { distanceMeters }))
     }
     navigate('/security')
   }
@@ -99,7 +101,7 @@ export function PatrolCapturePage() {
   if (loadingCheckpoint) return <DetailSkeleton className="max-w-md" cards={2} />
 
   if (!checkpoint) {
-    return <ErrorMessage message="Checkpoint not found." />
+    return <ErrorMessage message={tx('Checkpoint not found.')} />
   }
 
   const distancePreview =
@@ -116,34 +118,33 @@ export function PatrolCapturePage() {
         {checkpoint.description && <p className="text-sm text-muted-foreground">{checkpoint.description}</p>}
       </div>
 
-      <RecordPhotos resourceType="checkpoint" resourceId={checkpoint.id} label={`Where to stand: ${checkpoint.name}`} />
+      <RecordPhotos resourceType="checkpoint" resourceId={checkpoint.id} label={tx('Where to stand: {name}', { name: checkpoint.name })} />
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
-            Location
+            {tx('Location')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {locationLoading && <p className="text-sm text-muted-foreground">Getting your location…</p>}
+          {locationLoading && <p className="text-sm text-muted-foreground">{tx('Getting your location…')}</p>}
           {locationError && (
             <div className="flex flex-col gap-2">
               <ErrorMessage message={locationError} />
               <Button type="button" variant="secondary" size="sm" onClick={fetchLocation}>
-                Try Again
+                {tx('Try Again')}
               </Button>
             </div>
           )}
           {location && !locationError && (
             <p className="text-sm text-muted-foreground">
-              Accuracy ±{Math.round(location.accuracy)}m
+              {tx('Accuracy ±{accuracy}m', { accuracy: Math.round(location.accuracy) })}
               {distancePreview !== null && (
                 <>
-                  {' \u00b7 '}
-                  ~{distancePreview}m from checkpoint
+                  {tx('{value}~{distancePreview}m from checkpoint', { value: ' \u00b7 ', distancePreview })}
                   {distancePreview > checkpoint.geofenceRadiusMeters && (
-                    <span className="text-warning"> (outside {checkpoint.geofenceRadiusMeters}m radius)</span>
+                    <span className="text-warning">{' '}{tx('(outside {geofenceRadiusMeters}m radius)', { geofenceRadiusMeters: checkpoint.geofenceRadiusMeters })}</span>
                   )}
                 </>
               )}
@@ -154,8 +155,8 @@ export function PatrolCapturePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Photo</CardTitle>
-          <CardDescription>Outlet, checkpoint, location, date and time, your name and position are stamped on it automatically.</CardDescription>
+          <CardTitle className="text-base">{tx('Photo')}</CardTitle>
+          <CardDescription>{tx('Outlet, checkpoint, location, date and time, your name and position are stamped on it automatically.')}</CardDescription>
         </CardHeader>
         <CardContent>
           <StampedPhotoField
@@ -174,26 +175,26 @@ export function PatrolCapturePage() {
             max={1}
             disabled={!location || isSubmitting}
           />
-          {!location && <p className="mt-2 text-xs text-muted-foreground">Waiting for your location first.</p>}
+          {!location && <p className="mt-2 text-xs text-muted-foreground">{tx('Waiting for your location first.')}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Notes</CardTitle>
-          <CardDescription>Anything unusual observed. Optional.</CardDescription>
+          <CardTitle className="text-base">{tx('Notes')}</CardTitle>
+          <CardDescription>{tx('Anything unusual observed. Optional.')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. broken lock, light out..."
+            placeholder={tx('e.g. broken lock, light out...')}
           />
         </CardContent>
       </Card>
 
       <Button onClick={handleSubmit} disabled={photos.photos.length === 0 || !location || isSubmitting} loading={isSubmitting}>
-        Submit Patrol
+        {tx('Submit Patrol')}
       </Button>
 
       {isAnyRole(PATROL_REVIEW_ROLES) && <RecentPatrols checkpointId={checkpoint.id} />}

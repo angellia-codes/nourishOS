@@ -1,4 +1,5 @@
 import { DISCIPLINARY_TYPE_RANK } from '@/constants/hr'
+import { txMap } from '@/lib/i18n'
 import type { Employee } from '@/types'
 
 export const EMPLOYEE_SORT_FIELDS = {
@@ -13,7 +14,7 @@ export const EMPLOYEE_SORT_FIELDS = {
 
 export type EmployeeSortField = (typeof EMPLOYEE_SORT_FIELDS)[keyof typeof EMPLOYEE_SORT_FIELDS]
 
-export const EMPLOYEE_SORT_LABELS: Record<EmployeeSortField, string> = {
+export const EMPLOYEE_SORT_LABELS: Record<EmployeeSortField, string> = txMap({
   name: 'Name (A–Z)',
   employeeNumber: 'Employee Number',
   joinDate: 'Join Date (Newest)',
@@ -21,7 +22,7 @@ export const EMPLOYEE_SORT_LABELS: Record<EmployeeSortField, string> = {
   department: 'Department',
   outlet: 'Outlet',
   disciplinaryAction: 'Disciplinary Action (Most Severe)',
-}
+})
 
 const COMPARATORS: Record<EmployeeSortField, (a: Employee, b: Employee) => number> = {
   name: (a, b) => a.fullName.localeCompare(b.fullName),

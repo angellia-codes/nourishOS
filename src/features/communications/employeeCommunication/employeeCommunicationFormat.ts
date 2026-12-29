@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { tx, txMap } from '@/lib/i18n'
 import type {
   AcknowledgementStatus,
   CommunicationStatus,
@@ -20,7 +21,7 @@ import type {
 import { DISCIPLINARY_VALIDITY_DAYS, type DisciplinaryType } from '@/constants/hr'
 
 /** employee_communication.md §7. */
-export const COMMUNICATION_STATUS_LABELS: Record<CommunicationStatus, string> = {
+export const COMMUNICATION_STATUS_LABELS: Record<CommunicationStatus, string> = txMap({
   draft: 'Draft',
   pendingApproval: 'In Review',
   pendingEmployee: 'Pending Employee',
@@ -28,7 +29,7 @@ export const COMMUNICATION_STATUS_LABELS: Record<CommunicationStatus, string> = 
   expired: 'Expired',
   closed: 'Closed',
   open: 'Open (legacy)',
-}
+})
 
 /** STYLE_GUIDE.md § Shared components — the workflow ramp. */
 export const COMMUNICATION_STATUS_TONE: Record<CommunicationStatus, StatusTone> = {
@@ -51,12 +52,12 @@ export const COMMUNICATION_STATUS_ICON: Record<CommunicationStatus, LucideIcon> 
   open: ShieldAlert,
 }
 
-export const ACKNOWLEDGEMENT_STATUS_LABELS: Record<AcknowledgementStatus, string> = {
+export const ACKNOWLEDGEMENT_STATUS_LABELS: Record<AcknowledgementStatus, string> = txMap({
   pending: 'Pending',
   acknowledged: 'Acknowledged receipt',
   refused: 'Refused to sign',
   unableToSign: 'Unable to sign',
-}
+})
 
 export const ACKNOWLEDGEMENT_STATUS_TONE: Record<AcknowledgementStatus, StatusTone> = {
   pending: 'warning',
@@ -73,7 +74,7 @@ export const ACKNOWLEDGEMENT_STATUS_ICON: Record<AcknowledgementStatus, LucideIc
 }
 
 /** §11. */
-export const PROPOSED_ACTION_CATEGORY_LABELS: Record<ProposedActionCategory, string> = {
+export const PROPOSED_ACTION_CATEGORY_LABELS: Record<ProposedActionCategory, string> = txMap({
   coaching: 'Coaching',
   retraining: 'Retraining',
   counseling: 'Counseling',
@@ -82,7 +83,7 @@ export const PROPOSED_ACTION_CATEGORY_LABELS: Record<ProposedActionCategory, str
   scheduleAdjustment: 'Schedule adjustment',
   writtenWarning: 'Written warning',
   other: 'Other corrective action',
-}
+})
 
 /**
  * §33 — the source form is bilingual, so its section headings are too. There is
@@ -138,7 +139,7 @@ export function describeValidity(record: DisciplinaryRecord): string | null {
   if (!record.validUntil) return null
   const remaining = daysRemaining(record.validUntil)
   if (remaining === null) return null
-  if (remaining < 0) return `Lapsed ${Math.abs(remaining)} day${Math.abs(remaining) === 1 ? '' : 's'} ago`
-  if (remaining === 0) return 'Expires today'
-  return `${remaining} day${remaining === 1 ? '' : 's'} left`
+  if (remaining < 0) return tx('Lapsed {remaining} day{s} ago', { remaining: Math.abs(remaining), s: Math.abs(remaining) === 1 ? '' : 's' })
+  if (remaining === 0) return tx('Expires today')
+  return tx('{remaining} day{s} left', { remaining, s: remaining === 1 ? '' : 's' })
 }

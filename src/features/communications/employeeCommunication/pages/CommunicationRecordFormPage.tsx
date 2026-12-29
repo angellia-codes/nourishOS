@@ -7,6 +7,7 @@ import { CROSS_OUTLET_ROLES, DEPARTMENTS, OUTLETS, POSITION_LABELS, ROLES } from
 import { DISCIPLINARY_TYPE_LABELS, DISCIPLINARY_TYPE_RANK, type DisciplinaryType } from '@/constants/hr'
 import * as employeeService from '@/features/hr/services/employeeService'
 import { listActiveEmployeesInDepartment } from '@/features/recruitment/recruitmentService'
+import { tx, useLang } from '@/lib/i18n'
 import * as service from '../employeeCommunicationService'
 import {
   BILINGUAL,
@@ -47,6 +48,7 @@ function SectionTitle({ section }: { section: keyof typeof BILINGUAL }) {
  * "next expected action" field is HR's own note of what a repeat would mean.
  */
 export function CommunicationRecordFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { recordId } = useParams<{ recordId: string }>()
@@ -109,12 +111,12 @@ export function CommunicationRecordFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That record no longer exists.')
+          toast.error(tx('That record no longer exists.'))
           navigate('/communications/employee')
           return
         }
         if (row.status !== 'draft') {
-          toast.error(`Only a draft can be edited — this one is ${COMMUNICATION_STATUS_LABELS[row.status]}.`)
+          toast.error(tx('Only a draft can be edited — this one is {status}.', { status: COMMUNICATION_STATUS_LABELS[row.status] }))
           navigate(`/communications/employee/${recordId}`)
           return
         }
@@ -216,16 +218,16 @@ export function CommunicationRecordFormPage() {
 
       if (recordId) {
         await service.updateCommunicationRecord({ ...input, recordId })
-        toast.success('Draft updated.')
+        toast.success(tx('Draft updated.'))
         navigate(`/communications/employee/${recordId}`)
         return
       }
 
       const { recordId: newId } = await service.createCommunicationRecord({ ...input, employeeId })
-      toast.success('Draft saved. Review it, then submit for approval.')
+      toast.success(tx('Draft saved. Review it, then submit for approval.'))
       navigate(`/communications/employee/${newId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the record.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save the record.'))
     } finally {
       setSubmitting(false)
     }
@@ -238,7 +240,7 @@ export function CommunicationRecordFormPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-foreground">
-          {isEdit ? 'Edit Communication Draft' : BILINGUAL.form.en}
+          {isEdit ? tx('Edit Communication Draft') : BILINGUAL.form.en}
         </h1>
         <p className="text-sm italic text-muted-foreground">{BILINGUAL.form.id}</p>
       </div>
@@ -249,7 +251,7 @@ export function CommunicationRecordFormPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="employeeId">Employee *</Label>
+            <Label htmlFor="employeeId">{tx('Employee *')}</Label>
             <Select
               id="employeeId"
               value={employeeId}
@@ -258,7 +260,7 @@ export function CommunicationRecordFormPage() {
               disabled={isEdit}
               onChange={(e) => setEmployeeId(e.target.value)}
             >
-              <option value="">Select an employee…</option>
+              <option value="">{tx('Select an employee…')}</option>
               {employees
                 .filter((employee) => employee.status === 'active' || employee.id === employeeId)
                 .map((employee) => (
@@ -272,15 +274,15 @@ export function CommunicationRecordFormPage() {
           {selected && (
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 text-sm sm:grid-cols-3">
               <div>
-                <dt className="text-xs text-muted-foreground">Department</dt>
+                <dt className="text-xs text-muted-foreground">{tx('Department')}</dt>
                 <dd className="text-foreground">{labelIn(DEPARTMENTS, selected.departmentId)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Outlet</dt>
+                <dt className="text-xs text-muted-foreground">{tx('Outlet')}</dt>
                 <dd className="text-foreground">{labelIn(OUTLETS, selected.outletId)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Position</dt>
+                <dt className="text-xs text-muted-foreground">{tx('Position')}</dt>
                 <dd className="text-foreground">
                   {POSITION_LABELS[selected.position as keyof typeof POSITION_LABELS] ?? selected.position}
                 </dd>
@@ -291,8 +293,7 @@ export function CommunicationRecordFormPage() {
           {priorRecords.length > 0 && (
             <div className="rounded-md border border-border p-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Previous communications
-                {heaviestPrior && ` · heaviest in force: ${DISCIPLINARY_TYPE_LABELS[heaviestPrior.type]}`}
+                {tx('Previous communications{value}', { value: heaviestPrior && ` ${tx('· heaviest in force: {type}', { type: DISCIPLINARY_TYPE_LABELS[heaviestPrior.type] })}` })}
               </p>
               <ul className="mt-2 flex flex-col gap-1 text-sm text-foreground">
                 {priorRecords.slice(0, 5).map((row) => (
@@ -316,7 +317,7 @@ export function CommunicationRecordFormPage() {
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="type">Type of action / notification *</Label>
+              <Label htmlFor="type">{tx('Type of action / notification *')}</Label>
               <Select id="type" value={type} onChange={(e) => setType(e.target.value as DisciplinaryType)}>
                 {Object.entries(DISCIPLINARY_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -326,38 +327,38 @@ export function CommunicationRecordFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="validityDays">Validity (days)</Label>
+              <Label htmlFor="validityDays">{tx('Validity (days)')}</Label>
               <Input
                 id="validityDays"
                 type="number"
                 min={1}
                 max={3650}
                 inputMode="numeric"
-                placeholder="No expiry"
+                placeholder={tx('No expiry')}
                 value={validityDays}
                 onChange={(e) => setValidityDays(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Counted from the day the employee acknowledges receipt. Leave empty for no expiry.
+                {tx('Counted from the day the employee acknowledges receipt. Leave empty for no expiry.')}
               </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="description">Summary *</Label>
+            <Label htmlFor="description">{tx('Summary *')}</Label>
             <Textarea
               id="description"
               rows={2}
               value={description}
               maxLength={5000}
-              placeholder="One line the register can show — e.g. Repeated late arrival."
+              placeholder={tx('One line the register can show — e.g. Repeated late arrival.')}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incidentDate">Incident date *</Label>
+              <Label htmlFor="incidentDate">{tx('Incident date *')}</Label>
               <Input
                 id="incidentDate"
                 type="date"
@@ -367,7 +368,7 @@ export function CommunicationRecordFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incidentTime">Time</Label>
+              <Label htmlFor="incidentTime">{tx('Time')}</Label>
               <Input
                 id="incidentTime"
                 type="time"
@@ -376,7 +377,7 @@ export function CommunicationRecordFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="incidentLocation">Location</Label>
+              <Label htmlFor="incidentLocation">{tx('Location')}</Label>
               <Input
                 id="incidentLocation"
                 value={incidentLocation}
@@ -387,20 +388,20 @@ export function CommunicationRecordFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="incidentDetails">Details of communication / incident *</Label>
+            <Label htmlFor="incidentDetails">{tx('Details of communication / incident *')}</Label>
             <Textarea
               id="incidentDetails"
               rows={6}
               value={incidentDetails}
               maxLength={5000}
-              placeholder="Full description, the circumstances, and who was present."
+              placeholder={tx('Full description, the circumstances, and who was present.')}
               onChange={(e) => setIncidentDetails(e.target.value)}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="codeOfConductReference">Code of Conduct reference</Label>
+              <Label htmlFor="codeOfConductReference">{tx('Code of Conduct reference')}</Label>
               <Input
                 id="codeOfConductReference"
                 value={codeOfConductReference}
@@ -409,7 +410,7 @@ export function CommunicationRecordFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="policyReference">Disciplinary procedure reference</Label>
+              <Label htmlFor="policyReference">{tx('Disciplinary procedure reference')}</Label>
               <Input
                 id="policyReference"
                 value={policyReference}
@@ -428,13 +429,13 @@ export function CommunicationRecordFormPage() {
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="actionCategory">Category</Label>
+              <Label htmlFor="actionCategory">{tx('Category')}</Label>
               <Select
                 id="actionCategory"
                 value={actionCategory}
                 onChange={(e) => setActionCategory(e.target.value as ProposedActionCategory | '')}
               >
-                <option value="">Not specified</option>
+                <option value="">{tx('Not specified')}</option>
                 {Object.entries(PROPOSED_ACTION_CATEGORY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -443,7 +444,7 @@ export function CommunicationRecordFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="actionTargetDate">Target date</Label>
+              <Label htmlFor="actionTargetDate">{tx('Target date')}</Label>
               <Input
                 id="actionTargetDate"
                 type="date"
@@ -462,13 +463,13 @@ export function CommunicationRecordFormPage() {
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="nextExpectedAction">Next expected action</Label>
+              <Label htmlFor="nextExpectedAction">{tx('Next expected action')}</Label>
               <Select
                 id="nextExpectedAction"
                 value={nextExpectedAction}
                 onChange={(e) => setNextExpectedAction(e.target.value as DisciplinaryType | '')}
               >
-                <option value="">Not specified</option>
+                <option value="">{tx('Not specified')}</option>
                 {Object.entries(DISCIPLINARY_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -477,14 +478,14 @@ export function CommunicationRecordFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="linkedPreviousRecordId">Linked previous communication</Label>
+              <Label htmlFor="linkedPreviousRecordId">{tx('Linked previous communication')}</Label>
               <Select
                 id="linkedPreviousRecordId"
                 value={linkedPreviousRecordId}
                 disabled={priorRecords.length === 0}
                 onChange={(e) => setLinkedPreviousRecordId(e.target.value)}
               >
-                <option value="">{priorRecords.length === 0 ? 'No previous records' : 'None'}</option>
+                <option value="">{priorRecords.length === 0 ? tx('No previous records') : tx('None')}</option>
                 {priorRecords.map((row) => (
                   <option key={row.id} value={row.id}>
                     {formatDate(row.incident?.date ?? row.createdAt)} · {DISCIPLINARY_TYPE_LABELS[row.type]}
@@ -498,10 +499,10 @@ export function CommunicationRecordFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSave()} disabled={!canSubmit}>
-          {isEdit ? 'Save changes' : 'Save draft'}
+          {isEdit ? tx('Save changes') : tx('Save draft')}
         </Button>
       </div>
     </div>

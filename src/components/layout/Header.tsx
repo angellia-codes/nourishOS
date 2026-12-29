@@ -9,9 +9,10 @@ import { useAuth } from '@/hooks'
 import { useLanguageStore, useUIStore } from '@/store'
 import { ROUTES } from '@/constants'
 import { S } from '@/constants/strings'
-import { t } from '@/lib/i18n'
+import { t, tx, useLang } from '@/lib/i18n'
 
 export function Header() {
+  useLang()
   const { profile } = useAuth()
   const toggleMobileNav = useUIStore((s) => s.toggleMobileNav)
   const lang = useLanguageStore((s) => s.lang)
@@ -36,7 +37,7 @@ export function Header() {
           aria-label={t(S.goHome, lang)}
           className="flex h-12 items-center rounded-md font-display text-lg font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          NourishOS
+          {tx('NourishOS')}
         </Link>
       </div>
 

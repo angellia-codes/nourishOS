@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle, Button, Textarea } from '@/components/ui'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import { AppraisalSubjectCard } from './AppraisalSubjectCard'
 import { AppraisalStatusBadge } from './AppraisalStatusBadge'
 import { AppraisalAIInsights } from './AppraisalAIInsights'
@@ -12,11 +13,11 @@ import type {
 } from '@/types'
 import type { ApprovalStatus } from '@/constants/statuses'
 
-const REVIEW_TYPE_LABELS: Record<AppraisalReviewType, string> = {
+const REVIEW_TYPE_LABELS: Record<AppraisalReviewType, string> = txMap({
   probation: 'Probation Review',
   quarterly: 'Quarterly Review',
   annual: 'Annual Review',
-}
+})
 
 interface DraftScore {
   score: AppraisalScore | null
@@ -59,6 +60,7 @@ export function AppraisalReviewForm({
   isSubmitting,
   isGeneratingInsights,
 }: AppraisalReviewFormProps) {
+  useLang()
   const isDraft = status === 'draft'
   const [overallComment, setOverallComment] = useState(initialOverallComment ?? '')
 
@@ -123,10 +125,10 @@ export function AppraisalReviewForm({
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            {scoredEntries.length} of {subjects.length} subjects scored
+            {tx('{scoredEntriesCount} of {subjectsCount} subjects scored', { scoredEntriesCount: scoredEntries.length, subjectsCount: subjects.length })}
           </span>
           {overallScore !== null && (
-            <span className={overallScoreTone}>Running average: {overallScore.toFixed(1)} / 5</span>
+            <span className={overallScoreTone}>{tx('Running average: {value} / 5', { value: overallScore.toFixed(1) })}</span>
           )}
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
@@ -157,8 +159,8 @@ export function AppraisalReviewForm({
       <Card>
         <CardContent className="flex items-center justify-between p-5">
           <div>
-            <p className="text-sm font-medium text-foreground">Overall Score</p>
-            <p className="text-xs text-muted-foreground">Average across all {subjects.length} subjects</p>
+            <p className="text-sm font-medium text-foreground">{tx('Overall Score')}</p>
+            <p className="text-xs text-muted-foreground">{tx('Average across all {subjectsCount} subjects', { subjectsCount: subjects.length })}</p>
           </div>
           <p className={`text-3xl font-semibold ${overallScoreTone}`}>
             {overallScore !== null ? overallScore.toFixed(1) : '\u2014'}
@@ -171,13 +173,13 @@ export function AppraisalReviewForm({
       {(isDraft || overallComment) && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Overall Comment</CardTitle>
+            <CardTitle className="text-base">{tx('Overall Comment')}</CardTitle>
           </CardHeader>
           <CardContent>
             <Textarea
               value={overallComment}
               onChange={(e) => setOverallComment(e.target.value)}
-              placeholder="Summary feedback for this review period (optional)…"
+              placeholder={tx('Summary feedback for this review period (optional)…')}
               disabled={!isDraft}
             />
           </CardContent>
@@ -196,7 +198,7 @@ export function AppraisalReviewForm({
       {isDraft && (
         <div className="flex justify-end">
           <Button onClick={handleSubmit} disabled={!allScored} loading={isSubmitting}>
-            Submit for GM Approval
+            {tx('Submit for GM Approval')}
           </Button>
         </div>
       )}

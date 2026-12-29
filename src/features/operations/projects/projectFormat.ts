@@ -12,27 +12,28 @@ import {
 } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
 import type { Priority } from '@/constants/statuses'
+import { txMap } from '@/lib/i18n'
 import type { Project, ProjectColumn, ProjectStatus } from '@/types'
 
 /** HR_OPERATIONS.md §9.8 — the five board columns, in order. */
 export const PROJECT_COLUMNS: ProjectColumn[] = ['backlog', 'todo', 'inProgress', 'review', 'completed']
 
-export const COLUMN_LABELS: Record<ProjectColumn, string> = {
+export const COLUMN_LABELS: Record<ProjectColumn, string> = txMap({
   backlog: 'Backlog',
   todo: 'To Do',
   inProgress: 'In Progress',
   review: 'Review',
   completed: 'Completed',
-}
+})
 
 /** §9.8's "SLA to Progress" column, shown as the sub-label on each board column. */
-export const COLUMN_SLA: Record<ProjectColumn, string> = {
+export const COLUMN_SLA: Record<ProjectColumn, string> = txMap({
   backlog: 'No SLA',
   todo: 'Within the sprint',
   inProgress: 'Per task due date',
   review: '1–2 days',
   completed: 'Final',
-}
+})
 
 export const COLUMN_ICON: Record<ProjectColumn, LucideIcon> = {
   backlog: Archive,
@@ -42,14 +43,14 @@ export const COLUMN_ICON: Record<ProjectColumn, LucideIcon> = {
   completed: CheckCheck,
 }
 
-export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = txMap({
   draft: 'Draft',
   pending_approval: 'Pending Approval',
   active: 'Active',
   completed: 'Completed',
   rejected: 'Not Approved',
   cancelled: 'Cancelled',
-}
+})
 
 export const PROJECT_STATUS_ICON: Record<ProjectStatus, LucideIcon> = {
   draft: FileEdit,
@@ -69,12 +70,12 @@ export const PROJECT_STATUS_TONE: Record<ProjectStatus, StatusTone> = {
   cancelled: 'closed',
 }
 
-export const PROJECT_PRIORITY_LABELS: Record<Priority, string> = {
+export const PROJECT_PRIORITY_LABELS: Record<Priority, string> = txMap({
   critical: 'Critical',
   high: 'High',
   medium: 'Medium',
   low: 'Low',
-}
+})
 
 export const PROJECT_PRIORITY_VARIANT: Record<Priority, 'neutral' | 'success' | 'warning' | 'error' | 'info'> = {
   critical: 'error',

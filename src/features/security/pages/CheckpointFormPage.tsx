@@ -5,6 +5,7 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Inpu
 import { EmptyState, ErrorMessage, FormSkeleton, LoadError, RecordPhotos, StampedPhotoField } from '@/components/shared'
 import { useLoadState, useStampedPhotos, useToast } from '@/hooks'
 import { OUTLETS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { getCurrentPosition } from '@/utils'
 import { outletName } from '@/features/security/securityFormat'
 import * as securityService from '@/features/security/services/securityService'
@@ -23,6 +24,7 @@ const LIST_ROUTE = '/security'
  * list — that list stays company-wide. See src/features/security/CLAUDE.md.
  */
 export function CheckpointFormPage() {
+  useLang()
   const { checkpointId } = useParams<{ checkpointId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -57,7 +59,7 @@ export function CheckpointFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          setLoadError('That checkpoint no longer exists.')
+          setLoadError(tx('That checkpoint no longer exists.'))
           return
         }
         setName(row.name)
@@ -87,7 +89,7 @@ export function CheckpointFormPage() {
       setLatitude(String(position.latitude))
       setLongitude(String(position.longitude))
     } catch {
-      toast.error('Could not read your location. Enter the coordinates manually.')
+      toast.error(tx('Could not read your location. Enter the coordinates manually.'))
     } finally {
       setLocating(false)
     }
@@ -135,7 +137,7 @@ export function CheckpointFormPage() {
         ? (await securityService.updateCheckpoint({ ...input, checkpointId })).checkpointId
         : (await securityService.createCheckpoint(input)).checkpointId
     } catch {
-      toast.error('Could not save the checkpoint. Please try again.')
+      toast.error(tx('Could not save the checkpoint. Please try again.'))
       setSubmitting(false)
       return
     }
@@ -145,14 +147,14 @@ export function CheckpointFormPage() {
     } catch {
       setSubmitting(false)
       if (checkpointId) {
-        toast.warning('Checkpoint saved, but a photo did not upload. Save again to retry it.')
+        toast.warning(tx('Checkpoint saved, but a photo did not upload. Save again to retry it.'))
       } else {
-        toast.warning('Checkpoint saved, but its photo did not upload. Please add the photo again here.')
+        toast.warning(tx('Checkpoint saved, but its photo did not upload. Please add the photo again here.'))
         navigate(`/security/checkpoints/${savedId}/edit`, { replace: true })
       }
       return
     }
-    toast.success(checkpointId ? 'Checkpoint updated.' : 'Checkpoint created.')
+    toast.success(checkpointId ? tx('Checkpoint updated.') : tx('Checkpoint created.'))
     navigate(LIST_ROUTE)
   }
 
@@ -161,10 +163,10 @@ export function CheckpointFormPage() {
     setSubmitting(true)
     try {
       await securityService.archiveCheckpoint(checkpointId)
-      toast.success('Checkpoint archived.')
+      toast.success(tx('Checkpoint archived.'))
       navigate(LIST_ROUTE)
     } catch {
-      toast.error('Could not archive the checkpoint. Please try again.')
+      toast.error(tx('Could not archive the checkpoint. Please try again.'))
       setSubmitting(false)
     }
   }
@@ -173,45 +175,45 @@ export function CheckpointFormPage() {
   if (loading) return <FormSkeleton className="max-w-2xl" />
 
   if (loadError) {
-    return <EmptyState title="Checkpoint not found" description={loadError} />
+    return <EmptyState title={tx('Checkpoint not found')} description={loadError} />
   }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div>
-          <h1 className="text-xl font-semibold text-foreground">{isEdit ? 'Edit checkpoint' : 'Add checkpoint'}</h1>
+          <h1 className="text-xl font-semibold text-foreground">{isEdit ? tx('Edit checkpoint') : tx('Add checkpoint')}</h1>
           <p className="text-sm text-muted-foreground">
-            Guards log patrols against this point; the radius is what counts as being there.
+            {tx('Guards log patrols against this point; the radius is what counts as being there.')}
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Checkpoint</CardTitle>
+          <CardTitle>{tx('Checkpoint')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cpName">Name *</Label>
-            <Input id="cpName" value={name} placeholder="Main gate" onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="cpName">{tx('Name *')}</Label>
+            <Input id="cpName" value={name} placeholder={tx('Main gate')} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cpDescription">Description</Label>
+            <Label htmlFor="cpDescription">{tx('Description')}</Label>
             <Textarea
               id="cpDescription"
               value={description}
-              placeholder="Where exactly the guard should stand, and anything to check while there."
+              placeholder={tx('Where exactly the guard should stand, and anything to check while there.')}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cpOutlet">Outlet *</Label>
+            <Label htmlFor="cpOutlet">{tx('Outlet *')}</Label>
             <Select id="cpOutlet" value={outletId} disabled={outletLocked} onChange={(e) => setOutletId(e.target.value)}>
-              <option value="">Select an outlet…</option>
+              <option value="">{tx('Select an outlet…')}</option>
               {OUTLETS.map((outlet) => (
                 <option key={outlet.id} value={outlet.id}>
                   {outlet.name}
@@ -220,7 +222,7 @@ export function CheckpointFormPage() {
             </Select>
             {outletLocked && (
               <p className="text-xs text-muted-foreground">
-                The new photos are stamped with this outlet. Remove them to change it.
+                {tx('The new photos are stamped with this outlet. Remove them to change it.')}
               </p>
             )}
           </div>
@@ -229,12 +231,12 @@ export function CheckpointFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Location</CardTitle>
+          <CardTitle>{tx('Location')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpLatitude">Latitude *</Label>
+              <Label htmlFor="cpLatitude">{tx('Latitude *')}</Label>
               <Input
                 id="cpLatitude"
                 type="number"
@@ -245,7 +247,7 @@ export function CheckpointFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpLongitude">Longitude *</Label>
+              <Label htmlFor="cpLongitude">{tx('Longitude *')}</Label>
               <Input
                 id="cpLongitude"
                 type="number"
@@ -258,12 +260,12 @@ export function CheckpointFormPage() {
           </div>
           <Button type="button" variant="secondary" size="sm" className="self-start" onClick={useMyLocation} disabled={locating}>
             <MapPin className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {locating ? 'Reading location…' : 'Use my current location'}
+            {locating ? tx('Reading location…') : tx('Use my current location')}
           </Button>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpRadius">Geofence radius (metres) *</Label>
+              <Label htmlFor="cpRadius">{tx('Geofence radius (metres) *')}</Label>
               <Input
                 id="cpRadius"
                 type="number"
@@ -272,11 +274,11 @@ export function CheckpointFormPage() {
                 onChange={(e) => setGeofenceRadiusMeters(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                A patrol logged outside this is still recorded, but flagged for review.
+                {tx('A patrol logged outside this is still recorded, but flagged for review.')}
               </p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cpInterval">Patrol interval (minutes) *</Label>
+              <Label htmlFor="cpInterval">{tx('Patrol interval (minutes) *')}</Label>
               <Input
                 id="cpInterval"
                 type="number"
@@ -285,7 +287,7 @@ export function CheckpointFormPage() {
                 onChange={(e) => setScheduleIntervalMinutes(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Longer than this without a visit and the GM gets an overdue alert.
+                {tx('Longer than this without a visit and the GM gets an overdue alert.')}
               </p>
             </div>
           </div>
@@ -294,28 +296,28 @@ export function CheckpointFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Location photo</CardTitle>
+          <CardTitle>{tx('Location photo')}</CardTitle>
           <CardDescription>
-            Shows guards where to stand. Outlet, date and time, your name and position are stamped on it automatically.
+            {tx('Shows guards where to stand. Outlet, date and time, your name and position are stamped on it automatically.')}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {checkpointId && (
-            <RecordPhotos resourceType="checkpoint" resourceId={checkpointId} label="Checkpoint location" canRemove />
+            <RecordPhotos resourceType="checkpoint" resourceId={checkpointId} label={tx('Checkpoint location')} canRemove />
           )}
           <StampedPhotoField
             photos={photos}
             slot="checkpoint"
-            label="Checkpoint location"
+            label={tx('Checkpoint location')}
             stampLines={[outletName(outletId)]}
             disabled={!outletId || submitting}
           />
-          {!outletId && <p className="text-xs text-muted-foreground">Select an outlet first.</p>}
+          {!outletId && <p className="text-xs text-muted-foreground">{tx('Select an outlet first.')}</p>}
         </CardContent>
       </Card>
 
       {isEdit && confirmingArchive && (
-        <ErrorMessage message="Archiving removes this checkpoint from the patrol list and the overdue alerts. Existing patrol history is kept." />
+        <ErrorMessage message={tx('Archiving removes this checkpoint from the patrol list and the overdue alerts. Existing patrol history is kept.')} />
       )}
 
       <div className="flex flex-wrap justify-between gap-2 pb-8">
@@ -323,15 +325,15 @@ export function CheckpointFormPage() {
           confirmingArchive ? (
             <div className="flex gap-2">
               <Button variant="danger" onClick={handleArchive} disabled={submitting}>
-                Confirm archive
+                {tx('Confirm archive')}
               </Button>
               <Button variant="ghost" onClick={() => setConfirmingArchive(false)} disabled={submitting}>
-                Keep
+                {tx('Keep')}
               </Button>
             </div>
           ) : (
             <Button variant="ghost" onClick={() => setConfirmingArchive(true)} disabled={submitting}>
-              Archive
+              {tx('Archive')}
             </Button>
           )
         ) : (
@@ -340,10 +342,10 @@ export function CheckpointFormPage() {
 
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)} disabled={submitting}>
-            Cancel
+            {tx('Cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
-            {submitting ? <Spinner className="h-4 w-4" /> : isEdit ? 'Save changes' : 'Add checkpoint'}
+            {submitting ? <Spinner className="h-4 w-4" /> : isEdit ? tx('Save changes') : tx('Add checkpoint')}
           </Button>
         </div>
       </div>

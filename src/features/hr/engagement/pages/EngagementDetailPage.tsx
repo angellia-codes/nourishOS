@@ -6,6 +6,7 @@ import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/compon
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { toLoadFailure, useFirestoreDoc, useToast } from '@/hooks'
 import * as employeeService from '@/features/hr/services/employeeService'
+import { tx, useLang } from '@/lib/i18n'
 import * as engagementService from '../engagementService'
 import { ENGAGEMENT_STATUS_ICON, ENGAGEMENT_STATUS_LABELS, ENGAGEMENT_STATUS_TONE, formatIdr } from '../engagementFormat'
 import type { EmployeeEngagement, Employee } from '@/types'
@@ -20,6 +21,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export function EngagementDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { engagementId } = useParams<{ engagementId: string }>()
@@ -34,13 +36,13 @@ export function EngagementDetailPage() {
 
   async function handleArchive() {
     if (!engagementId) return
-    if (!window.confirm('Archive this event? It will no longer appear on the list.')) return
+    if (!window.confirm(tx('Archive this event? It will no longer appear on the list.'))) return
     try {
       await engagementService.updateEngagement({ engagementId, isArchived: true })
-      toast.success('Event archived.')
+      toast.success(tx('Event archived.'))
       navigate('/hr/engagement')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not archive that event.')
+      toast.error(err instanceof Error ? err.message : tx('Could not archive that event.'))
     }
   }
 
@@ -53,8 +55,8 @@ export function EngagementDetailPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Record unavailable"
-          description="That event may have been removed, or your account can't read this register."
+          title={tx('Record unavailable')}
+          description={tx("That event may have been removed, or your account can't read this register.")}
         />
       </div>
     )
@@ -66,7 +68,7 @@ export function EngagementDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/hr/engagement')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Employee Engagement
+        {tx('Employee Engagement')}
       </Button>
 
       <Card>
@@ -77,28 +79,28 @@ export function EngagementDetailPage() {
               icon={ENGAGEMENT_STATUS_ICON[engagement.status]}
               label={ENGAGEMENT_STATUS_LABELS[engagement.status]}
             />
-            {engagement.isArchived && <Badge variant="warning">Archived</Badge>}
+            {engagement.isArchived && <Badge variant="warning">{tx('Archived')}</Badge>}
           </div>
           <CardTitle>{engagement.name}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Event date" value={engagement.eventDate} />
-            <Field label="Location" value={engagement.location ?? '—'} />
-            <Field label="Cost" value={formatIdr(engagement.cost)} />
-            <Field label="Participants" value={String(engagement.participantEmployeeIds.length)} />
+            <Field label={tx('Event date')} value={engagement.eventDate} />
+            <Field label={tx('Location')} value={engagement.location ?? '—'} />
+            <Field label={tx('Cost')} value={formatIdr(engagement.cost)} />
+            <Field label={tx('Participants')} value={String(engagement.participantEmployeeIds.length)} />
           </div>
-          {engagement.description && <Field label="Description" value={engagement.description} />}
+          {engagement.description && <Field label={tx('Description')} value={engagement.description} />}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Participants</CardTitle>
+          <CardTitle>{tx('Participants')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1.5">
           {participants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No participants recorded.</p>
+            <p className="text-sm text-muted-foreground">{tx('No participants recorded.')}</p>
           ) : (
             participants.map((employee) => (
               <p key={employee.id} className="text-sm text-foreground">
@@ -112,11 +114,11 @@ export function EngagementDetailPage() {
       <PermissionGuard permission={PERMISSIONS.EMPLOYEE_ENGAGEMENT_MANAGE}>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={handleArchive} disabled={engagement.isArchived}>
-            Archive
+            {tx('Archive')}
           </Button>
           <Button onClick={() => navigate(`/hr/engagement/${engagementId}/edit`)}>
             <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-            Edit
+            {tx('Edit')}
           </Button>
         </div>
       </PermissionGuard>

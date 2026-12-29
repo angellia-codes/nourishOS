@@ -1,3 +1,4 @@
+import { tx, dateLocale } from '@/lib/i18n'
 import type { Employee } from '@/types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -34,8 +35,8 @@ export function formatTenure(joinDate: string): string {
   if (months < 1) return '< 1 mo'
   const years = Math.floor(months / 12)
   const rest = months % 12
-  if (years === 0) return `${rest} mo`
-  return rest === 0 ? `${years} yr` : `${years} yr ${rest} mo`
+  if (years === 0) return tx('{rest} mo', { rest })
+  return rest === 0 ? tx('{years} yr', { years }) : tx('{years} yr {rest} mo', { years, rest })
 }
 
 /** "12 Mar 1994" from a stored 'YYYY-MM-DD' civil date. */
@@ -43,5 +44,5 @@ export function formatIsoDate(isoDate: string | null | undefined): string {
   if (!isoDate) return '—'
   const date = new Date(`${isoDate}T00:00:00`)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 }

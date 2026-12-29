@@ -1,8 +1,8 @@
 import type { Pair } from '@/lib/i18n'
 
 /**
- * App-shell copy, EN/ID (HR_OPERATIONS.md §16.4). Module pages are still
- * English-only; translate them a module at a time into pairs like these.
+ * App-shell copy, EN/ID (HR_OPERATIONS.md §16.4). Module pages use `tx()` and
+ * the dictionary in `src/i18n/id/` instead (see `src/lib/i18n.ts`).
  */
 export const S = {
   appName: { en: 'NourishOS', id: 'NourishOS' },

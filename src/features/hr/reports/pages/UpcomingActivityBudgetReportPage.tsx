@@ -10,6 +10,7 @@ import {
   type ReportTableColumn,
   TableSkeleton,
 } from '@/components/shared'
+import { tx, useLang } from '@/lib/i18n'
 import { formatDate, formatDateTime } from '@/utils/date'
 import { POSITION_LABELS } from '@/constants/positions'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -53,7 +54,7 @@ function buildRows(
     rows.push({
       id: `interview-${interview.id}`,
       sortKey: interview.scheduledAt.slice(0, 10),
-      type: 'Interview',
+      type: tx('Interview'),
       description: `${interview.candidateName} — ${interview.location}`,
       date: formatDateTime(interview.scheduledAt),
     })
@@ -65,8 +66,8 @@ function buildRows(
     rows.push({
       id: `onboarding-${checklist.id}`,
       sortKey: checklist.joinDate,
-      type: 'Onboarding',
-      description: `${checklist.candidateName} joins`,
+      type: tx('Onboarding'),
+      description: tx('{candidateName} joins', { candidateName: checklist.candidateName }),
       date: formatDate(checklist.joinDate),
     })
   }
@@ -77,7 +78,7 @@ function buildRows(
       rows.push({
         id: `contract-${employee.id}`,
         sortKey: employee.contractEndDate,
-        type: 'Contract Expiry',
+        type: tx('Contract Expiry'),
         description: `${employee.fullName} — ${POSITION_LABELS[employee.position as keyof typeof POSITION_LABELS] ?? employee.position}`,
         date: formatDate(employee.contractEndDate),
       })
@@ -86,7 +87,7 @@ function buildRows(
       rows.push({
         id: `probation-${employee.id}`,
         sortKey: employee.probationEndDate,
-        type: 'Probation End',
+        type: tx('Probation End'),
         description: `${employee.fullName} — ${POSITION_LABELS[employee.position as keyof typeof POSITION_LABELS] ?? employee.position}`,
         date: formatDate(employee.probationEndDate),
       })
@@ -100,7 +101,7 @@ function buildRows(
     rows.push({
       id: `requisition-${requisition.id}`,
       sortKey: requisition.targetJoinDate,
-      type: 'Open Requisition',
+      type: tx('Open Requisition'),
       description: `${requisition.openings - requisition.filledCount} × ${requisition.position}`,
       date: formatDate(requisition.targetJoinDate),
     })
@@ -110,9 +111,9 @@ function buildRows(
 }
 
 const COLUMNS: ReportTableColumn<UpcomingRow>[] = [
-  { header: 'Date', value: (r) => r.date },
-  { header: 'Type', value: (r) => r.type },
-  { header: 'Detail', value: (r) => r.description },
+  { get header() { return tx('Date') }, value: (r) => r.date },
+  { get header() { return tx('Type') }, value: (r) => r.type },
+  { get header() { return tx('Detail') }, value: (r) => r.description },
 ]
 
 /**
@@ -121,6 +122,7 @@ const COLUMNS: ReportTableColumn<UpcomingRow>[] = [
  * be filled, not a $ figure (see Manning Budget/Cost for spend).
  */
 export function UpcomingActivityBudgetReportPage() {
+  const lang = useLang()
   const [interviews, setInterviews] = useState<Interview[] | null>(null)
   const [checklists, setChecklists] = useState<OnboardingChecklist[] | null>(null)
   const [employees, setEmployees] = useState<Employee[] | null>(null)
@@ -164,34 +166,34 @@ export function UpcomingActivityBudgetReportPage() {
 
   const rows = useMemo(
     () => buildRows(interviews ?? [], checklists ?? [], employees ?? [], requisitions ?? [], windowEnd),
-    [interviews, checklists, employees, requisitions, windowEnd],
+    [interviews, checklists, employees, requisitions, windowEnd, lang],
   )
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Upcoming Activity and Budget Report</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Upcoming Activity and Budget Report')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount
               ready={interviews !== null && checklists !== null && employees !== null && requisitions !== null}
               failure={failure}
             >
-              {rows.length} items ahead
+              {tx('{rowsCount} items ahead', { rowsCount: rows.length })}
             </LoadedCount>
           </p>
         </div>
-        <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Look-ahead window">
-          <option value={30}>Next 30 days</option>
-          <option value={60}>Next 60 days</option>
-          <option value={90}>Next 90 days</option>
+        <Select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={tx('Look-ahead window')}>
+          <option value={30}>{tx('Next 30 days')}</option>
+          <option value={60}>{tx('Next 60 days')}</option>
+          <option value={90}>{tx('Next 90 days')}</option>
         </Select>
       </div>
 
       {denied && (
         <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Some sources (recruitment) couldn't be loaded for your role — this report may be incomplete.
+          {tx("Some sources (recruitment) couldn't be loaded for your role — this report may be incomplete.")}
         </div>
       )}
 
@@ -200,7 +202,7 @@ export function UpcomingActivityBudgetReportPage() {
       ) : interviews === null || checklists === null || employees === null || requisitions === null ? (
         <TableSkeleton columns={4} />
       ) : rows.length === 0 ? (
-        <EmptyState title="Nothing ahead" description="No activity or open vacancies in this window." />
+        <EmptyState title={tx('Nothing ahead')} description={tx('No activity or open vacancies in this window.')} />
       ) : (
         <ReportTable columns={COLUMNS} rows={rows} rowKey={(r) => r.id} />
       )}

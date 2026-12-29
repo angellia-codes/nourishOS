@@ -14,6 +14,7 @@ import {
   CalendarCheck,
 } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * HR Reports hub — hr.md §16. The overview dashboard plus eleven tabular reports over data the HR sub-modules
@@ -27,85 +28,86 @@ const REPORTS = [
   {
     to: '/hr/reports/overview',
     icon: LayoutDashboard,
-    title: 'HR Overview',
-    description: 'Headcount, department/gender/age/type composition, six-month trend and key rates.',
+    get title() { return tx('HR Overview') },
+    get description() { return tx('Headcount, department/gender/age/type composition, six-month trend and key rates.') },
   },
   {
     to: '/hr/reports/active-employees',
     icon: UserCheck,
-    title: 'Active Employee',
-    description: 'Current roster, grouped by outlet and department.',
+    get title() { return tx('Active Employee') },
+    get description() { return tx('Current roster, grouped by outlet and department.') },
   },
   {
     to: '/hr/reports/resigned-employees',
     icon: UserMinus,
-    title: 'Resigned Employee',
-    description: 'Separations with resignation date and reason.',
+    get title() { return tx('Resigned Employee') },
+    get description() { return tx('Separations with resignation date and reason.') },
   },
   {
     to: '/hr/reports/turnover',
     icon: TrendingDown,
-    title: 'Employee Turnover',
-    description: 'Total active/resigned plus MTD and YTD turnover, by outlet and department.',
+    get title() { return tx('Employee Turnover') },
+    get description() { return tx('Total active/resigned plus MTD and YTD turnover, by outlet and department.') },
   },
   {
     to: '/hr/reports/manning-budget',
     icon: Users,
-    title: 'Manning Budget & Cost',
-    description: 'Budgeted vs actual headcount by season; manning cost vs monthly revenue.',
+    get title() { return tx('Manning Budget & Cost') },
+    get description() { return tx('Budgeted vs actual headcount by season; manning cost vs monthly revenue.') },
   },
   {
     to: '/hr/reports/employee-activity',
     icon: Activity,
-    title: 'Employee Activity',
-    description: 'Hire, update and archive events across the roster.',
+    get title() { return tx('Employee Activity') },
+    get description() { return tx('Hire, update and archive events across the roster.') },
   },
   {
     to: '/hr/reports/training-hours',
     icon: GraduationCap,
-    title: 'Training Hours',
-    description: 'Completed training hours, per employee.',
+    get title() { return tx('Training Hours') },
+    get description() { return tx('Completed training hours, per employee.') },
   },
   {
     to: '/hr/reports/inventory-cost',
     icon: Package,
-    title: 'Inventory Cost',
-    description: 'Uniform and asset cost by outlet, department, item and month.',
+    get title() { return tx('Inventory Cost') },
+    get description() { return tx('Uniform and asset cost by outlet, department, item and month.') },
   },
   {
     to: '/hr/reports/upcoming-activity-budget',
     icon: CalendarClock,
-    title: 'Upcoming Activity and Budget',
-    description: 'Interviews, onboarding, contract/probation ends and open vacancies ahead.',
+    get title() { return tx('Upcoming Activity and Budget') },
+    get description() { return tx('Interviews, onboarding, contract/probation ends and open vacancies ahead.') },
   },
   {
     to: '/hr/reports/recruitment-funnel',
     icon: Filter,
-    title: 'Recruitment Funnel',
-    description: 'Pipeline funnel and time-to-hire, by position and department.',
+    get title() { return tx('Recruitment Funnel') },
+    get description() { return tx('Pipeline funnel and time-to-hire, by position and department.') },
   },
   {
     to: '/hr/reports/exit-interview-insights',
     icon: MessageCircleQuestion,
-    title: 'Exit Interview Insights',
-    description: 'Turnover reasons, satisfaction trend and manager ratings (aggregate only).',
+    get title() { return tx('Exit Interview Insights') },
+    get description() { return tx('Turnover reasons, satisfaction trend and manager ratings (aggregate only).') },
   },
   {
     to: '/hr/reports/attendance',
     icon: CalendarCheck,
-    title: 'Attendance',
-    description: 'Total attendance, leave utilisation and punctuality, by period.',
+    get title() { return tx('Attendance') },
+    get description() { return tx('Total attendance, leave utilisation and punctuality, by period.') },
   },
 ]
 
 export function HrReportsPage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">HR Reports</h1>
-        <p className="text-sm text-muted-foreground">Standard reports over the employee register and HR sub-modules.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('HR Reports')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Standard reports over the employee register and HR sub-modules.')}</p>
       </div>
 
       {REPORTS.map(({ to, icon: Icon, title, description }) => (
@@ -119,7 +121,7 @@ export function HrReportsPage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

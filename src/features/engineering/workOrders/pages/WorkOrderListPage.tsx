@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardContent, Select, StatusPill } from '@/componen
 import { useLoadState } from '@/hooks'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, txServer, useLang } from '@/lib/i18n'
 import * as workOrderService from '../workOrderService'
 import {
   WORK_ORDER_PRIORITY_LABELS,
@@ -19,6 +20,7 @@ const OPEN_STATUSES: WorkOrderStatus[] = ['open', 'assigned', 'inProgress']
 
 /** FEATURE_SPECIFICATIONS.md Module 5 — Engineering Work Orders. */
 export function WorkOrderListPage() {
+  useLang()
   const navigate = useNavigate()
 
   const [workOrders, setWorkOrders] = useState<WorkOrder[] | null>(null)
@@ -36,28 +38,28 @@ export function WorkOrderListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Work Orders</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Work Orders')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={workOrders !== null} failure={failure}>
-              {openCount} open
+              {tx('{openCount} open', { openCount })}
             </LoadedCount>
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.WORK_ORDERS_ASSIGN}>
           <Button type="button" onClick={() => navigate('/engineering/work-orders/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Work Order
+            {tx('New Work Order')}
           </Button>
         </PermissionGuard>
       </div>
 
       <div className="max-w-xs">
         <Select
-          aria-label="Filter by status"
+          aria-label={tx('Filter by status')}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'all' | WorkOrderStatus)}
         >
-          <option value="all">All statuses</option>
+          <option value="all">{tx('All statuses')}</option>
           {Object.entries(WORK_ORDER_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -72,20 +74,20 @@ export function WorkOrderListPage() {
         <ListSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
-          title={workOrders.length === 0 ? 'No work orders yet' : 'No work orders with this status'}
+          title={workOrders.length === 0 ? tx('No work orders yet') : tx('No work orders with this status')}
           description={
-            workOrders.length === 0 ? 'Raise one when something needs repair.' : 'Show every status to see the rest.'
+            workOrders.length === 0 ? tx('Raise one when something needs repair.') : tx('Show every status to see the rest.')
           }
           action={
             workOrders.length === 0 ? (
               <PermissionGuard permission={PERMISSIONS.WORK_ORDERS_ASSIGN}>
                 <Button variant="secondary" onClick={() => navigate('/engineering/work-orders/new')}>
-                  Raise a work order
+                  {tx('Raise a work order')}
                 </Button>
               </PermissionGuard>
             ) : (
               <Button variant="secondary" onClick={() => setStatusFilter('all')}>
-                Show all statuses
+                {tx('Show all statuses')}
               </Button>
             )
           }
@@ -99,7 +101,7 @@ export function WorkOrderListPage() {
           >
             <CardContent className="flex flex-col gap-2 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium text-foreground">{wo.title}</p>
+                <p className="font-medium text-foreground">{txServer(wo.title)}</p>
                 <div className="flex items-center gap-2">
                   <Badge variant={WORK_ORDER_PRIORITY_VARIANT[wo.priority]}>{WORK_ORDER_PRIORITY_LABELS[wo.priority]}</Badge>
                   <StatusPill

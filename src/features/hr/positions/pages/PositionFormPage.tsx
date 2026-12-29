@@ -16,6 +16,7 @@ import {
 } from '@/components/ui'
 import { useLoadState, useToast } from '@/hooks'
 import { DEPARTMENTS } from '@/constants/organization'
+import { tx, useLang } from '@/lib/i18n'
 import { POSITION_LEVEL_LABELS, type PositionLevel, type PositionResponsibility, type Position } from '@/types'
 import * as positionService from '../positionService'
 
@@ -46,6 +47,7 @@ function slugifyTitle(title: string): string {
  * source either way) and stay editable only via a future pass.
  */
 export function PositionFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { positionId: routePositionId } = useParams<{ positionId: string }>()
@@ -80,7 +82,7 @@ export function PositionFormPage() {
       .then((row) => {
         if (cancelled) return
         if (!row) {
-          toast.error('That position no longer exists.')
+          toast.error(tx('That position no longer exists.'))
           navigate('/positions')
           return
         }
@@ -144,7 +146,7 @@ export function PositionFormPage() {
           supervisesPositionIds,
           positionStatus,
         })
-        toast.success('Edit submitted for HR Manager, Department Head, and GM approval.')
+        toast.success(tx('Edit submitted for HR Manager, Department Head, and GM approval.'))
         navigate(`/positions/${routePositionId}`)
         return
       }
@@ -156,10 +158,10 @@ export function PositionFormPage() {
         level,
         isAppraisable,
       })
-      toast.success('Position submitted for approval.')
+      toast.success(tx('Position submitted for approval.'))
       navigate(`/positions/${newId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save that position.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save that position.'))
     } finally {
       setSubmitting(false)
     }
@@ -171,22 +173,22 @@ export function PositionFormPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">{isEdit ? 'Edit Position' : 'New Position'}</h1>
+      <h1 className="text-xl font-semibold text-foreground">{isEdit ? tx('Edit Position') : tx('New Position')}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Position details</CardTitle>
+          <CardTitle>{tx('Position details')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">{tx('Title')}</Label>
             <Input id="title" value={titleEn} maxLength={120} onChange={(e) => setTitleEn(e.target.value)} />
           </div>
 
           {!isEdit && (
             <>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="department">Department</Label>
+                <Label htmlFor="department">{tx('Department')}</Label>
                 <Select id="department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
                   {DEPARTMENTS.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -197,7 +199,7 @@ export function PositionFormPage() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="level">Tier level</Label>
+                <Label htmlFor="level">{tx('Tier level')}</Label>
                 <Select id="level" value={level} onChange={(e) => setLevel(e.target.value as PositionLevel)}>
                   {LEVELS.map((value) => (
                     <option key={value} value={value}>
@@ -209,27 +211,27 @@ export function PositionFormPage() {
 
               <label className="flex items-center gap-2 text-sm text-foreground">
                 <Checkbox checked={isAppraisable} onChange={(e) => setIsAppraisable(e.target.checked)} />
-                Appraisable
+                {tx('Appraisable')}
               </label>
             </>
           )}
 
           {isEdit && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="positionStatus">JD status</Label>
+              <Label htmlFor="positionStatus">{tx('JD status')}</Label>
               <Select
                 id="positionStatus"
                 value={positionStatus}
                 onChange={(e) => setPositionStatus(e.target.value as 'draft' | 'active')}
               >
-                <option value="draft">Draft — no full JD content yet</option>
-                <option value="active">Active — JD content complete</option>
+                <option value="draft">{tx('Draft — no full JD content yet')}</option>
+                <option value="active">{tx('Active — JD content complete')}</option>
               </Select>
             </div>
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="jobOverview">Job overview</Label>
+            <Label htmlFor="jobOverview">{tx('Job overview')}</Label>
             <Textarea id="jobOverview" value={jobOverviewEn} onChange={(e) => setJobOverviewEn(e.target.value)} />
           </div>
         </CardContent>
@@ -238,7 +240,7 @@ export function PositionFormPage() {
       {isEdit && (
         <Card>
           <CardHeader>
-            <CardTitle>Key Responsibilities</CardTitle>
+            <CardTitle>{tx('Key Responsibilities')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {responsibilities
@@ -254,7 +256,7 @@ export function PositionFormPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-label="Remove responsibility"
+                    aria-label={tx('Remove responsibility')}
                     onClick={() => removeResponsibility(r.responsibilityId)}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -263,7 +265,7 @@ export function PositionFormPage() {
               ))}
             <Button variant="secondary" onClick={addResponsibility}>
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Add responsibility
+              {tx('Add responsibility')}
             </Button>
           </CardContent>
         </Card>
@@ -272,7 +274,7 @@ export function PositionFormPage() {
       {isEdit && (
         <Card>
           <CardHeader>
-            <CardTitle>Supervises</CardTitle>
+            <CardTitle>{tx('Supervises')}</CardTitle>
           </CardHeader>
           <CardContent className="flex max-h-64 flex-col gap-1 overflow-y-auto">
             {allPositions
@@ -298,10 +300,10 @@ export function PositionFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSave()} disabled={!canSubmit}>
-          {isEdit ? 'Submit edit for approval' : 'Submit for approval'}
+          {isEdit ? tx('Submit edit for approval') : tx('Submit for approval')}
         </Button>
       </div>
     </div>

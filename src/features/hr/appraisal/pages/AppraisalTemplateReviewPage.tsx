@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArrowLeft, Check, RotateCcw } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
@@ -35,9 +36,9 @@ export function AppraisalTemplateReviewPage() {
     try {
       const wasStale = template?.templateStatus === 'stale'
       await appraisalService.approveAppraisalTemplate(templateId)
-      toast.success(wasStale ? 'Template re-approved. It stays live.' : 'Approved — sent to the GM for sign-off.')
+      toast.success(wasStale ? tx('Template re-approved. It stays live.') : tx('Approved — sent to the GM for sign-off.'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not approve that template.')
+      toast.error(err instanceof Error ? err.message : tx('Could not approve that template.'))
     } finally {
       setApproving(false)
     }
@@ -48,15 +49,15 @@ export function AppraisalTemplateReviewPage() {
     if (!templateId || !template) return
     const warning =
       template.templateStatus === 'approved' || template.templateStatus === 'stale'
-        ? 'Archive this LIVE template? No new appraisals can be created for this position until another template is approved. Appraisals already in progress are not affected.'
-        : 'Archive this template? You can restore it later from the Archived templates tab.'
+        ? tx('Archive this LIVE template? No new appraisals can be created for this position until another template is approved. Appraisals already in progress are not affected.')
+        : tx('Archive this template? You can restore it later from the Archived templates tab.')
     if (!window.confirm(warning)) return
     setArchiving(true)
     try {
       await appraisalService.archiveAppraisalTemplate(templateId)
-      toast.success('Template archived.')
+      toast.success(tx('Template archived.'))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not archive that template.')
+      toast.error(err instanceof Error ? err.message : tx('Could not archive that template.'))
     } finally {
       setArchiving(false)
     }
@@ -67,9 +68,9 @@ export function AppraisalTemplateReviewPage() {
     setArchiving(true)
     try {
       const { templateStatus } = await appraisalService.restoreAppraisalTemplate(templateId)
-      toast.success(`Template restored (${templateStatus}).`)
+      toast.success(tx('Template restored ({templateStatus}).', { templateStatus }))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not restore that template.')
+      toast.error(err instanceof Error ? err.message : tx('Could not restore that template.'))
     } finally {
       setArchiving(false)
     }
@@ -82,7 +83,7 @@ export function AppraisalTemplateReviewPage() {
   if (!template) {
     return (
       <div className="mx-auto max-w-2xl">
-        <EmptyState title="Template unavailable" description="That template may have been removed." />
+        <EmptyState title={tx('Template unavailable')} description={tx('That template may have been removed.')} />
       </div>
     )
   }
@@ -93,7 +94,7 @@ export function AppraisalTemplateReviewPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <Button variant="ghost" className="self-start" onClick={() => navigate('/hr/appraisal-templates')}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Templates
+        {tx('Templates')}
       </Button>
 
       <Card>
@@ -103,13 +104,13 @@ export function AppraisalTemplateReviewPage() {
             <Badge variant={TEMPLATE_STATUS_VARIANT[template.templateStatus]}>
               {TEMPLATE_STATUS_LABELS[template.templateStatus]}
             </Badge>
-            <Badge variant="neutral">{template.generationMethod}</Badge>
+            <Badge variant="neutral">{codeLabel(template.generationMethod)}</Badge>
           </div>
           <CardTitle>{tOrEn(position?.title, lang) || template.positionId}</CardTitle>
         </CardHeader>
         {template.templateStatus === 'pendingGm' && (
           <CardContent className="text-sm text-muted-foreground">
-            HR-approved. Waiting for the GM to approve it from the dashboard's Pending Approvals before it goes live.
+            {tx("HR-approved. Waiting for the GM to approve it from the dashboard's Pending Approvals before it goes live.")}
           </CardContent>
         )}
         {template.templateStatus !== 'pendingGm' && (
@@ -122,7 +123,7 @@ export function AppraisalTemplateReviewPage() {
                   ) : (
                     <>
                       <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Restore
+                      {tx('Restore')}
                     </>
                   )}
                 </Button>
@@ -133,7 +134,7 @@ export function AppraisalTemplateReviewPage() {
                   ) : (
                     <>
                       <Archive className="mr-1 h-4 w-4" aria-hidden="true" />
-                      Archive
+                      {tx('Archive')}
                     </>
                   )}
                 </Button>
@@ -142,7 +143,7 @@ export function AppraisalTemplateReviewPage() {
             {canApprove && (
               <PermissionGuard permission={PERMISSIONS.APPRAISAL_TEMPLATES_APPROVE}>
                 <Button disabled={approving} onClick={() => void handleApprove()}>
-                  {approving ? <Spinner className="h-4 w-4" /> : <><Check className="mr-1 h-4 w-4" aria-hidden="true" />{template.templateStatus === 'stale' ? 'Re-approve' : 'Approve & send to GM'}</>}
+                  {approving ? <Spinner className="h-4 w-4" /> : <><Check className="mr-1 h-4 w-4" aria-hidden="true" />{template.templateStatus === 'stale' ? tx('Re-approve') : tx('Approve & send to GM')}</>}
                 </Button>
               </PermissionGuard>
             )}

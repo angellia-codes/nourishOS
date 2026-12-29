@@ -6,6 +6,7 @@ import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
 import { CROSS_OUTLET_ROLES, DEPARTMENTS, PERMISSIONS, ROLES } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS } from '@/constants/hr'
 import { useAuth, useLoadState, usePermissions } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { formatDate } from '@/utils'
 import * as service from '../employeeCommunicationService'
 import {
@@ -33,6 +34,7 @@ const departmentName = (id: string | null | undefined) =>
  * are the status filter here rather than four routes — one register, one query.
  */
 export function CommunicationRecordListPage() {
+  useLang()
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const { canAny } = usePermissions()
@@ -83,35 +85,35 @@ export function CommunicationRecordListPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Employee Communication</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Employee Communication')}</h1>
           <p className="text-sm text-muted-foreground">
             {isOwnRecordsOnly
-              ? 'Communications issued to you'
+              ? tx('Communications issued to you')
               : scope?.kind === 'department'
                 ? departmentName(scope.departmentId)
-                : 'All departments'}
-            {!isOwnRecordsOnly && rows !== null && !failure && ` · ${activeCount} active`}
+                : tx('All departments')}
+            {!isOwnRecordsOnly && rows !== null && !failure && ` ${tx('· {activeCount} active', { activeCount })}`}
           </p>
         </div>
         {canIssue && (
           <Button onClick={() => navigate('/communications/employee/new')}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            New Communication
+            {tx('New Communication')}
           </Button>
         )}
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="all">All statuses</option>
+        <Select aria-label={tx('Filter by status')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="all">{tx('All statuses')}</option>
           {Object.entries(COMMUNICATION_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
         </Select>
-        <Select aria-label="Filter by action" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="all">All actions</option>
+        <Select aria-label={tx('Filter by action')} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <option value="all">{tx('All actions')}</option>
           {Object.entries(DISCIPLINARY_TYPE_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -124,20 +126,20 @@ export function CommunicationRecordListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Your account can't read this register. Ask a super admin to check your role."
+          deniedText={tx("Your account can't read this register. Ask a super admin to check your role.")}
         />
       ) : rows === null ? (
         <ListSkeleton />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<MessageSquareWarning className="h-8 w-8" aria-hidden="true" />}
-          title={rows.length === 0 ? 'No communication records' : 'Nothing matches those filters'}
+          title={rows.length === 0 ? tx('No communication records') : tx('Nothing matches those filters')}
           description={
             rows.length === 0
               ? isOwnRecordsOnly
-                ? 'Nothing has been issued to you.'
-                : 'Start one from here, or from an employee profile.'
-              : 'Clear the filters to see the rest.'
+                ? tx('Nothing has been issued to you.')
+                : tx('Start one from here, or from an employee profile.')
+              : tx('Clear the filters to see the rest.')
           }
           action={
             rows.length > 0 ? (
@@ -148,7 +150,7 @@ export function CommunicationRecordListPage() {
                   setTypeFilter('all')
                 }}
               >
-                Clear filters
+                {tx('Clear filters')}
               </Button>
             ) : undefined
           }
@@ -165,7 +167,7 @@ export function CommunicationRecordListPage() {
                     onClick={() => navigate(`/communications/employee/${row.id}`)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="font-mono text-xs text-muted-foreground">{row.employeeNumber ?? 'No number'}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{row.employeeNumber ?? tx('No number')}</p>
                     <p className="truncate font-medium text-foreground">{row.employeeName ?? row.employeeId}</p>
                     <p className="text-xs text-muted-foreground">
                       {DISCIPLINARY_TYPE_LABELS[row.type]} · {departmentName(row.departmentId)} ·{' '}

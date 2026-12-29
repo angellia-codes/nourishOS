@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Upload, Camera, Loader2 } from 'lucide-react'
+import { tx, useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { fileService } from '@/services/shared'
 import { useToast } from '@/hooks'
@@ -26,6 +27,7 @@ interface InFlightUpload {
 }
 
 export function FileUpload({ module, resourceType, resourceId, onUploaded, accept, camera }: FileUploadProps) {
+  useLang()
   const [inFlight, setInFlight] = useState<InFlightUpload[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -50,9 +52,9 @@ export function FileUpload({ module, resourceType, resourceId, onUploaded, accep
               setInFlight((prev) => prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u))),
           })
           onUploaded?.(metadata)
-          toast.success(`${file.name} uploaded.`)
+          toast.success(tx('{name} uploaded.', { name: file.name }))
         } catch {
-          toast.error(`Failed to upload ${file.name}.`)
+          toast.error(tx('Failed to upload {name}.', { name: file.name }))
         } finally {
           setInFlight((prev) => prev.filter((u) => u.id !== uploadId))
         }
@@ -87,9 +89,9 @@ export function FileUpload({ module, resourceType, resourceId, onUploaded, accep
       >
         <Upload className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-primary">Click to upload</span> or drag and drop
+          <span className="font-medium text-primary">{tx('Click to upload')}</span>{' '}{tx('or drag and drop')}
         </p>
-        <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, PPTX, JPG, PNG — up to 25MB</p>
+        <p className="text-xs text-muted-foreground">{tx('PDF, DOCX, XLSX, PPTX, JPG, PNG — up to 25MB')}</p>
         <input
           ref={inputRef}
           type="file"
@@ -107,7 +109,7 @@ export function FileUpload({ module, resourceType, resourceId, onUploaded, accep
           className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors duration-150 hover:border-primary/50"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
-          Take a photo
+          {tx('Take a photo')}
           <input
             ref={cameraRef}
             type="file"

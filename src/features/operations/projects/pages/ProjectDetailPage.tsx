@@ -5,6 +5,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select, Status
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
 import { toLoadFailure, useFirestoreDoc, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as projectService from '../projectService'
 import {
   COLUMN_LABELS,
@@ -22,6 +23,7 @@ const LIST_ROUTE = '/operations/projects'
 
 /** HR_OPERATIONS.md §9.8 — one project: its milestones, its board column, and the §9.10 approval submission. */
 export function ProjectDetailPage() {
+  useLang()
   const { projectId } = useParams<{ projectId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -34,7 +36,7 @@ export function ProjectDetailPage() {
   if (loading) return <DetailSkeleton className="max-w-2xl" cards={2} />
 
   if (!project || !projectId) {
-    return <EmptyState title="Project not found" description="It may have been removed." />
+    return <EmptyState title={tx('Project not found')} description={tx('It may have been removed.')} />
   }
 
   const id = projectId
@@ -46,9 +48,9 @@ export function ProjectDetailPage() {
     setBusy(true)
     try {
       await projectService.submitProject(id)
-      toast.success('Submitted for approval.')
+      toast.success(tx('Submitted for approval.'))
     } catch {
-      toast.error('Could not submit the project. Please try again.')
+      toast.error(tx('Could not submit the project. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -58,9 +60,9 @@ export function ProjectDetailPage() {
     setBusy(true)
     try {
       await projectService.moveProjectColumn({ projectId: id, column })
-      toast.success(`Moved to ${COLUMN_LABELS[column]}.`)
+      toast.success(tx('Moved to {column}.', { column: COLUMN_LABELS[column] }))
     } catch {
-      toast.error('Could not move the project. Please try again.')
+      toast.error(tx('Could not move the project. Please try again.'))
     } finally {
       setBusy(false)
     }
@@ -70,7 +72,7 @@ export function ProjectDetailPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button type="button" variant="secondary" className="self-start" onClick={() => navigate(LIST_ROUTE)}>
         <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-        Back to board
+        {tx('Back to board')}
       </Button>
 
       <Card>
@@ -91,19 +93,19 @@ export function ProjectDetailPage() {
           <p className="whitespace-pre-wrap text-sm text-foreground">{project.objective}</p>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <dt className="text-muted-foreground">Start</dt>
+              <dt className="text-muted-foreground">{tx('Start')}</dt>
               <dd className="text-foreground">{project.startDate}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Target</dt>
+              <dt className="text-muted-foreground">{tx('Target')}</dt>
               <dd className="text-foreground">{project.targetDate}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Outlet</dt>
+              <dt className="text-muted-foreground">{tx('Outlet')}</dt>
               <dd className="text-foreground">{project.outletId}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Department</dt>
+              <dt className="text-muted-foreground">{tx('Department')}</dt>
               <dd className="text-foreground">{project.departmentId}</dd>
             </div>
           </dl>
@@ -111,12 +113,12 @@ export function ProjectDetailPage() {
           {project.status === 'draft' && (
             <Button type="button" disabled={busy} onClick={handleSubmitForApproval} className="self-start">
               <Send className="mr-1 h-4 w-4" aria-hidden="true" />
-              Submit for approval
+              {tx('Submit for approval')}
             </Button>
           )}
           {project.status === 'pending_approval' && (
             <p className="text-sm text-muted-foreground">
-              Waiting on the approval chain (HR Manager, then General Manager). It joins the board once approved.
+              {tx('Waiting on the approval chain (HR Manager, then General Manager). It joins the board once approved.')}
             </p>
           )}
         </CardContent>
@@ -125,12 +127,12 @@ export function ProjectDetailPage() {
       {onBoard && (
         <Card>
           <CardHeader>
-            <CardTitle>Board column</CardTitle>
+            <CardTitle>{tx('Board column')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 p-4 pt-0">
             {canManage ? (
               <Select
-                aria-label="Board column"
+                aria-label={tx('Board column')}
                 value={project.column}
                 disabled={busy}
                 onChange={(e) => handleMove(e.target.value as ProjectColumn)}
@@ -151,12 +153,12 @@ export function ProjectDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            Milestones {progress.total > 0 ? `(${progress.done}/${progress.total})` : ''}
+            {tx('Milestones {value}', { value: progress.total > 0 ? `(${progress.done}/${progress.total})` : '' })}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 p-4 pt-0">
           {progress.total === 0 ? (
-            <p className="text-sm text-muted-foreground">No milestones recorded.</p>
+            <p className="text-sm text-muted-foreground">{tx('No milestones recorded.')}</p>
           ) : (
             project.milestones.map((milestone) => (
               <div
@@ -165,7 +167,7 @@ export function ProjectDetailPage() {
               >
                 <span className="text-sm text-foreground">{milestone.title}</span>
                 <span className="text-xs text-muted-foreground">
-                  {milestone.dueDate} · {milestone.completed ? 'Done' : 'Open'}
+                  {milestone.dueDate} · {milestone.completed ? tx('Done') : tx('Open')}
                 </span>
               </div>
             ))
@@ -176,7 +178,7 @@ export function ProjectDetailPage() {
             className="self-start"
             onClick={() => navigate(`/operations/projects/${id}/edit`)}
           >
-            Edit project
+            {tx('Edit project')}
           </Button>
         </CardContent>
       </Card>

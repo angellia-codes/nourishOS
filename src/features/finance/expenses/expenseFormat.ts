@@ -1,9 +1,10 @@
 import { FileEdit, Clock, Check, X, Ban, Banknote, Archive, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { txMap } from '@/lib/i18n'
 import type { ExpenseCategory, ExpensePaymentCategory, ExpenseStatus } from '@/types'
 
 /** expense-request.md §4 Section A. */
-export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = txMap({
   officeSupplies: 'Office Supplies',
   utilities: 'Utilities',
   maintenance: 'Maintenance',
@@ -13,15 +14,15 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   staffWelfare: 'Staff Welfare',
   foodBeverage: 'Food & Beverage',
   other: 'Other',
-}
+})
 
 /** Independent of category: how the money moves, not what it's for. */
-export const PAYMENT_CATEGORY_LABELS: Record<ExpensePaymentCategory, string> = {
+export const PAYMENT_CATEGORY_LABELS: Record<ExpensePaymentCategory, string> = txMap({
   reimbursement: 'Reimbursement',
   cashAdvance: 'Cash Advance',
-}
+})
 
-export const EXPENSE_STATUS_LABELS: Record<ExpenseStatus, string> = {
+export const EXPENSE_STATUS_LABELS: Record<ExpenseStatus, string> = txMap({
   draft: 'Draft',
   pendingApproval: 'Pending Approval',
   approved: 'Approved',
@@ -29,7 +30,7 @@ export const EXPENSE_STATUS_LABELS: Record<ExpenseStatus, string> = {
   cancelled: 'Cancelled',
   paid: 'Paid',
   closed: 'Closed',
-}
+})
 
 /** STYLE_GUIDE.md § Shared components — the workflow ramp. */
 export const EXPENSE_STATUS_TONE: Record<ExpenseStatus, StatusTone> = {

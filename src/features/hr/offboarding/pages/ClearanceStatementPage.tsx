@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { useLoadState } from '@/hooks'
 import { Check, Lock, Minus } from 'lucide-react'
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { TASK_STATUS_LABELS } from '@/features/communications/tasks/taskFormat'
 import * as offboardingService from '../offboardingService'
 import type { OffboardingChecklist, Task } from '@/types'
 
@@ -16,6 +18,7 @@ import type { OffboardingChecklist, Task } from '@/types'
  * view the offboarding checklist (isHrOrAbove — GM/Director included).
  */
 export function ClearanceStatementPage() {
+  useLang()
   const { checklistId } = useParams<{ checklistId: string }>()
   const [checklist, setChecklist] = useState<OffboardingChecklist | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
@@ -41,7 +44,7 @@ export function ClearanceStatementPage() {
   if (!checklist) {
     return (
       <div className="mx-auto max-w-2xl">
-        <EmptyState title="Not found" description="That offboarding checklist no longer exists." />
+        <EmptyState title={tx('Not found')} description={tx('That offboarding checklist no longer exists.')} />
       </div>
     )
   }
@@ -51,8 +54,8 @@ export function ClearanceStatementPage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<Lock className="h-8 w-8" aria-hidden="true" />}
-          title="Not ready yet"
-          description="The clearance statement is available once the offboarding checklist is closed."
+          title={tx('Not ready yet')}
+          description={tx('The clearance statement is available once the offboarding checklist is closed.')}
         />
       </div>
     )
@@ -62,7 +65,7 @@ export function ClearanceStatementPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4 print:max-w-full">
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Employee Clearance Statement</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Employee Clearance Statement')}</h1>
           <p className="text-sm text-muted-foreground">{checklist.employeeName}</p>
         </div>
         <button
@@ -70,38 +73,38 @@ export function ClearanceStatementPage() {
           onClick={() => window.print()}
           className="rounded-md border border-border bg-sunken px-3 py-2 text-sm font-medium text-foreground"
         >
-          Print / Save as PDF
+          {tx('Print / Save as PDF')}
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 rounded-md border border-border p-4 text-sm">
         <div>
-          <p className="text-muted-foreground">Employee</p>
+          <p className="text-muted-foreground">{tx('Employee')}</p>
           <p className="font-medium text-foreground">{checklist.employeeName}</p>
         </div>
         <div>
-          <p className="text-muted-foreground">Last working date</p>
+          <p className="text-muted-foreground">{tx('Last working date')}</p>
           <p className="font-medium text-foreground">{checklist.lastWorkingDate}</p>
         </div>
         <div>
-          <p className="text-muted-foreground">Completed</p>
+          <p className="text-muted-foreground">{tx('Completed')}</p>
           <p className="font-medium text-foreground">{checklist.completedAt ?? '—'}</p>
         </div>
         <div>
-          <p className="text-muted-foreground">Exit interview</p>
-          <p className="font-medium text-foreground">{checklist.exitInterviewId ? 'Completed' : 'Not recorded'}</p>
+          <p className="text-muted-foreground">{tx('Exit interview')}</p>
+          <p className="font-medium text-foreground">{checklist.exitInterviewId ? tx('Completed') : tx('Not recorded')}</p>
         </div>
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Documents</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Documents')}</h2>
         <ul className="flex flex-col gap-1">
           {checklist.documentChecklist.map((item) => (
             <li key={item.itemNumber} className="flex items-center justify-between rounded border border-border px-3 py-2 text-sm">
-              <span>{item.label}</span>
+              <span>{tx(item.label)}</span>
               <span className="flex items-center gap-1 text-muted-foreground">
                 {item.status === 'received' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Minus className="h-4 w-4" aria-hidden="true" />}
-                {item.status}
+                {item.status === 'received' ? tx('Received') : tx('Pending')}
               </span>
             </li>
           ))}
@@ -109,15 +112,15 @@ export function ClearanceStatementPage() {
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Clearance Tasks</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">{tx('Clearance Tasks')}</h2>
         {tasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No tasks visible to you for this checklist.</p>
+          <p className="text-sm text-muted-foreground">{tx('No tasks visible to you for this checklist.')}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {tasks.map((task) => (
               <li key={task.id} className="flex items-center justify-between rounded border border-border px-3 py-2 text-sm">
-                <span>{task.title}</span>
-                <span className="text-muted-foreground">{task.taskStatus}</span>
+                <span>{txServer(task.title)}</span>
+                <span className="text-muted-foreground">{TASK_STATUS_LABELS[task.taskStatus]}</span>
               </li>
             ))}
           </ul>

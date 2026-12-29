@@ -4,6 +4,7 @@ import { StatusPill } from '@/components/ui'
 import { useLoadState } from '@/hooks'
 import * as projectService from '@/features/operations/projects/projectService'
 import { COLUMN_LABELS, isAtRisk, milestoneProgress } from '@/features/operations/projects/projectFormat'
+import { tx, useLang } from '@/lib/i18n'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Project } from '@/types'
 
@@ -16,6 +17,7 @@ const MAX_ROWS = 5
  * top of the same list rather than in a second card.
  */
 export function ActiveProjectsWidget() {
+  useLang()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -48,7 +50,7 @@ export function ActiveProjectsWidget() {
       emptyText={{ en: 'No projects on the board.', id: 'Belum ada proyek di papan.' }}
     >
       <div className="flex flex-col gap-2">
-        {atRiskCount > 0 && <p className="text-xs text-error">{atRiskCount} past their target date</p>}
+        {atRiskCount > 0 && <p className="text-xs text-error">{tx('{atRiskCount} past their target date', { atRiskCount })}</p>}
         {active.slice(0, MAX_ROWS).map((project) => {
           const progress = milestoneProgress(project)
           return (
@@ -56,11 +58,10 @@ export function ActiveProjectsWidget() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{project.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {COLUMN_LABELS[project.column]} · target {project.targetDate}
-                  {progress.total > 0 ? ` · ${progress.percent}% of milestones` : ''}
+                  {tx('{column} · target {targetDate}{value}', { column: COLUMN_LABELS[project.column], targetDate: project.targetDate, value: progress.total > 0 ? ` ${tx('· {percent}% of milestones', { percent: progress.percent })}` : '' })}
                 </p>
               </div>
-              {isAtRisk(project) && <StatusPill tone="error" icon={KanbanSquare} label="At risk" />}
+              {isAtRisk(project) && <StatusPill tone="error" icon={KanbanSquare} label={tx('At risk')} />}
             </WidgetRow>
           )
         })}

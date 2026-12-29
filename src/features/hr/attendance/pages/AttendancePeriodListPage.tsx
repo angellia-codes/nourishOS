@@ -12,16 +12,17 @@ import {
   TableSkeleton,
 } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import * as attendanceService from '../attendanceService'
 import { formatPeriod, PERIOD_STATUS_DISPLAY } from '../attendanceFormat'
 import type { AttendancePeriod } from '@/types'
 
 function buildColumns(onOpen: (periodId: string) => void): ReportTableColumn<AttendancePeriod>[] {
   return [
-    { header: 'Period', value: (p) => formatPeriod(p.period) },
-    { header: 'Employees', value: (p) => String(p.recordCount), align: 'right' },
+    { header: tx('Period'), value: (p) => formatPeriod(p.period) },
+    { header: tx('Employees'), value: (p) => String(p.recordCount), align: 'right' },
     {
-      header: 'Status',
+      header: tx('Status'),
       value: (p) => {
         const display = PERIOD_STATUS_DISPLAY[p.status]
         return display ? (
@@ -36,7 +37,7 @@ function buildColumns(onOpen: (periodId: string) => void): ReportTableColumn<Att
       align: 'right',
       value: (p) => (
         <Button variant="ghost" size="sm" onClick={() => onOpen(p.id)}>
-          Open
+          {tx('Open::verb')}
         </Button>
       ),
     },
@@ -50,6 +51,7 @@ function buildColumns(onOpen: (periodId: string) => void): ReportTableColumn<Att
  * PayrollBatchListPage.tsx.
  */
 export function AttendancePeriodListPage() {
+  useLang()
   const navigate = useNavigate()
   const [periods, setPeriods] = useState<AttendancePeriod[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -64,15 +66,15 @@ export function AttendancePeriodListPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Attendance</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Attendance')}</h1>
           <p className="text-sm text-muted-foreground">
-            One period per month. Records become readable once the period is approved.
+            {tx('One period per month. Records become readable once the period is approved.')}
           </p>
         </div>
         <PermissionGuard permission={PERMISSIONS.ATTENDANCE_IMPORT}>
           <Button onClick={() => navigate('/hr/attendance/import')}>
             <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Import
+            {tx('Import')}
           </Button>
         </PermissionGuard>
       </div>
@@ -81,18 +83,18 @@ export function AttendancePeriodListPage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Attendance is limited to HR Manager, Finance, GM, Director, Super Admin, and department heads for their own outlet."
+          deniedText={tx('Attendance is limited to HR Manager, Finance, GM, Director, Super Admin, and department heads for their own outlet.')}
         />
       ) : periods === null ? (
         <TableSkeleton />
       ) : periods.length === 0 ? (
         <EmptyState
-          title="No attendance periods yet"
-          description="Import a month's CSV to create the first period."
+          title={tx('No attendance periods yet')}
+          description={tx("Import a month's CSV to create the first period.")}
           action={
             <PermissionGuard permission={PERMISSIONS.ATTENDANCE_IMPORT}>
               <Button variant="secondary" onClick={() => navigate('/hr/attendance/import')}>
-                Import attendance
+                {tx('Import attendance')}
               </Button>
             </PermissionGuard>
           }

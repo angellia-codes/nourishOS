@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, CardContent, Label, Spinner, Textarea } from '@/components/ui'
 import { useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as contractService from '../contractService'
 
 /** HR.md §9 — Terminate Contract. Only closes this contract row; ending employment stays a separate archiveEmployee action. */
 export function ContractTerminatePage() {
+  useLang()
   const { employeeId } = useParams<{ employeeId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -21,10 +23,10 @@ export function ContractTerminatePage() {
     setSubmitting(true)
     try {
       await contractService.terminateContract({ employeeId, terminationReason: terminationReason.trim() })
-      toast.success('Contract terminated.')
+      toast.success(tx('Contract terminated.'))
       navigate(backTo)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to terminate contract. Please try again.')
+      toast.error(error instanceof Error ? error.message : tx('Failed to terminate contract. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -32,16 +34,15 @@ export function ContractTerminatePage() {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">Terminate Contract</h1>
+      <h1 className="text-xl font-semibold text-foreground">{tx('Terminate Contract')}</h1>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <p className="text-sm text-muted-foreground">
-            Closes the employee's current contract record. This does not change their employment status — use Archive
-            on the employee profile to end employment.
+            {tx("Closes the employee's current contract record. This does not change their employment status — use Archive on the employee profile to end employment.")}
           </p>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="termination-reason">Reason *</Label>
+            <Label htmlFor="termination-reason">{tx('Reason *')}</Label>
             <Textarea
               id="termination-reason"
               value={terminationReason}
@@ -51,10 +52,10 @@ export function ContractTerminatePage() {
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(backTo)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button type="button" variant="danger" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-              {submitting ? <Spinner className="h-4 w-4" /> : 'Terminate'}
+              {submitting ? <Spinner className="h-4 w-4" /> : tx('Terminate')}
             </Button>
           </div>
         </CardContent>

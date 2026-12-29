@@ -1,10 +1,11 @@
 import { FileEdit, Megaphone, Archive, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
+import { tx, txMap } from '@/lib/i18n'
 import type { Announcement, AnnouncementCategory, AnnouncementStatus, MilestoneType } from '@/types'
 import type { NotificationPriority } from '@/constants/statuses'
 
 /** communications.md §5 — Categories. `emergency` is §13's Broadcast. */
-export const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> = {
+export const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> = txMap({
   operations: 'Operations',
   hr: 'HR',
   finance: 'Finance',
@@ -13,13 +14,13 @@ export const ANNOUNCEMENT_CATEGORY_LABELS: Record<AnnouncementCategory, string> 
   events: 'Events',
   emergency: 'Emergency',
   general: 'General',
-}
+})
 
-export const ANNOUNCEMENT_STATUS_LABELS: Record<AnnouncementStatus, string> = {
+export const ANNOUNCEMENT_STATUS_LABELS: Record<AnnouncementStatus, string> = txMap({
   draft: 'Draft',
   published: 'Published',
   archived: 'Archived',
-}
+})
 
 /** STYLE_GUIDE.md § Shared components — StatusPill tone/icon mapping. */
 export const ANNOUNCEMENT_STATUS_TONE: Record<AnnouncementStatus, StatusTone> = {
@@ -43,12 +44,12 @@ export const PRIORITY_VARIANT: Record<NotificationPriority, 'neutral' | 'success
 }
 
 /** Auto-generated milestone posts — functions/src/communications/milestoneAnnouncements.ts. */
-export const MILESTONE_LABELS: Record<MilestoneType, string> = {
+export const MILESTONE_LABELS: Record<MilestoneType, string> = txMap({
   birthday: 'Birthday',
   anniversary: 'Work Anniversary',
   newHire: 'New Team Member',
   farewell: 'Farewell',
-}
+})
 
 export const MILESTONE_EMOJI: Record<MilestoneType, string> = {
   birthday: '🎂',
@@ -81,12 +82,12 @@ export function describeAudience(
 ): string {
   const parts = [
     announcement.outletIds.length === 0
-      ? 'All outlets'
+      ? tx('All outlets')
       : announcement.outletIds.map((id) => labelFor('outlet', id)).join(', '),
     announcement.departmentIds.length === 0
-      ? 'all departments'
+      ? tx('all departments')
       : announcement.departmentIds.map((id) => labelFor('department', id)).join(', '),
-    announcement.roleIds.length === 0 ? 'all roles' : announcement.roleIds.map((id) => labelFor('role', id)).join(', '),
+    announcement.roleIds.length === 0 ? tx('all roles') : announcement.roleIds.map((id) => labelFor('role', id)).join(', '),
   ]
   return parts.join(' · ')
 }

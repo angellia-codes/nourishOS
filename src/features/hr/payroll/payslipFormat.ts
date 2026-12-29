@@ -1,5 +1,7 @@
 import { STATUTORY_COMPONENTS } from '@/constants/payroll'
 import type { Payslip, PayslipLineItem } from '@/types'
+import { dateLocale, t } from '@/lib/i18n'
+import { useLanguageStore } from '@/store/languageStore'
 
 /**
  * Payslip render rules — payroll-components-payslip-design.md §10.
@@ -27,9 +29,9 @@ export function formatLineAmount(item: PayslipLineItem): string {
   return STATUTORY_IDS.has(item.componentId) ? '-' : ''
 }
 
-/** §10 — English labels; statutory programs keep their legal Indonesian name. */
+/** §10 — the line's own labels, in the language the slip is being read in. */
 export function lineLabel(item: PayslipLineItem): string {
-  return item.labelEn
+  return t({ en: item.labelEn, id: item.labelId || item.labelEn }, useLanguageStore.getState().lang)
 }
 
 /**
@@ -96,7 +98,7 @@ export function formatPeriod(period: string): string {
   const [year, month] = period.split('-')
   const date = new Date(Number(year), Number(month) - 1, 1)
   if (Number.isNaN(date.getTime())) return period
-  return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  return date.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
 }
 
 /** SHA-256 of the uploaded file text — §4.4's duplicate-upload guard, native, no dependency. */

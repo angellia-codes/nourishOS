@@ -1,5 +1,6 @@
 import { DEPARTMENTS, OUTLETS, type OrgOption } from '@/constants/organization'
 import { DISCIPLINARY_TYPE_LABELS, EMPLOYMENT_STATUS_LABELS, type DisciplinaryType } from '@/constants/hr'
+import { tx, txKey } from '@/lib/i18n'
 import { employedAsOf } from './turnover'
 import type { Employee } from '@/types'
 
@@ -43,7 +44,7 @@ export function departmentSlices(employees: Employee[], topN = 6): Slice[] {
 
   const head = counts.slice(0, topN)
   const rest = counts.slice(topN).reduce((sum, slice) => sum + slice.value, 0)
-  return [...head, { key: 'others', label: 'Others', value: rest }]
+  return [...head, { key: 'others', label: tx('Others'), value: rest }]
 }
 
 export function outletSlices(employees: Employee[]): Slice[] {
@@ -56,8 +57,8 @@ export function outletSlices(employees: Employee[]): Slice[] {
 export function genderSlices(employees: Employee[]): Slice[] {
   const counts = tally(employees, (e) => e.gender)
   return [
-    { key: 'male', label: 'Male', value: counts.get('male') ?? 0 },
-    { key: 'female', label: 'Female', value: counts.get('female') ?? 0 },
+    { key: 'male', label: tx('Male'), value: counts.get('male') ?? 0 },
+    { key: 'female', label: tx('Female'), value: counts.get('female') ?? 0 },
   ]
 }
 
@@ -103,11 +104,11 @@ export function disciplinarySlices(employees: Employee[]): { slices: Slice[]; no
 }
 
 const AGE_BANDS: { label: string; min: number; max: number }[] = [
-  { label: 'Below 25', min: 0, max: 24 },
+  { get label() { return tx('Below 25') }, min: 0, max: 24 },
   { label: '25 - 35', min: 25, max: 35 },
   { label: '36 - 45', min: 36, max: 45 },
   { label: '46 - 55', min: 46, max: 55 },
-  { label: 'Above 55', min: 56, max: 200 },
+  { get label() { return tx('Above 55') }, min: 56, max: 200 },
 ]
 
 /** Whole years as of `asOfIso`, from a 'YYYY-MM-DD' birth date. Null when unparseable. */
@@ -164,7 +165,7 @@ export interface TrendPoint {
   value: number
 }
 
-export const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const MONTH_LABELS = [txKey('Jan'), txKey('Feb'), txKey('Mar'), txKey('Apr'), txKey('May'), txKey('Jun'), txKey('Jul'), txKey('Aug'), txKey('Sep'), txKey('Oct'), txKey('Nov'), txKey('Dec')]
 
 /**
  * Headcount at the end of each of the last `months` months, reconstructed from
@@ -184,7 +185,7 @@ export function headcountTrend(employees: Employee[], asOfIso: string, months = 
     const measureAt = offset === 0 ? asOfIso : monthEnd(monthStart)
     points.push({
       month: monthStart.slice(0, 7),
-      label: MONTH_LABELS[Number(monthStart.slice(5, 7)) - 1],
+      label: tx(MONTH_LABELS[Number(monthStart.slice(5, 7)) - 1]),
       value: employees.filter((employee) => employedAsOf(employee, measureAt)).length,
     })
   }

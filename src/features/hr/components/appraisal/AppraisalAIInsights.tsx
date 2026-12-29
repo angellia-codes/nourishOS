@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import type { AppraisalAIInsights as AIInsightsData } from '@/types'
 
 interface AppraisalAIInsightsProps {
@@ -10,15 +11,16 @@ interface AppraisalAIInsightsProps {
 }
 
 export function AppraisalAIInsights({ insights, onGenerate, isGenerating, canGenerate }: AppraisalAIInsightsProps) {
+  useLang()
   return (
     <Card className="border-accent/30 bg-accent/[0.03]">
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <div>
           <CardTitle className="flex items-center gap-2 text-base">
             <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
-            AI Development Insights
+            {tx('AI Development Insights')}
           </CardTitle>
-          <CardDescription>Generated on demand — never automatic.</CardDescription>
+          <CardDescription>{tx('Generated on demand — never automatic.')}</CardDescription>
         </div>
         <Button
           type="button"
@@ -28,7 +30,7 @@ export function AppraisalAIInsights({ insights, onGenerate, isGenerating, canGen
           loading={isGenerating}
           disabled={!canGenerate || isGenerating}
         >
-          {insights ? 'Regenerate' : 'Generate AI Insights'}
+          {insights ? tx('Regenerate') : tx('Generate AI Insights')}
         </Button>
       </CardHeader>
 
@@ -36,7 +38,7 @@ export function AppraisalAIInsights({ insights, onGenerate, isGenerating, canGen
         <CardContent className="space-y-4">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Suggested Training
+              {tx('Suggested Training')}
             </p>
             <div className="flex flex-wrap gap-2">
               {insights.trainingSuggestions.map((suggestion, i) => (
@@ -51,7 +53,7 @@ export function AppraisalAIInsights({ insights, onGenerate, isGenerating, canGen
           </div>
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Development Comment
+              {tx('Development Comment')}
             </p>
             <p className="rounded-lg border border-border bg-surface p-4 text-sm leading-relaxed text-foreground">
               {insights.developmentComment}
@@ -62,7 +64,7 @@ export function AppraisalAIInsights({ insights, onGenerate, isGenerating, canGen
 
       {!insights && !canGenerate && (
         <CardContent>
-          <p className="text-sm text-muted-foreground">Submit the review to unlock AI insights.</p>
+          <p className="text-sm text-muted-foreground">{tx('Submit the review to unlock AI insights.')}</p>
         </CardContent>
       )}
     </Card>

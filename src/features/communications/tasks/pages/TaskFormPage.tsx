@@ -13,8 +13,9 @@ import {
   Textarea,
 } from '@/components/ui'
 import { ROLE_LABELS } from '@/constants'
-import { PRIORITY, TASK_TYPE, type Priority, type TaskType } from '@/constants/statuses'
+import { PRIORITY, TASK_TYPE, type Priority, type TaskType, codeLabel } from '@/constants/statuses'
 import { useAuth, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { taskService, userService } from '@/services/shared'
 import { TASK_TYPE_LABELS } from '../taskFormat'
 
@@ -27,6 +28,7 @@ import { TASK_TYPE_LABELS } from '../taskFormat'
  * which module produced the task, and a hand-created one comes from here.
  */
 export function TaskFormPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { user } = useAuth()
@@ -74,10 +76,10 @@ export function TaskFormPage() {
         priority,
         dueDate: dueDate || undefined,
       })
-      toast.success('Task created.')
+      toast.success(tx('Task created.'))
       navigate(`/communications/tasks/${taskId}`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not create the task.')
+      toast.error(error instanceof Error ? error.message : tx('Could not create the task.'))
     } finally {
       setSubmitting(false)
     }
@@ -85,20 +87,20 @@ export function TaskFormPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">New Task</h1>
+      <h1 className="text-xl font-semibold text-foreground">{tx('New Task')}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Details</CardTitle>
+          <CardTitle>{tx('Details')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="taskTitle">Title</Label>
+            <Label htmlFor="taskTitle">{tx('Title')}</Label>
             <Input id="taskTitle" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="taskDescription">Description</Label>
+            <Label htmlFor="taskDescription">{tx('Description')}</Label>
             <Textarea
               id="taskDescription"
               rows={4}
@@ -109,7 +111,7 @@ export function TaskFormPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="taskType">Type</Label>
+              <Label htmlFor="taskType">{tx('Type')}</Label>
               <Select id="taskType" value={taskType} onChange={(e) => setTaskType(e.target.value as TaskType)}>
                 {Object.values(TASK_TYPE).map((value) => (
                   <option key={value} value={value}>
@@ -119,7 +121,7 @@ export function TaskFormPage() {
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="taskPriority">Priority</Label>
+              <Label htmlFor="taskPriority">{tx('Priority')}</Label>
               <Select
                 id="taskPriority"
                 value={priority}
@@ -127,13 +129,13 @@ export function TaskFormPage() {
               >
                 {Object.values(PRIORITY).map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {codeLabel(value)}
                   </option>
                 ))}
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="taskDue">Due date</Label>
+              <Label htmlFor="taskDue">{tx('Due date')}</Label>
               <Input id="taskDue" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
@@ -142,13 +144,13 @@ export function TaskFormPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Assign to</CardTitle>
+          <CardTitle>{tx('Assign to')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {directoryDenied ? (
             <>
               <p className="text-sm text-muted-foreground">
-                The staff directory is unavailable, so only self-assignment is possible right now.
+                {tx('The staff directory is unavailable, so only self-assignment is possible right now.')}
               </p>
               {user && (
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
@@ -158,17 +160,17 @@ export function TaskFormPage() {
                       setAssignedTo((ids) => (ids.includes(user.uid) ? [] : [user.uid]))
                     }
                   />
-                  Assign to myself
+                  {tx('Assign to myself')}
                 </label>
               )}
             </>
           ) : (
             <>
               <Input
-                placeholder="Search people"
+                placeholder={tx('Search people')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search people"
+                aria-label={tx('Search people')}
               />
               <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
                 {candidates.map((entry) => (
@@ -191,7 +193,7 @@ export function TaskFormPage() {
                   </label>
                 ))}
                 {candidates.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nobody matches that search.</p>
+                  <p className="text-sm text-muted-foreground">{tx('Nobody matches that search.')}</p>
                 )}
               </div>
             </>
@@ -201,10 +203,10 @@ export function TaskFormPage() {
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={() => navigate(-1)} disabled={submitting}>
-          Cancel
+          {tx('Cancel')}
         </Button>
         <Button onClick={() => void handleSubmit()} disabled={!canSubmit}>
-          Create task
+          {tx('Create task')}
         </Button>
       </div>
     </div>

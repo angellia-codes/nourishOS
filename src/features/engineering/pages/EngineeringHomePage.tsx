@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Boxes, CalendarClock, Wrench } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The Engineering hub. Work Orders moved here from Operations (2026-08-25) —
@@ -19,31 +20,32 @@ const SUB_MODULES = [
   {
     to: '/engineering/work-orders',
     icon: Wrench,
-    title: 'Work Orders',
-    description: 'Maintenance requests, assigned through to closed.',
+    get title() { return tx('Work Orders') },
+    get description() { return tx('Maintenance requests, assigned through to closed.') },
   },
   {
     to: '/engineering/preventive-maintenance',
     icon: CalendarClock,
-    title: 'Preventive Maintenance',
-    description: 'Scheduled equipment servicing and inspection rounds.',
+    get title() { return tx('Preventive Maintenance') },
+    get description() { return tx('Scheduled equipment servicing and inspection rounds.') },
   },
   {
     to: '/engineering/assets',
     icon: Boxes,
-    title: 'Assets',
-    description: 'Equipment register, location and service history.',
+    get title() { return tx('Assets') },
+    get description() { return tx('Equipment register, location and service history.') },
   },
 ]
 
 export function EngineeringHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Engineering</h1>
-        <p className="text-sm text-muted-foreground">Maintenance, work orders and asset care.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('Engineering')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('Maintenance, work orders and asset care.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -57,7 +59,7 @@ export function EngineeringHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

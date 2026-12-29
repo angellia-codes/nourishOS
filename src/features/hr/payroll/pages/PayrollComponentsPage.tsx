@@ -5,6 +5,7 @@ import { Button } from '@/components/ui'
 import { LoadError, PermissionGuard, TableSkeleton } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as payrollService from '../payrollService'
 import { PayrollComponentForm, PayrollComponentTable } from '../components/registry'
 import type { PayrollComponent } from '@/types'
@@ -18,6 +19,7 @@ import type { UpsertPayrollComponentInput } from '../payrollService'
  * carries. Same shape as the Employee profile's Compensation card.
  */
 export function PayrollComponentsPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
 
@@ -35,10 +37,10 @@ export function PayrollComponentsPage() {
     setSaving(true)
     try {
       await payrollService.upsertPayrollComponent(input)
-      toast.success(editing ? 'Component updated.' : 'Component created.')
+      toast.success(editing ? tx('Component updated.') : tx('Component created.'))
       setEditing(undefined)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the component.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save the component.'))
     } finally {
       setSaving(false)
     }
@@ -50,11 +52,11 @@ export function PayrollComponentsPage() {
       const result = await payrollService.seedPayrollComponents()
       toast.success(
         result.created > 0
-          ? `Seeded ${result.created} component(s).`
-          : 'Nothing to seed — every standard component already exists.',
+          ? tx('Seeded {created} component(s).', { created: result.created })
+          : tx('Nothing to seed — every standard component already exists.'),
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not seed the components.')
+      toast.error(error instanceof Error ? error.message : tx('Could not seed the components.'))
     } finally {
       setSeeding(false)
     }
@@ -64,13 +66,13 @@ export function PayrollComponentsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label="Back">
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label={tx('Back')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
-            <h1 className="text-xl font-semibold text-foreground">Payroll components</h1>
+            <h1 className="text-xl font-semibold text-foreground">{tx('Payroll components')}</h1>
             <p className="text-sm text-muted-foreground">
-              What can appear as a line on a payslip, and in which CSV column.
+              {tx('What can appear as a line on a payslip, and in which CSV column.')}
             </p>
           </div>
         </div>
@@ -79,12 +81,12 @@ export function PayrollComponentsPage() {
             {components?.length === 0 && (
               <Button variant="secondary" onClick={handleSeed} loading={seeding}>
                 <Sprout className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Seed standard components
+                {tx('Seed standard components')}
               </Button>
             )}
             <Button onClick={() => setEditing(null)} disabled={components === null || editing !== undefined}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              New component
+              {tx('New component')}
             </Button>
           </div>
         </PermissionGuard>

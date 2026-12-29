@@ -11,6 +11,7 @@ import {
   type ReportTableColumn,
 } from '@/components/shared'
 import { OUTLETS, PERMISSIONS } from '@/constants'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCurrency } from '@/utils'
 import { useLoadState, useToast } from '@/hooks'
 import * as payrollService from '../payrollService'
@@ -30,6 +31,7 @@ const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) 
  * — an empty list here is the access rule working, not a missing read.
  */
 export function PayrollBatchDetailPage() {
+  useLang()
   const { batchId = '' } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -54,9 +56,9 @@ export function PayrollBatchDetailPage() {
     setSubmitting(true)
     try {
       await payrollService.submitPayrollBatch(batchId)
-      toast.success('Submitted for approval. Finance reviews it first.')
+      toast.success(tx('Submitted for approval. Finance reviews it first.'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not submit the batch.')
+      toast.error(error instanceof Error ? error.message : tx('Could not submit the batch.'))
     } finally {
       setSubmitting(false)
     }
@@ -69,7 +71,7 @@ export function PayrollBatchDetailPage() {
   if (batch === null) {
     return (
       <div className="mx-auto max-w-3xl">
-        <EmptyState title="Batch not found" description="It may have been removed, or you may not have access." />
+        <EmptyState title={tx('Batch not found')} description={tx('It may have been removed, or you may not have access.')} />
       </div>
     )
   }
@@ -78,16 +80,16 @@ export function PayrollBatchDetailPage() {
   const issued = batch.status === 'approved' || batch.status === 'completed'
 
   const columns: ReportTableColumn<Payslip>[] = [
-    { header: 'Employee', value: (p) => p.employeeNumber },
-    { header: 'Name', value: (p) => p.fullName },
-    { header: 'Outlet', value: (p) => p.outletName },
-    { header: 'Take home pay', value: (p) => formatCurrency(p.takeHomePay), align: 'right' },
+    { header: tx('Employee'), value: (p) => p.employeeNumber },
+    { header: tx('Name'), value: (p) => p.fullName },
+    { header: tx('Outlet'), value: (p) => p.outletName },
+    { header: tx('Take home pay'), value: (p) => formatCurrency(p.takeHomePay), align: 'right' },
     {
       header: '',
       align: 'right',
       value: (p) => (
         <Button variant="ghost" size="sm" onClick={() => navigate(`/hr/payroll/payslips/${p.id}`)}>
-          {p.supersededByPayslipId ? 'View (superseded)' : 'View slip'}
+          {p.supersededByPayslipId ? tx('View (superseded)') : tx('View slip')}
         </Button>
       ),
     },
@@ -97,14 +99,13 @@ export function PayrollBatchDetailPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label="Back">
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/payroll')} aria-label={tx('Back')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-xl font-semibold text-foreground">{formatPeriod(batch.period)}</h1>
             <p className="text-sm text-muted-foreground">
-              {batch.outletId ? (OUTLET_NAMES[batch.outletId] ?? batch.outletId) : 'All outlets'} · {batch.rowCount}{' '}
-              employee(s) · {batch.sourceFileName}
+              {tx('{value} · {rowCount} employee(s) · {sourceFileName}', { value: batch.outletId ? (OUTLET_NAMES[batch.outletId] ?? batch.outletId) : tx('All outlets'), rowCount: batch.rowCount, sourceFileName: batch.sourceFileName })}
             </p>
           </div>
         </div>
@@ -112,7 +113,7 @@ export function PayrollBatchDetailPage() {
           <PermissionGuard permission={PERMISSIONS.PAYROLL_IMPORT}>
             <Button onClick={handleSubmit} loading={submitting}>
               <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Submit for approval
+              {tx('Submit for approval')}
             </Button>
           </PermissionGuard>
         )}
@@ -120,7 +121,7 @@ export function PayrollBatchDetailPage() {
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle>Totals</CardTitle>
+          <CardTitle>{tx('Totals')}</CardTitle>
           {(() => {
             const display = BATCH_STATUS_DISPLAY[batch.status]
             return display ? (
@@ -132,17 +133,16 @@ export function PayrollBatchDetailPage() {
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
-            <Figure label="Total income" value={formatCurrency(batch.totals.totalIncome)} />
-            <Figure label="Total deduction" value={formatCurrency(batch.totals.totalDeduction)} />
-            <Figure label="Take home pay" value={formatCurrency(batch.totals.totalTakeHomePay)} />
-            <Figure label="Employer contributions" value={formatCurrency(batch.totals.totalEmployerCost)} />
+            <Figure label={tx('Total income')} value={formatCurrency(batch.totals.totalIncome)} />
+            <Figure label={tx('Total deduction')} value={formatCurrency(batch.totals.totalDeduction)} />
+            <Figure label={tx('Take home pay')} value={formatCurrency(batch.totals.totalTakeHomePay)} />
+            <Figure label={tx('Employer contributions')} value={formatCurrency(batch.totals.totalEmployerCost)} />
           </dl>
           {/* §3/§4.4 — the first two figures include the mirror on both sides by
               design. Saying so here stops anyone reconciling them against a
               cost report and concluding one of the two is broken. */}
           <p className="mt-3 text-xs text-muted-foreground">
-            Income and deduction totals each include {formatCurrency(batch.totals.totalEmployerCost)} of employer
-            contributions, which appear on both sides of the slip and net to zero. Take home pay is unaffected.
+            {tx('Income and deduction totals each include {totalEmployerCost} of employer contributions, which appear on both sides of the slip and net to zero. Take home pay is unaffected.', { totalEmployerCost: formatCurrency(batch.totals.totalEmployerCost) })}
           </p>
         </CardContent>
       </Card>
@@ -150,11 +150,11 @@ export function PayrollBatchDetailPage() {
       {batch.reconciliation.overriddenRows.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Statutory overrides</CardTitle>
+            <CardTitle>{tx('Statutory overrides')}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              {batch.reconciliation.overriddenRows.join(', ')} bypassed the statutory recompute with a recorded reason.
+              {tx('{value} bypassed the statutory recompute with a recorded reason.', { value: batch.reconciliation.overriddenRows.join(', ') })}
             </p>
           </CardContent>
         </Card>
@@ -163,7 +163,7 @@ export function PayrollBatchDetailPage() {
       {batch.reconciliation.warnings.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Warnings from import</CardTitle>
+            <CardTitle>{tx('Warnings from import')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ValidationIssueList issues={batch.reconciliation.warnings} severity="warning" />
@@ -173,16 +173,16 @@ export function PayrollBatchDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Payslips</CardTitle>
+          <CardTitle>{tx('Payslips')}</CardTitle>
         </CardHeader>
         <CardContent>
           {payslips.length === 0 ? (
             <EmptyState
-              title={issued ? 'No payslips' : 'Payslips are not readable yet'}
+              title={issued ? tx('No payslips') : tx('Payslips are not readable yet')}
               description={
                 issued
-                  ? 'This batch is approved but holds no payslips.'
-                  : 'The payslips exist but stay sealed until the batch is approved — that is what the approval authorises.'
+                  ? tx('This batch is approved but holds no payslips.')
+                  : tx('The payslips exist but stay sealed until the batch is approved — that is what the approval authorises.')
               }
             />
           ) : (

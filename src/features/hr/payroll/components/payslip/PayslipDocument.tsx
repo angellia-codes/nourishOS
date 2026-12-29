@@ -1,3 +1,4 @@
+import { tx, useLang } from '@/lib/i18n'
 import { buildPayslipColumns } from '../../payslipFormat'
 import { PayslipColumn } from './PayslipColumn'
 import { PayslipHeader } from './PayslipHeader'
@@ -19,6 +20,7 @@ import type { Payslip } from '@/types'
  * is still no PDF library anywhere in this repo.
  */
 export function PayslipDocument({ payslip }: { payslip: Payslip }) {
+  useLang()
   const { income, deduction } = buildPayslipColumns(payslip)
 
   return (
@@ -29,23 +31,23 @@ export function PayslipDocument({ payslip }: { payslip: Payslip }) {
         // §11 — a superseded slip keeps rendering, marked. Destroying it would
         // destroy the record that an error occurred.
         <p className="mt-4 border border-error/40 bg-error/5 px-3 py-2 text-sm font-medium text-error print:border-black print:bg-transparent print:text-foreground">
-          Superseded — replaced by a correction. This is no longer the payable figure.
+          {tx('Superseded — replaced by a correction. This is no longer the payable figure.')}
         </p>
       )}
       {payslip.supersedesPayslipId && (
         <p className="mt-4 border border-info/40 bg-info/5 px-3 py-2 text-sm font-medium text-info print:border-black print:bg-transparent print:text-foreground">
-          Correction — this payslip replaces an earlier one for the same period.
+          {tx('Correction — this payslip replaces an earlier one for the same period.')}
         </p>
       )}
 
       {/* Two columns side by side, each already padded to the same height so
           the mirror blocks read across as single rows (decision 11). */}
       <div className="mt-6 grid grid-cols-1 gap-x-8 md:grid-cols-2 print:grid-cols-2">
-        <PayslipColumn heading="Income" items={income} totalLabel="Total Income" total={payslip.totalIncome} />
+        <PayslipColumn heading={tx('Income')} items={income} totalLabel={tx('Total Income')} total={payslip.totalIncome} />
         <PayslipColumn
-          heading="Deduction"
+          heading={tx('Deduction')}
           items={deduction}
-          totalLabel="Total Deduction"
+          totalLabel={tx('Total Deduction')}
           total={payslip.totalDeduction}
         />
       </div>

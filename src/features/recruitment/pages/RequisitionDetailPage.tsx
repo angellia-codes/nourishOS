@@ -1,3 +1,4 @@
+import { APPROVAL_ACTION_LABELS, codeLabel } from '@/constants/statuses'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, UserPlus, X } from 'lucide-react'
@@ -27,6 +28,7 @@ import {
 import { COLLECTIONS, DEPARTMENTS, OUTLETS, PERMISSIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
 import { useAuth, useFirestoreQuery, useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { ApiError } from '@/services/api'
 import { approvalService, userService } from '@/services/shared'
@@ -71,6 +73,7 @@ function Field({ label, value }: { label: string; value: string }) {
  * form, because both are transitions rather than edits.
  */
 export function RequisitionDetailPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -157,7 +160,7 @@ export function RequisitionDetailPage() {
       })
       .catch(() => {
         if (cancelled) return
-        setCompensationError('Failed to load compensation.')
+        setCompensationError(tx('Failed to load compensation.'))
         setLoadingCompensation(false)
       })
     return () => {
@@ -195,9 +198,9 @@ export function RequisitionDetailPage() {
       const result = await recruitmentService.getRequisitionCompensation(requisitionId)
       setCompensation(result)
       setShowCompensationForm(false)
-      toast.success('Compensation updated.')
+      toast.success(tx('Compensation updated.'))
     } catch (error) {
-      setCompensationError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
+      setCompensationError(error instanceof ApiError ? error.message : tx('Something went wrong. Please try again.'))
     } finally {
       setSavingCompensation(false)
     }
@@ -224,11 +227,11 @@ export function RequisitionDetailPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <EmptyState
-          title="Not found"
-          description="That requisition no longer exists."
+          title={tx('Not found')}
+          description={tx('That requisition no longer exists.')}
           action={
             <Button variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Back to requisitions
+              {tx('Back to requisitions')}
             </Button>
           }
         />
@@ -247,10 +250,10 @@ export function RequisitionDetailPage() {
     setBusy(true)
     try {
       const { requisitionNumber } = await recruitmentService.submitRequisition(id)
-      toast.success(`${requisitionNumber} submitted for approval.`)
+      toast.success(tx('{requisitionNumber} submitted for approval.', { requisitionNumber }))
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not submit.')
+      toast.error(error instanceof Error ? error.message : tx('Could not submit.'))
     } finally {
       setBusy(false)
     }
@@ -260,13 +263,13 @@ export function RequisitionDetailPage() {
     setBusy(true)
     try {
       await recruitmentService.cancelRequisition(id, cancelReason.trim(), confirm)
-      toast.success('Requisition cancelled.')
+      toast.success(tx('Requisition cancelled.'))
       await load()
       setConfirmingCancel(false)
     } catch (error) {
       // The server refuses once, with a message about live candidates; the
       // second press passes confirm and goes through.
-      toast.error(error instanceof Error ? error.message : 'Could not cancel.')
+      toast.error(error instanceof Error ? error.message : tx('Could not cancel.'))
     } finally {
       setBusy(false)
     }
@@ -286,13 +289,13 @@ export function RequisitionDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.approveStep({ approvalRequestId, comments: decisionComment.trim() || undefined })
-      toast.success('Approved.')
+      toast.success(tx('Approved.'))
       setDecisionComment('')
       setRejecting(false)
       loadApprovalHistory()
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not approve.')
+      toast.error(error instanceof Error ? error.message : tx('Could not approve.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -303,13 +306,13 @@ export function RequisitionDetailPage() {
     setDecisionBusy(true)
     try {
       await approvalService.rejectStep({ approvalRequestId, comments: decisionComment.trim() })
-      toast.success('Rejected.')
+      toast.success(tx('Rejected.'))
       setDecisionComment('')
       setRejecting(false)
       loadApprovalHistory()
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not reject.')
+      toast.error(error instanceof Error ? error.message : tx('Could not reject.'))
     } finally {
       setDecisionBusy(false)
     }
@@ -319,11 +322,11 @@ export function RequisitionDetailPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label="Back to requisitions">
+          <Button variant="ghost" size="sm" onClick={() => navigate(LIST_ROUTE)} aria-label={tx('Back to requisitions')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
-            <p className="font-mono text-xs text-muted-foreground">{requisition.requisitionNumber ?? 'Draft'}</p>
+            <p className="font-mono text-xs text-muted-foreground">{requisition.requisitionNumber ?? tx('Draft')}</p>
             <h1 className="text-xl font-semibold text-foreground">
               {requisition.openings} × {requisition.position}
             </h1>
@@ -339,16 +342,16 @@ export function RequisitionDetailPage() {
       {approvalRequest && (
         <Card>
           <CardHeader>
-            <CardTitle>Approval</CardTitle>
+            <CardTitle>{tx('Approval')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {canDecide && (
               <div className="flex flex-col gap-2 rounded-md border border-border p-3">
-                <p className="text-sm text-foreground">This requisition is waiting on your decision.</p>
+                <p className="text-sm text-foreground">{tx('This requisition is waiting on your decision.')}</p>
                 <Textarea
-                  aria-label="Decision comment"
+                  aria-label={tx('Decision comment')}
                   rows={2}
-                  placeholder={rejecting ? 'Reason for rejecting (required)' : 'Comment (optional)'}
+                  placeholder={rejecting ? tx('Reason for rejecting (required)') : tx('Comment (optional)')}
                   value={decisionComment}
                   onChange={(e) => setDecisionComment(e.target.value)}
                 />
@@ -361,21 +364,21 @@ export function RequisitionDetailPage() {
                         onClick={() => void handleReject()}
                       >
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Confirm reject
+                        {tx('Confirm reject')}
                       </Button>
                       <Button variant="ghost" disabled={decisionBusy} onClick={() => setRejecting(false)}>
-                        Back
+                        {tx('Back')}
                       </Button>
                     </>
                   ) : (
                     <>
                       <Button disabled={decisionBusy} onClick={() => void handleApprove()}>
                         <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Approve
+                        {tx('Approve')}
                       </Button>
                       <Button variant="secondary" disabled={decisionBusy} onClick={() => setRejecting(true)}>
                         <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                        Reject
+                        {tx('Reject')}
                       </Button>
                     </>
                   )}
@@ -390,7 +393,7 @@ export function RequisitionDetailPage() {
                     variant={HISTORY_VARIANT[entry.action] ?? 'default'}
                     title={
                       <>
-                        <span className="font-medium">{names[entry.approverUid] ?? 'Approver'}</span> — {entry.action}
+                        <span className="font-medium">{names[entry.approverUid] ?? tx('Approver')}</span> — {APPROVAL_ACTION_LABELS[entry.action] ?? entry.action}
                         {entry.comments ? `: "${entry.comments}"` : ''}
                       </>
                     }
@@ -405,29 +408,29 @@ export function RequisitionDetailPage() {
 
       <Card>
         <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
-          <Field label="Outlet" value={OUTLET_NAMES[requisition.outletId] ?? requisition.outletId} />
-          <Field label="Department" value={DEPARTMENT_NAMES[requisition.departmentId] ?? requisition.departmentId} />
-          <Field label="Employment type" value={EMPLOYMENT_TYPE_LABELS[requisition.employmentType] ?? requisition.employmentType} />
+          <Field label={tx('Outlet')} value={OUTLET_NAMES[requisition.outletId] ?? requisition.outletId} />
+          <Field label={tx('Department')} value={DEPARTMENT_NAMES[requisition.departmentId] ?? requisition.departmentId} />
+          <Field label={tx('Employment type')} value={EMPLOYMENT_TYPE_LABELS[requisition.employmentType] ?? requisition.employmentType} />
           {requisition.contractType && (
-            <Field label="Contract type" value={CONTRACT_TYPE_LABELS[requisition.contractType]} />
+            <Field label={tx('Contract type')} value={CONTRACT_TYPE_LABELS[requisition.contractType]} />
           )}
-          <Field label="Requisition type" value={REQUISITION_TYPE_LABELS[requisition.requisitionType] ?? requisition.requisitionType} />
-          <Field label="Target join date" value={requisition.targetJoinDate} />
-          <Field label="Budgeted" value={requisition.budgeted ? 'Yes' : 'No'} />
-          <Field label="Filled" value={`${requisition.filledCount} of ${requisition.openings}`} />
-          <Field label="Vacancy stage" value={requisition.vacancyStage ?? 'Not open yet'} />
+          <Field label={tx('Requisition type')} value={REQUISITION_TYPE_LABELS[requisition.requisitionType] ?? requisition.requisitionType} />
+          <Field label={tx('Target join date')} value={requisition.targetJoinDate} />
+          <Field label={tx('Budgeted')} value={requisition.budgeted ? tx('Yes') : tx('No')} />
+          <Field label={tx('Filled')} value={tx('{filledCount} of {openings}', { filledCount: requisition.filledCount, openings: requisition.openings })} />
+          <Field label={tx('Vacancy stage')} value={requisition.vacancyStage ? codeLabel(requisition.vacancyStage) : tx('Not open yet')} />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Justification</CardTitle>
+          <CardTitle>{tx('Justification')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 p-4 pt-0 text-sm text-foreground">
           <p className="whitespace-pre-wrap">{requisition.justification}</p>
-          <Field label="Key responsibilities" value={requisition.responsibilities} />
-          <Field label="Requirements" value={requisition.requirements} />
-          <Field label="Work schedule" value={requisition.workSchedule} />
+          <Field label={tx('Key responsibilities')} value={requisition.responsibilities} />
+          <Field label={tx('Requirements')} value={requisition.requirements} />
+          <Field label={tx('Work schedule')} value={requisition.workSchedule} />
         </CardContent>
       </Card>
 
@@ -435,10 +438,10 @@ export function RequisitionDetailPage() {
       <PermissionGuard permission={PERMISSIONS.RECRUITMENT_VIEW_COMPENSATION}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle>Compensation</CardTitle>
+            <CardTitle>{tx('Compensation')}</CardTitle>
             {!showCompensationForm && (
               <Button variant="secondary" size="sm" onClick={openCompensationForm}>
-                {compensation ? 'Edit' : 'Set compensation'}
+                {compensation ? tx('Edit') : tx('Set compensation')}
               </Button>
             )}
           </CardHeader>
@@ -447,7 +450,7 @@ export function RequisitionDetailPage() {
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="salaryMin">Salary min (IDR) *</Label>
+                    <Label htmlFor="salaryMin">{tx('Salary min (IDR) *')}</Label>
                     <Input
                       id="salaryMin"
                       type="number"
@@ -457,7 +460,7 @@ export function RequisitionDetailPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="salaryMax">Salary max (IDR) *</Label>
+                    <Label htmlFor="salaryMax">{tx('Salary max (IDR) *')}</Label>
                     <Input
                       id="salaryMax"
                       type="number"
@@ -467,7 +470,7 @@ export function RequisitionDetailPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="positionAllowance">Position allowance</Label>
+                    <Label htmlFor="positionAllowance">{tx('Position allowance')}</Label>
                     <Input
                       id="positionAllowance"
                       type="number"
@@ -477,7 +480,7 @@ export function RequisitionDetailPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="phoneAllowance">Phone allowance</Label>
+                    <Label htmlFor="phoneAllowance">{tx('Phone allowance')}</Label>
                     <Input
                       id="phoneAllowance"
                       type="number"
@@ -487,7 +490,7 @@ export function RequisitionDetailPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="transportationAllowance">Transportation allowance</Label>
+                    <Label htmlFor="transportationAllowance">{tx('Transportation allowance')}</Label>
                     <Input
                       id="transportationAllowance"
                       type="number"
@@ -502,14 +505,14 @@ export function RequisitionDetailPage() {
                 {compensationError && <ErrorMessage message={compensationError} />}
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" onClick={() => setShowCompensationForm(false)}>
-                    Cancel
+                    {tx('Cancel')}
                   </Button>
                   <Button
                     onClick={() => void handleSaveCompensation()}
                     disabled={!compensationForm.salaryMin || !compensationForm.salaryMax}
                     loading={savingCompensation}
                   >
-                    Save
+                    {tx('Save')}
                   </Button>
                 </div>
               </div>
@@ -519,16 +522,16 @@ export function RequisitionDetailPage() {
               <ErrorMessage message={compensationError} />
             ) : compensation ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <Field label="Salary range" value={`${compensation.salaryMin.toLocaleString('id-ID')} – ${compensation.salaryMax.toLocaleString('id-ID')}`} />
-                <Field label="Position allowance" value={compensation.positionAllowance?.toLocaleString('id-ID') ?? '—'} />
-                <Field label="Phone allowance" value={compensation.phoneAllowance?.toLocaleString('id-ID') ?? '—'} />
+                <Field label={tx('Salary range')} value={`${compensation.salaryMin.toLocaleString('id-ID')} – ${compensation.salaryMax.toLocaleString('id-ID')}`} />
+                <Field label={tx('Position allowance')} value={compensation.positionAllowance?.toLocaleString('id-ID') ?? '—'} />
+                <Field label={tx('Phone allowance')} value={compensation.phoneAllowance?.toLocaleString('id-ID') ?? '—'} />
                 <Field
-                  label="Transportation allowance"
+                  label={tx('Transportation allowance')}
                   value={compensation.transportationAllowance?.toLocaleString('id-ID') ?? '—'}
                 />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No compensation data on file.</p>
+              <p className="text-sm text-muted-foreground">{tx('No compensation data on file.')}</p>
             )}
           </CardContent>
         </Card>
@@ -537,7 +540,7 @@ export function RequisitionDetailPage() {
       {/* Attachments — §3-D org chart excerpt, workload evidence, event brief */}
       <Card>
         <CardHeader>
-          <CardTitle>Attachments</CardTitle>
+          <CardTitle>{tx('Attachments')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {canAct && <FileUpload module="hr" resourceType="requisitionAttachment" resourceId={id} />}
@@ -552,17 +555,17 @@ export function RequisitionDetailPage() {
               {requisition.status === 'draft' && (
                 <>
                   <Button onClick={handleSubmit} loading={busy}>
-                    Submit for approval
+                    {tx('Submit for approval')}
                   </Button>
                   <Button variant="secondary" onClick={() => navigate(`/recruitment/requisitions/${id}/edit`)} disabled={busy}>
-                    Edit draft
+                    {tx('Edit draft')}
                   </Button>
                 </>
               )}
               {canAddCandidates && (
                 <Button onClick={() => navigate(`/recruitment/candidates/new?requisitionId=${id}`)} disabled={busy}>
                   <UserPlus className="mr-1 h-4 w-4" aria-hidden="true" />
-                  Add candidate
+                  {tx('Add candidate')}
                 </Button>
               )}
             </div>
@@ -570,22 +573,22 @@ export function RequisitionDetailPage() {
             {confirmingCancel ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Input
-                  aria-label="Cancellation reason"
+                  aria-label={tx('Cancellation reason')}
                   className="w-56"
-                  placeholder="Reason"
+                  placeholder={tx('Reason')}
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                 />
                 <Button variant="danger" onClick={() => handleCancel(true)} loading={busy}>
-                  Confirm cancel
+                  {tx('Confirm cancel')}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmingCancel(false)} disabled={busy}>
-                  Keep
+                  {tx('Keep')}
                 </Button>
               </div>
             ) : (
               <Button variant="ghost" onClick={() => setConfirmingCancel(true)} disabled={busy}>
-                Cancel requisition
+                {tx('Cancel requisition')}
               </Button>
             )}
           </CardContent>
@@ -594,15 +597,15 @@ export function RequisitionDetailPage() {
 
       <div className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Candidates ({candidates.length})
+          {tx('Candidates ({candidatesCount})', { candidatesCount: candidates.length })}
         </h2>
         {candidates.length === 0 ? (
           <EmptyState
-            title="No candidates yet"
+            title={tx('No candidates yet')}
             description={
               requisition.status === 'approved'
-                ? 'Add the first applicant against this vacancy.'
-                : 'Candidates can only be added once the requisition is approved.'
+                ? tx('Add the first applicant against this vacancy.')
+                : tx('Candidates can only be added once the requisition is approved.')
             }
           />
         ) : (

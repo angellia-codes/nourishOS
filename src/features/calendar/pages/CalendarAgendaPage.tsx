@@ -5,6 +5,8 @@ import { Badge, Button, Card, CardContent, Select, Spinner, Tabs, TabPanel } fro
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, PERMISSIONS } from '@/constants'
 import { useLoadState, useToast } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
+import { codeLabel } from '@/constants/statuses'
 import * as calendarService from '../calendarService'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { CalendarMonthView } from '../components/CalendarMonthView'
@@ -23,6 +25,7 @@ const OUTLET_NAMES: Record<string, string> = Object.fromEntries(OUTLETS.map((o) 
 
 /** Executive Calendar agenda — HR_OPERATIONS.md §9.2-F02 (agenda/list view). */
 export function CalendarAgendaPage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
@@ -66,9 +69,9 @@ export function CalendarAgendaPage() {
     setCancellingId(event.id)
     try {
       await calendarService.cancelCalendarEvent(event.id)
-      toast.success(`"${event.title}" cancelled — the Google Calendar copy is removed too.`)
+      toast.success(tx('"{title}" cancelled — the Google Calendar copy is removed too.', { title: event.title }))
     } catch {
-      toast.error('Could not cancel this event. Please try again.')
+      toast.error(tx('Could not cancel this event. Please try again.'))
     } finally {
       setCancellingId(null)
     }
@@ -83,21 +86,21 @@ export function CalendarAgendaPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Executive Calendar</h1>
-          <p className="text-sm text-muted-foreground">Meetings, interviews, reviews and events from today onward.</p>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Executive Calendar')}</h1>
+          <p className="text-sm text-muted-foreground">{tx('Meetings, interviews, reviews and events from today onward.')}</p>
         </div>
         <PermissionGuard permission={PERMISSIONS.CALENDAR_CREATE}>
           <Button onClick={() => navigate('/calendar/new')}>
             <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            New Event
+            {tx('New Event')}
           </Button>
         </PermissionGuard>
       </div>
 
       <Tabs
         items={[
-          { value: 'agenda', label: 'Agenda' },
-          { value: 'month', label: 'Month' },
+          { value: 'agenda', label: tx('Agenda') },
+          { value: 'month', label: tx('Month') },
         ]}
         value={view}
         onValueChange={(v) => setView(v as 'agenda' | 'month')}
@@ -108,32 +111,32 @@ export function CalendarAgendaPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as CalendarEventType | '')} aria-label="Filter by type">
-              <option value="">All types</option>
+            <Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as CalendarEventType | '')} aria-label={tx('Filter by type')}>
+              <option value="">{tx('All types')}</option>
               {Object.keys(EVENT_TYPE_LABELS).map((type) => (
                 <option key={type} value={type}>
                   {EVENT_TYPE_LABELS[type as CalendarEventType]}
                 </option>
               ))}
             </Select>
-            <Select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} aria-label="Filter by department">
-              <option value="">All departments</option>
+            <Select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} aria-label={tx('Filter by department')}>
+              <option value="">{tx('All departments')}</option>
               {departmentIds.map((id) => (
                 <option key={id} value={id}>
                   {DEPARTMENT_NAMES[id] ?? id}
                 </option>
               ))}
             </Select>
-            <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label="Filter by outlet">
-              <option value="">All outlets</option>
+            <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label={tx('Filter by outlet')}>
+              <option value="">{tx('All outlets')}</option>
               {outletIds.map((id) => (
                 <option key={id} value={id}>
                   {OUTLET_NAMES[id] ?? id}
                 </option>
               ))}
             </Select>
-            <Select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} aria-label="Filter by owner">
-              <option value="">All owners</option>
+            <Select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} aria-label={tx('Filter by owner')}>
+              <option value="">{tx('All owners')}</option>
               {ownerIds.map((uid) => (
                 <option key={uid} value={uid}>
                   {ownerName.get(uid) ?? uid}
@@ -150,11 +153,11 @@ export function CalendarAgendaPage() {
             ) : filteredEvents.length === 0 && events.length > 0 ? (
               <EmptyState
                 icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
-                title="No events match these filters"
-                description="Clear the filters to see everything coming up."
+                title={tx('No events match these filters')}
+                description={tx('Clear the filters to see everything coming up.')}
                 action={
                   <Button variant="secondary" onClick={clearFilters}>
-                    Clear filters
+                    {tx('Clear filters')}
                   </Button>
                 }
               />
@@ -177,13 +180,14 @@ function CalendarAgendaBody({
   cancellingId: string | null
   onCancel: (event: CalendarEvent) => void
 }) {
+  useLang()
   return (
     <div className="flex flex-col gap-4">
       {days.length === 0 ? (
         <EmptyState
           icon={<CalendarDays className="h-8 w-8" aria-hidden="true" />}
-          title="Nothing scheduled"
-          description="Upcoming meetings, interviews and reviews will appear here."
+          title={tx('Nothing scheduled')}
+          description={tx('Upcoming meetings, interviews and reviews will appear here.')}
         />
       ) : (
         days.map(([dayKey, dayEvents]) => (
@@ -207,14 +211,14 @@ function CalendarAgendaBody({
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`font-medium text-foreground ${cancelled ? 'line-through' : ''}`}>
-                            {event.title}
+                            {txServer(event.title)}
                           </span>
-                          <Badge variant={EVENT_PRIORITY_VARIANT[event.priority]}>{event.priority}</Badge>
-                          {cancelled && <Badge variant="neutral">Cancelled</Badge>}
-                          {pendingApproval && <Badge variant="warning">Pending Approval</Badge>}
+                          <Badge variant={EVENT_PRIORITY_VARIANT[event.priority]}>{codeLabel(event.priority)}</Badge>
+                          {cancelled && <Badge variant="neutral">{tx('Cancelled')}</Badge>}
+                          {pendingApproval && <Badge variant="warning">{tx('Pending Approval')}</Badge>}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {event.allDay ? 'All day' : `${formatEventTime(start)} – ${formatEventTime(end)}`} ·{' '}
+                          {event.allDay ? tx('All day') : `${formatEventTime(start)} – ${formatEventTime(end)}`} ·{' '}
                           {EVENT_TYPE_LABELS[event.eventType]}
                         </p>
                       </div>
@@ -225,7 +229,7 @@ function CalendarAgendaBody({
                             onClick={() => onCancel(event)}
                             disabled={cancellingId === event.id}
                           >
-                            {cancellingId === event.id ? <Spinner className="h-4 w-4" /> : 'Cancel'}
+                            {cancellingId === event.id ? <Spinner className="h-4 w-4" /> : tx('Cancel')}
                           </Button>
                         </PermissionGuard>
                       )}
@@ -234,8 +238,7 @@ function CalendarAgendaBody({
                     <div className="flex flex-wrap gap-4 pl-[22px] text-sm text-muted-foreground">
                       <span className="flex items-center gap-1.5">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                        {event.participants.length} participant{event.participants.length === 1 ? '' : 's'}
-                        {event.otherParticipants && ` + ${event.otherParticipants}`}
+                        {tx('{participantsCount} participant{s}{value}', { participantsCount: event.participants.length, s: event.participants.length === 1 ? '' : 's', value: event.otherParticipants && ` + ${event.otherParticipants}` })}
                       </span>
                       {event.location && (
                         <span className="flex items-center gap-1.5">

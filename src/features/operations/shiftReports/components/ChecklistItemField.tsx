@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Camera, Check, Circle, X } from 'lucide-react'
 import { Button, Textarea } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { MAX_CHECKLIST_PHOTOS } from '../shiftReportFormat'
 
 /** A stamped photo held on the device until the report is submitted. */
@@ -45,6 +46,7 @@ export function ChecklistItemField({
   onPhotoTaken,
   onPhotoRemoved,
 }: ChecklistItemFieldProps) {
+  useLang()
   const cameraRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -60,8 +62,8 @@ export function ChecklistItemField({
 
       <Textarea
         id={`sr-notes-${id}`}
-        aria-label={`Notes: ${label}`}
-        placeholder="Notes"
+        aria-label={tx('Notes: {label}', { label })}
+        placeholder={tx('Notes')}
         rows={1}
         maxLength={500}
         className="min-h-[44px]"
@@ -76,7 +78,7 @@ export function ChecklistItemField({
               <a href={photo.previewUrl} target="_blank" rel="noopener noreferrer">
                 <img
                   src={photo.previewUrl}
-                  alt={`${label}, photo ${index + 1}`}
+                  alt={tx('{label}, photo {value}', { label, value: index + 1 })}
                   className="aspect-square w-full rounded-md border border-border object-cover object-bottom"
                 />
               </a>
@@ -85,7 +87,7 @@ export function ChecklistItemField({
                 variant="secondary"
                 size="icon"
                 className="absolute right-1 top-1 h-8 w-8"
-                aria-label={`Remove photo ${index + 1}: ${label}`}
+                aria-label={tx('Remove photo {value}: {label}', { value: index + 1, label })}
                 onClick={() => onPhotoRemoved(photo.id)}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -103,11 +105,11 @@ export function ChecklistItemField({
           className="self-start"
           disabled={cameraDisabled}
           loading={stamping}
-          aria-label={`Take photo: ${label}`}
+          aria-label={tx('Take photo: {label}', { label })}
           onClick={() => cameraRef.current?.click()}
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
-          {draft.photos.length === 0 ? 'Take photo' : 'Add another photo'}
+          {draft.photos.length === 0 ? tx('Take photo') : tx('Add another photo')}
         </Button>
       )}
       <input

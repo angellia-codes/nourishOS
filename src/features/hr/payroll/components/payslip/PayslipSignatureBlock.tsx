@@ -1,3 +1,4 @@
+import { tx, useLang } from '@/lib/i18n'
 import type { Payslip } from '@/types'
 
 /**
@@ -9,18 +10,19 @@ import type { Payslip } from '@/types'
  * signer to capture.
  */
 export function PayslipSignatureBlock({ payslip }: { payslip: Payslip }) {
+  useLang()
   return (
     <footer className="mt-10">
       <div className="flex flex-wrap justify-between gap-8">
-        <SignatureLine caption="Received by," name={payslip.fullName} />
-        <SignatureLine caption="Approved by," name="Nourish Group Indonesia" />
+        <SignatureLine caption={tx('Received by,')} name={payslip.fullName} />
+        <SignatureLine caption={tx('Approved by,')} name="Nourish Group Indonesia" />
       </div>
 
       {payslip.statutoryOverrideReason && (
         // §6.4/§12 — an audited bypass leaves a trace on the artifact itself,
         // not only in the audit log.
         <p className="mt-8 border-t border-border pt-2 text-xs text-muted-foreground">
-          Statutory note: {payslip.statutoryOverrideReason}
+          {tx('Statutory note: {statutoryOverrideReason}', { statutoryOverrideReason: payslip.statutoryOverrideReason })}
         </p>
       )}
     </footer>

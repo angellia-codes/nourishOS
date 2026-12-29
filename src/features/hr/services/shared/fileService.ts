@@ -1,4 +1,5 @@
 import { ref, uploadBytesResumable, getDownloadURL, type UploadTaskSnapshot } from 'firebase/storage'
+import { tx } from '@/lib/i18n'
 import { storage } from '@/services/firebase'
 import { callFunction } from '@/services/api'
 import { getDocument } from '@/services/firestore'
@@ -61,7 +62,7 @@ export async function uploadFile(input: UploadFileInput): Promise<FileMetadata> 
 
   const metadata = await getDocument<FileMetadata>(COLLECTIONS.FILES, fileId)
   if (!metadata) {
-    throw new Error('File uploaded but its metadata could not be retrieved. Refresh and check again.')
+    throw new Error(tx('File uploaded but its metadata could not be retrieved. Refresh and check again.'))
   }
   return metadata
 }

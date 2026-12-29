@@ -6,6 +6,7 @@ import { DetailSkeleton, EmptyState, LoadError, RecordPhotoEditor } from '@/comp
 import { toLoadFailure, useFirestoreDoc, useFirestoreQuery, usePermissions, useToast } from '@/hooks'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { OUTLETS } from '@/constants/organization'
+import { tx, txServer, useLang } from '@/lib/i18n'
 import { where, orderBy } from '@/services/firestore'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { formatDateTime } from '@/utils/date'
@@ -36,6 +37,7 @@ const PERMISSION_FOR_STATUS: Partial<Record<WorkOrderStatus, string>> = {
 }
 
 export function WorkOrderDetailPage() {
+  useLang()
   const { workOrderId } = useParams<{ workOrderId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -70,10 +72,10 @@ export function WorkOrderDetailPage() {
   if (!workOrder) {
     return (
       <EmptyState
-        title="Work order not found"
+        title={tx('Work order not found')}
         action={
           <Button type="button" variant="secondary" onClick={() => navigate('/engineering/work-orders')}>
-            Back to work orders
+            {tx('Back to work orders')}
           </Button>
         }
       />
@@ -105,9 +107,9 @@ export function WorkOrderDetailPage() {
         resolutionNotes: requiresResolutionNotes ? resolutionNotes : undefined,
       })
       setProgressNote('')
-      toast.success(`Status moved to ${WORK_ORDER_STATUS_LABELS[nextStatus]}.`)
+      toast.success(tx('Status moved to {nextStatus}.', { nextStatus: WORK_ORDER_STATUS_LABELS[nextStatus] }))
     } catch {
-      toast.error('Failed to update status. Please try again.')
+      toast.error(tx('Failed to update status. Please try again.'))
     } finally {
       setAdvancing(false)
     }
@@ -116,11 +118,11 @@ export function WorkOrderDetailPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/work-orders')} aria-label="Back">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/engineering/work-orders')} aria-label={tx('Back')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <div className="flex-1">
-          <h1 className="text-xl font-semibold text-foreground">{workOrder.title}</h1>
+          <h1 className="text-xl font-semibold text-foreground">{txServer(workOrder.title)}</h1>
           <p className="text-sm text-muted-foreground">{workOrder.location}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -137,21 +139,21 @@ export function WorkOrderDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Description</CardTitle>
+          <CardTitle>{tx('Description')}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-foreground">{workOrder.description}</CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Photos — Before</CardTitle>
+          <CardTitle>{tx('Photos — Before')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <RecordPhotoEditor
             module="operations"
             resourceType={WORK_ORDER_PHOTO_BEFORE}
             resourceId={workOrder.id}
-            label="Before photo"
+            label={tx('Before photo')}
             stampLines={[outletName]}
             max={5}
           />
@@ -160,15 +162,15 @@ export function WorkOrderDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Photos — After</CardTitle>
+          <CardTitle>{tx('Photos — After')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <p className="text-xs text-muted-foreground">Required before a work order can be completed.</p>
+          <p className="text-xs text-muted-foreground">{tx('Required before a work order can be completed.')}</p>
           <RecordPhotoEditor
             module="operations"
             resourceType={WORK_ORDER_PHOTO_AFTER}
             resourceId={workOrder.id}
-            label="After photo"
+            label={tx('After photo')}
             stampLines={[outletName]}
             max={5}
           />
@@ -178,7 +180,7 @@ export function WorkOrderDetailPage() {
       {workOrder.progressNotes?.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Progress Notes</CardTitle>
+            <CardTitle>{tx('Progress Notes')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {workOrder.progressNotes.map((entry) => (
@@ -194,7 +196,7 @@ export function WorkOrderDetailPage() {
       {workOrder.resolutionNotes && (
         <Card>
           <CardHeader>
-            <CardTitle>Resolution Notes</CardTitle>
+            <CardTitle>{tx('Resolution Notes')}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-foreground">{workOrder.resolutionNotes}</CardContent>
         </Card>
@@ -203,12 +205,12 @@ export function WorkOrderDetailPage() {
       {nextStatus && canAdvance && (
         <Card>
           <CardHeader>
-            <CardTitle>Move to {WORK_ORDER_STATUS_LABELS[nextStatus]}</CardTitle>
+            <CardTitle>{tx('Move to {nextStatus}', { nextStatus: WORK_ORDER_STATUS_LABELS[nextStatus] })}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {requiresAssignee && (
-              <Select aria-label="Assign to" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-                <option value="">Accept it myself</option>
+              <Select aria-label={tx('Assign to')} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">{tx('Accept it myself')}</option>
                 {directory.map((user) => (
                   <option key={user.uid} value={user.uid}>
                     {user.displayName}
@@ -218,17 +220,17 @@ export function WorkOrderDetailPage() {
             )}
             {requiresProgressNote && (
               <Textarea
-                placeholder="What is the status? (required while the job is open) *"
+                placeholder={tx('What is the status? (required while the job is open) *')}
                 value={progressNote}
                 onChange={(e) => setProgressNote(e.target.value)}
               />
             )}
             {missingAfterPhoto && (
-              <p className="text-sm text-destructive">Add and save an after photo above before completing this work order.</p>
+              <p className="text-sm text-destructive">{tx('Add and save an after photo above before completing this work order.')}</p>
             )}
             {requiresResolutionNotes && (
               <Textarea
-                placeholder="Resolution notes (required to complete) *"
+                placeholder={tx('Resolution notes (required to complete) *')}
                 value={resolutionNotes}
                 onChange={(e) => setResolutionNotes(e.target.value)}
               />
@@ -243,7 +245,7 @@ export function WorkOrderDetailPage() {
                 }
                 onClick={handleAdvance}
               >
-                {advancing ? <Spinner className="h-4 w-4" /> : `Move to ${WORK_ORDER_STATUS_LABELS[nextStatus]}`}
+                {advancing ? <Spinner className="h-4 w-4" /> : tx('Move to {nextStatus}', { nextStatus: WORK_ORDER_STATUS_LABELS[nextStatus] })}
               </Button>
             </div>
           </CardContent>

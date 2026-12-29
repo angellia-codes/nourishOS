@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Hash } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { ChatPanel } from './ChatPanel'
 import { useAuth } from '@/hooks'
 import * as chatService from '@/features/communications/chat/chatService'
@@ -14,6 +15,7 @@ import type { ChatChannel } from '@/types'
  * is mute, not read/unread), so a count here would just be wrong.
  */
 export function ChatBell() {
+  useLang()
   const { profile } = useAuth()
   const [open, setOpen] = useState(false)
   const [company, setCompany] = useState<ChatChannel[]>([])
@@ -41,7 +43,7 @@ export function ChatBell() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen((o) => !o)}
-        aria-label="Team Chat"
+        aria-label={tx('Team Chat')}
       >
         <Hash className="h-4 w-4" aria-hidden="true" />
       </Button>
@@ -51,7 +53,7 @@ export function ChatBell() {
           <button
             type="button"
             className="fixed inset-0 z-30 cursor-default"
-            aria-label="Close Team Chat"
+            aria-label={tx('Close Team Chat')}
             onClick={() => setOpen(false)}
           />
           <ChatPanel channels={channels} onNavigate={() => setOpen(false)} />

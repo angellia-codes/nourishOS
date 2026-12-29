@@ -1,3 +1,5 @@
+import { dateLocale } from '@/lib/i18n'
+
 /** Normalizes an ISO 8601 string | Date | undefined into a JS Date, or null if absent. */
 export function toDate(value: string | Date | null | undefined): Date | null {
   if (!value) return null
@@ -8,7 +10,7 @@ export function toDate(value: string | Date | null | undefined): Date | null {
 export function formatDate(value: string | Date | null | undefined): string {
   const date = toDate(value)
   if (!date) return '—'
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -19,7 +21,7 @@ export function formatDate(value: string | Date | null | undefined): string {
 export function formatDateTime(value: string | Date | null | undefined): string {
   const date = toDate(value)
   if (!date) return '—'
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -62,7 +64,7 @@ export function formatRelativeTime(value: string | Date | null | undefined): str
   const [unit, seconds] =
     unitSeconds.find(([, s]) => absSeconds >= s) ?? unitSeconds[unitSeconds.length - 1]
 
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat(dateLocale(), { numeric: 'auto' })
   return rtf.format(Math.round(diffSeconds / seconds), unit)
 }
 

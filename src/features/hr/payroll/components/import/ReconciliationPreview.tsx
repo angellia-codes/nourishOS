@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 import { formatCurrency } from '@/utils'
 import { ValidationIssueList } from './ValidationIssueList'
 import type { ReconciliationReport } from '@/types'
@@ -11,19 +12,20 @@ import type { ReconciliationReport } from '@/types'
  * month's shape, and the statutory exceptions, before authorising it.
  */
 export function ReconciliationPreview({ report }: { report: ReconciliationReport }) {
+  useLang()
   const blocked = report.hardFailures.length > 0
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Rows" value={String(report.rowCount)} />
-        <SummaryTile label="Take home pay" value={formatCurrency(report.totals.totalTakeHomePay)} />
-        <SummaryTile label="Employer contributions" value={formatCurrency(report.totals.totalEmployerCost)} />
+        <SummaryTile label={tx('Rows')} value={String(report.rowCount)} />
+        <SummaryTile label={tx('Take home pay')} value={formatCurrency(report.totals.totalTakeHomePay)} />
+        <SummaryTile label={tx('Employer contributions')} value={formatCurrency(report.totals.totalEmployerCost)} />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>{blocked ? 'Blocking problems' : 'Validation'}</CardTitle>
+          <CardTitle>{blocked ? tx('Blocking problems') : tx('Validation')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ValidationIssueList issues={report.hardFailures} severity="hardFailure" />
@@ -33,15 +35,14 @@ export function ReconciliationPreview({ report }: { report: ReconciliationReport
       {report.overriddenRows.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Statutory overrides</CardTitle>
+            <CardTitle>{tx('Statutory overrides')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {/* §6.4/§12 — the bypass exists so legitimate exceptions leave a
                 trace. The reason is persisted on the payslip, listed on the
                 batch, and written to the audit log. */}
             <p className="text-sm text-muted-foreground">
-              {report.overriddenRows.length} row(s) supplied a reason and skipped the statutory recompute. Each reason
-              is recorded on the payslip and in the audit log.
+              {tx('{overriddenRowsCount} row(s) supplied a reason and skipped the statutory recompute. Each reason is recorded on the payslip and in the audit log.', { overriddenRowsCount: report.overriddenRows.length })}
             </p>
             <ul className="flex flex-wrap gap-1.5">
               {report.overriddenRows.map((employeeNumber) => (
@@ -59,7 +60,7 @@ export function ReconciliationPreview({ report }: { report: ReconciliationReport
 
       <Card>
         <CardHeader>
-          <CardTitle>Warnings</CardTitle>
+          <CardTitle>{tx('Warnings')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ValidationIssueList issues={report.warnings} severity="warning" />

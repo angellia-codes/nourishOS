@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { BarChart3, Boxes, Briefcase, CalendarCheck, ClipboardCheck, GraduationCap, LogOut, MessageSquareWarning, PartyPopper, UserPlus, Users, Wallet } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
+import { tx, useLang } from '@/lib/i18n'
 
 /**
  * The People hub (renamed from "HR" in the 2026-08-25 nav restructure — the
@@ -22,85 +23,86 @@ const SUB_MODULES = [
   {
     to: '/hr/employees',
     icon: Users,
-    title: 'Employees',
-    description: 'The employee register, profiles and appraisals.',
+    get title() { return tx('Employees') },
+    get description() { return tx('The employee register, profiles and appraisals.') },
   },
   {
     to: '/hr/offboarding',
     icon: LogOut,
-    title: 'Offboarding',
-    description: 'Exit checklists, clearance and exit interviews.',
+    get title() { return tx('Offboarding') },
+    get description() { return tx('Exit checklists, clearance and exit interviews.') },
   },
   {
     to: '/hr/inventory',
     icon: Boxes,
-    title: 'Inventory',
-    description: 'Uniform and asset stock, movements and cost.',
+    get title() { return tx('Inventory') },
+    get description() { return tx('Uniform and asset stock, movements and cost.') },
   },
   {
     to: '/hr/training',
     icon: GraduationCap,
-    title: 'Training',
-    description: '197-topic catalogue, department delivery sequences and gating.',
+    get title() { return tx('Training') },
+    get description() { return tx('197-topic catalogue, department delivery sequences and gating.') },
   },
   {
     to: '/recruitment',
     icon: UserPlus,
-    title: 'Recruitment',
-    description: 'Requisitions, candidates and onboarding — now its own module.',
+    get title() { return tx('Recruitment') },
+    get description() { return tx('Requisitions, candidates and onboarding — now its own module.') },
   },
   {
     to: '/positions',
     icon: Briefcase,
-    title: 'Positions',
-    description: 'Job descriptions, tiers and appraisal scorers — its own module.',
+    get title() { return tx('Positions') },
+    get description() { return tx('Job descriptions, tiers and appraisal scorers — its own module.') },
   },
   {
     to: '/hr/appraisal-templates',
     icon: ClipboardCheck,
-    title: 'Appraisal',
-    description: 'Generate, review and approve per-position appraisal criteria.',
+    get title() { return tx('Appraisal') },
+    get description() { return tx('Generate, review and approve per-position appraisal criteria.') },
   },
   {
     to: '/communications/employee',
     icon: MessageSquareWarning,
-    title: 'Employee Communication',
-    description: 'Coaching, warnings and terminations — issued, signed and tracked.',
+    get title() { return tx('Employee Communication') },
+    get description() { return tx('Coaching, warnings and terminations — issued, signed and tracked.') },
   },
   {
     to: '/hr/payroll',
     icon: Wallet,
-    title: 'Payroll',
-    description: 'Payroll records, bulk import and monthly revenue.',
+    get title() { return tx('Payroll') },
+    get description() { return tx('Payroll records, bulk import and monthly revenue.') },
   },
   {
     to: '/hr/attendance',
     icon: CalendarCheck,
-    title: 'Attendance',
-    description: 'Monthly attendance import, approval and reporting.',
+    get title() { return tx('Attendance') },
+    get description() { return tx('Monthly attendance import, approval and reporting.') },
   },
   {
     to: '/hr/engagement',
     icon: PartyPopper,
-    title: 'Employee Engagement',
-    description: 'Company events and activities, cost and participants.',
+    get title() { return tx('Employee Engagement') },
+    get description() { return tx('Company events and activities, cost and participants.') },
   },
   {
     to: '/hr/reports',
     icon: BarChart3,
-    title: 'Reports',
-    description: 'Headcount, turnover, manning budget and cost.',
+    get title() { return tx('Reports') },
+    get description() { return tx('Headcount, turnover, manning budget and cost.') },
   },
 ]
 
 export function HrHomePage() {
+  useLang()
   const navigate = useNavigate()
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">People</h1>
-        <p className="text-sm text-muted-foreground">The employee lifecycle, from hiring to exit.</p>
+        <h1 className="text-xl font-semibold text-foreground">{tx('People')}</h1>
+        <p className="text-sm text-muted-foreground">{tx('The employee lifecycle, from hiring to exit.')}</p>
       </div>
 
       {SUB_MODULES.map(({ to, icon: Icon, title, description }) => (
@@ -114,7 +116,7 @@ export function HrHomePage() {
               </div>
             </div>
             <Button variant="secondary" onClick={() => navigate(to)}>
-              Open
+              {tx('Open::verb')}
             </Button>
           </CardContent>
         </Card>

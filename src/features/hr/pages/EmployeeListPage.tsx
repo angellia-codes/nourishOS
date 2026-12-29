@@ -11,13 +11,14 @@ import * as employeeService from '@/features/hr/services/employeeService'
 import { exportEmployeesToCsv } from '@/features/hr/utils/employeeExport'
 import { isContractExpiringSoon, isProbationEndingSoon } from '@/features/hr/utils/employeeIndicators'
 import { EMPLOYEE_SORT_FIELDS, EMPLOYEE_SORT_LABELS, sortEmployees, type EmployeeSortField } from '@/features/hr/utils/employeeSort'
+import { tx, useLang, txKey } from '@/lib/i18n'
 import type { Employee } from '@/types'
 
 type ActiveFilter = 'active' | 'inactive' | 'all'
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  txKey('January'), txKey('February'), txKey('March'), txKey('April'), txKey('May'), txKey('June'),
+  txKey('July'), txKey('August'), txKey('September'), txKey('October'), txKey('November'), txKey('December'),
 ]
 
 /** position is a PositionId (POSITIONS.md §3 catalog) going forward; legacy free-text values fall back to themselves. */
@@ -31,6 +32,7 @@ function positionLabel(position: string): string {
  * (E01-US02: results update as you type, no reload).
  */
 export function EmployeeListPage() {
+  useLang()
   const navigate = useNavigate()
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [search, setSearch] = useState('')
@@ -87,10 +89,10 @@ export function EmployeeListPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Employees</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Employees')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={employees !== null} failure={failure}>
-              {filtered.length} of {employees?.length} records
+              {tx('{filteredCount} of {employeesCount} records', { filteredCount: filtered.length, employeesCount: employees?.length })}
             </LoadedCount>
           </p>
         </div>
@@ -102,19 +104,19 @@ export function EmployeeListPage() {
               onClick={() => exportEmployeesToCsv(filtered, 'employees.csv')}
             >
               <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Export
+              {tx('Export')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_CREATE}>
             <Button variant="secondary" onClick={() => navigate('/hr/employees/import')}>
               <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Import
+              {tx('Import')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_CREATE}>
             <Button onClick={() => navigate('/hr/employees/new')}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Add Employee
+              {tx('Add Employee')}
             </Button>
           </PermissionGuard>
         </div>
@@ -130,13 +132,13 @@ export function EmployeeListPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, number, position…"
+            placeholder={tx('Search name, number, position…')}
             className="pl-9"
-            aria-label="Search employees"
+            aria-label={tx('Search employees')}
           />
         </div>
-        <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label="Filter by outlet">
-          <option value="">All outlets</option>
+        <Select value={outletFilter} onChange={(e) => setOutletFilter(e.target.value)} aria-label={tx('Filter by outlet')}>
+          <option value="">{tx('All outlets')}</option>
           {outletIds.map((id) => (
             <option key={id} value={id}>
               {id}
@@ -146,9 +148,9 @@ export function EmployeeListPage() {
         <Select
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
-          aria-label="Filter by department"
+          aria-label={tx('Filter by department')}
         >
-          <option value="">All departments</option>
+          <option value="">{tx('All departments')}</option>
           {departmentIds.map((id) => (
             <option key={id} value={id}>
               {id}
@@ -158,22 +160,22 @@ export function EmployeeListPage() {
         <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as ActiveFilter)}
-          aria-label="Filter by status"
+          aria-label={tx('Filter by status')}
         >
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="all">All statuses</option>
+          <option value="active">{tx('Active')}</option>
+          <option value="inactive">{tx('Inactive')}</option>
+          <option value="all">{tx('All statuses')}</option>
         </Select>
-        <Select value={birthMonthFilter} onChange={(e) => setBirthMonthFilter(e.target.value)} aria-label="Filter by birth month">
-          <option value="">All birth months</option>
+        <Select value={birthMonthFilter} onChange={(e) => setBirthMonthFilter(e.target.value)} aria-label={tx('Filter by birth month')}>
+          <option value="">{tx('All birth months')}</option>
           {MONTH_NAMES.map((name, index) => (
             <option key={name} value={String(index)}>
-              {name}
+              {tx(name)}
             </option>
           ))}
         </Select>
-        <Select value={religionFilter} onChange={(e) => setReligionFilter(e.target.value)} aria-label="Filter by religion">
-          <option value="">All religions</option>
+        <Select value={religionFilter} onChange={(e) => setReligionFilter(e.target.value)} aria-label={tx('Filter by religion')}>
+          <option value="">{tx('All religions')}</option>
           {Object.values(RELIGION).map((religion) => (
             <option key={religion} value={religion}>
               {RELIGION_LABELS[religion]}
@@ -183,11 +185,11 @@ export function EmployeeListPage() {
         <Select
           value={sortField}
           onChange={(e) => setSortField(e.target.value as EmployeeSortField)}
-          aria-label="Sort employees"
+          aria-label={tx('Sort employees')}
         >
           {Object.values(EMPLOYEE_SORT_FIELDS).map((field) => (
             <option key={field} value={field}>
-              Sort: {EMPLOYEE_SORT_LABELS[field]}
+              {tx('Sort: {field}', { field: EMPLOYEE_SORT_LABELS[field] })}
             </option>
           ))}
         </Select>
@@ -199,22 +201,22 @@ export function EmployeeListPage() {
         <ListSkeleton avatar />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title={employees.length === 0 ? 'No employees yet' : 'No employees match these filters'}
+          title={employees.length === 0 ? tx('No employees yet') : tx('No employees match these filters')}
           description={
             employees.length === 0
-              ? 'Add the first employee record to start the database.'
-              : 'Try clearing the search or widening the filters.'
+              ? tx('Add the first employee record to start the database.')
+              : tx('Try clearing the search or widening the filters.')
           }
           action={
             employees.length === 0 ? (
               <PermissionGuard permission={PERMISSIONS.EMPLOYEES_CREATE}>
                 <Button variant="secondary" onClick={() => navigate('/hr/employees/new')}>
-                  Add an employee
+                  {tx('Add an employee')}
                 </Button>
               </PermissionGuard>
             ) : (
               <Button variant="secondary" onClick={clearFilters}>
-                Clear filters
+                {tx('Clear filters')}
               </Button>
             )
           }
@@ -239,9 +241,9 @@ export function EmployeeListPage() {
                   </div>
 
                   <div className="flex w-full flex-wrap items-center gap-1.5 empty:hidden sm:w-auto sm:shrink-0 sm:justify-end">
-                    {employee.status === 'inactive' && <Badge variant="neutral">Inactive</Badge>}
-                    {isProbationEndingSoon(employee) && <Badge variant="warning">Probation ending</Badge>}
-                    {isContractExpiringSoon(employee) && <Badge variant="error">Contract expiring</Badge>}
+                    {employee.status === 'inactive' && <Badge variant="neutral">{tx('Inactive')}</Badge>}
+                    {isProbationEndingSoon(employee) && <Badge variant="warning">{tx('Probation ending')}</Badge>}
+                    {isContractExpiringSoon(employee) && <Badge variant="error">{tx('Contract expiring')}</Badge>}
                   </div>
                 </CardContent>
               </Card>

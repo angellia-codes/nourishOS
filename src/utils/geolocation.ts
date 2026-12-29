@@ -1,3 +1,5 @@
+import { tx } from '@/lib/i18n'
+
 export interface GeoCoordinates {
   latitude: number
   longitude: number
@@ -7,13 +9,13 @@ export interface GeoCoordinates {
 function mapGeolocationError(error: GeolocationPositionError): string {
   switch (error.code) {
     case error.PERMISSION_DENIED:
-      return 'Location permission was denied. Enable location access to log a patrol.'
+      return tx('Location permission was denied. Enable location access to log a patrol.')
     case error.POSITION_UNAVAILABLE:
-      return 'Unable to determine your location. Please try again.'
+      return tx('Unable to determine your location. Please try again.')
     case error.TIMEOUT:
-      return 'Getting your location took too long. Please try again.'
+      return tx('Getting your location took too long. Please try again.')
     default:
-      return 'Unable to get your location.'
+      return tx('Unable to get your location.')
   }
 }
 
@@ -21,7 +23,7 @@ function mapGeolocationError(error: GeolocationPositionError): string {
 export function getCurrentPosition(options?: PositionOptions): Promise<GeoCoordinates> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Geolocation is not supported on this device.'))
+      reject(new Error(tx('Geolocation is not supported on this device.')))
       return
     }
 

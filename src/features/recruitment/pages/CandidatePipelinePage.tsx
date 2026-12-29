@@ -5,6 +5,7 @@ import { Button, Card, CardContent, StatusPill } from '@/components/ui'
 import { BoardSkeleton, EmptyState, LoadedCount, LoadError } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { useLoadState, usePermissions, useToast } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import * as recruitmentService from '../recruitmentService'
 import {
   ACTIVE_STAGES,
@@ -25,6 +26,7 @@ import { CANDIDATE_STAGE_LABELS, type Candidate, type CandidateStage } from '@/t
  * the bundle for a board most people will read more often than they rearrange.
  */
 export function CandidatePipelinePage() {
+  useLang()
   const navigate = useNavigate()
   const toast = useToast()
   const { can } = usePermissions()
@@ -46,7 +48,7 @@ export function CandidatePipelinePage() {
   async function handleDeleteAllRejected(candidates: Candidate[]) {
     if (
       !window.confirm(
-        `Delete all ${candidates.length} rejected candidate${candidates.length === 1 ? '' : 's'}? This cannot be undone.`,
+        tx('Delete all {candidatesCount} rejected candidate{s}? This cannot be undone.', { candidatesCount: candidates.length, s: candidates.length === 1 ? '' : 's' }),
       )
     ) {
       return
@@ -62,9 +64,9 @@ export function CandidatePipelinePage() {
     }
     setDeletingRejected(false)
     if (failed > 0) {
-      toast.error(`${failed} of ${candidates.length} candidates could not be deleted.`)
+      toast.error(tx('{failed} of {candidatesCount} candidates could not be deleted.', { failed, candidatesCount: candidates.length }))
     } else {
-      toast.success(`${candidates.length} rejected candidate${candidates.length === 1 ? '' : 's'} deleted.`)
+      toast.success(tx('{candidatesCount} rejected candidate{s} deleted.', { candidatesCount: candidates.length, s: candidates.length === 1 ? '' : 's' }))
     }
   }
   const { failure, attempt, fail, retry } = useLoadState()
@@ -90,21 +92,21 @@ export function CandidatePipelinePage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Candidates</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Candidates')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={rows !== null} failure={failure}>
-              {activeCount} in the pipeline · {(rows ?? []).length - activeCount} closed
+              {tx('{activeCount} in the pipeline · {value} closed', { activeCount, value: (rows ?? []).length - activeCount })}
             </LoadedCount>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setShowClosed((current) => !current)}>
-            {showClosed ? 'Hide closed' : 'Show rejected & withdrawn'}
+            {showClosed ? tx('Hide closed') : tx('Show rejected & withdrawn')}
           </Button>
           {can(PERMISSIONS.RECRUITMENT_CREATE) && (
             <Button onClick={() => navigate('/recruitment/candidates/new')}>
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Add candidate
+              {tx('Add candidate')}
             </Button>
           )}
         </div>
@@ -114,17 +116,17 @@ export function CandidatePipelinePage() {
         <LoadError
           failure={failure}
           onRetry={retry}
-          deniedText="Candidate records are limited to HR and above."
+          deniedText={tx('Candidate records are limited to HR and above.')}
         />
       ) : rows === null ? (
         <BoardSkeleton />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No candidates yet"
-          description="Candidates are added against an approved requisition — start from Requisitions if there isn't an open vacancy yet."
+          title={tx('No candidates yet')}
+          description={tx("Candidates are added against an approved requisition — start from Requisitions if there isn't an open vacancy yet.")}
           action={
             <Button variant="secondary" onClick={() => navigate('/recruitment/requisitions')}>
-              Go to Requisitions
+              {tx('Go to Requisitions')}
             </Button>
           }
         />
@@ -152,7 +154,7 @@ export function CandidatePipelinePage() {
                           className="h-6 px-1.5"
                           disabled={deletingRejected}
                           onClick={() => handleDeleteAllRejected(column)}
-                          aria-label="Delete all rejected candidates"
+                          aria-label={tx('Delete all rejected candidates')}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
                         </Button>
@@ -162,7 +164,7 @@ export function CandidatePipelinePage() {
 
                   {column.length === 0 ? (
                     <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-                      Empty
+                      {tx('Empty')}
                     </p>
                   ) : (
                     column.map((candidate) => (
@@ -178,7 +180,7 @@ export function CandidatePipelinePage() {
                           {(candidate.discSummary || candidate.appliedVia === 'portal') && (
                             <p className="flex gap-1 text-[11px] text-muted-foreground">
                               {candidate.appliedVia === 'portal' && (
-                                <span className="rounded bg-sunken px-1.5 py-0.5">Portal</span>
+                                <span className="rounded bg-sunken px-1.5 py-0.5">{tx('Portal')}</span>
                               )}
                               {candidate.discSummary && (
                                 <span className="rounded bg-sunken px-1.5 py-0.5 font-mono">
@@ -188,8 +190,7 @@ export function CandidatePipelinePage() {
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground">
-                            {daysInStage(candidate.stageChangedAt)} day
-                            {daysInStage(candidate.stageChangedAt) === 1 ? '' : 's'} in stage
+                            {tx('{stageChangedAt} day{s} in stage', { stageChangedAt: daysInStage(candidate.stageChangedAt), s: daysInStage(candidate.stageChangedAt) === 1 ? '' : 's' })}
                           </p>
                         </CardContent>
                       </Card>

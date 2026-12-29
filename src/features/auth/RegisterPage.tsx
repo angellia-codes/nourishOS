@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
 import { useAuth } from '@/hooks'
+import { tx, useLang } from '@/lib/i18n'
 import { callFunction } from '@/services/api'
 import { auth } from '@/services/firebase'
 import {
@@ -27,6 +28,7 @@ import {
  * RBAC.md §4), and the chosen role is what resolves to a permission set.
  */
 export function RegisterPage() {
+  useLang()
   const { user, profile, status, loading } = useAuth()
   const navigate = useNavigate()
 
@@ -73,7 +75,7 @@ export function RegisterPage() {
 
       navigate(ROUTES.DASHBOARD, { replace: true })
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Registration failed. Please try again.')
+      setError(submitError instanceof Error ? submitError.message : tx('Registration failed. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -82,25 +84,25 @@ export function RegisterPage() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Complete your registration</CardTitle>
+        <CardTitle>{tx('Complete your registration')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Signed in as {user?.email}. Tell us where you work — your role decides what you can access.
+          {tx('Signed in as {email}. Tell us where you work — your role decides what you can access.', { email: user?.email })}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerName">Full Name *</Label>
+          <Label htmlFor="registerName">{tx('Full Name *')}</Label>
           <Input
             id="registerName"
             value={fullName}
             maxLength={120}
-            placeholder="As it appears on your KTP"
+            placeholder={tx('As it appears on your KTP')}
             onChange={(e) => setFullName(e.target.value)}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerOutlet">Outlet *</Label>
+          <Label htmlFor="registerOutlet">{tx('Outlet *')}</Label>
           <Select
             id="registerOutlet"
             value={outletId}
@@ -110,7 +112,7 @@ export function RegisterPage() {
               setRoleId('')
             }}
           >
-            <option value="">Select an outlet…</option>
+            <option value="">{tx('Select an outlet…')}</option>
             {OUTLETS.map((outlet) => (
               <option key={outlet.id} value={outlet.id}>
                 {outlet.name}
@@ -120,7 +122,7 @@ export function RegisterPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerDepartment">Department *</Label>
+          <Label htmlFor="registerDepartment">{tx('Department *')}</Label>
           <Select
             id="registerDepartment"
             value={departmentId}
@@ -130,7 +132,7 @@ export function RegisterPage() {
               setRoleId('')
             }}
           >
-            <option value="">{outletId === '' ? 'Select an outlet first' : 'Select a department…'}</option>
+            <option value="">{outletId === '' ? tx('Select an outlet first') : tx('Select a department…')}</option>
             {departmentOptions.map((department) => (
               <option key={department.id} value={department.id}>
                 {department.name}
@@ -140,14 +142,14 @@ export function RegisterPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerRole">Role *</Label>
+          <Label htmlFor="registerRole">{tx('Role *')}</Label>
           <Select
             id="registerRole"
             value={roleId}
             disabled={departmentId === ''}
             onChange={(e) => setRoleId(e.target.value)}
           >
-            <option value="">{departmentId === '' ? 'Select a department first' : 'Select a role…'}</option>
+            <option value="">{departmentId === '' ? tx('Select a department first') : tx('Select a role…')}</option>
             {roleOptions.map((role) => (
               <option key={role} value={role}>
                 {ROLE_LABELS[role]}
@@ -159,7 +161,7 @@ export function RegisterPage() {
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <Button onClick={handleRegister} disabled={!canSubmit} loading={submitting} className="w-full">
-          Register
+          {tx('Register')}
         </Button>
       </CardContent>
     </Card>

@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { ValidationIssueList } from '@/features/hr/payroll/components/import'
+import { tx, useLang } from '@/lib/i18n'
 import { formatPercent } from '../../attendanceFormat'
 import type { AttendanceReconciliationReport } from '@/types'
 
@@ -14,6 +15,7 @@ import type { AttendanceReconciliationReport } from '@/types'
  * (severity/row/employeeNumber/code/message) is identical.
  */
 export function AttendanceReconciliationPreview({ report }: { report: AttendanceReconciliationReport }) {
+  useLang()
   const blocked = report.hardFailures.length > 0
   const rate =
     report.totals.totalWD + report.totals.totalUL === 0
@@ -23,23 +25,23 @@ export function AttendanceReconciliationPreview({ report }: { report: Attendance
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Employees" value={String(report.totals.headcount)} />
-        <SummaryTile label="Total working days" value={String(report.totals.totalWD)} />
-        <SummaryTile label="Attendance rate" value={formatPercent(rate)} />
-        <SummaryTile label="Unpaid leave days" value={String(report.totals.totalUL)} />
+        <SummaryTile label={tx('Employees')} value={String(report.totals.headcount)} />
+        <SummaryTile label={tx('Total working days')} value={String(report.totals.totalWD)} />
+        <SummaryTile label={tx('Attendance rate')} value={formatPercent(rate)} />
+        <SummaryTile label={tx('Unpaid leave days')} value={String(report.totals.totalUL)} />
       </div>
 
       {report.previousTotals && (
         <Card>
           <CardHeader>
-            <CardTitle>Compared to the previous period</CardTitle>
+            <CardTitle>{tx('Compared to the previous period')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <DiffTile label="Employees" current={report.totals.headcount} previous={report.previousTotals.headcount} />
-            <DiffTile label="Working days" current={report.totals.totalWD} previous={report.previousTotals.totalWD} />
-            <DiffTile label="Unpaid leave" current={report.totals.totalUL} previous={report.previousTotals.totalUL} />
+            <DiffTile label={tx('Employees')} current={report.totals.headcount} previous={report.previousTotals.headcount} />
+            <DiffTile label={tx('Working days')} current={report.totals.totalWD} previous={report.previousTotals.totalWD} />
+            <DiffTile label={tx('Unpaid leave')} current={report.totals.totalUL} previous={report.previousTotals.totalUL} />
             <DiffTile
-              label="Late incidents"
+              label={tx('Late incidents')}
               current={report.totals.totalLateIncidents}
               previous={report.previousTotals.totalLateIncidents}
             />
@@ -49,7 +51,7 @@ export function AttendanceReconciliationPreview({ report }: { report: Attendance
 
       <Card>
         <CardHeader>
-          <CardTitle>{blocked ? 'Blocking problems' : 'Validation'}</CardTitle>
+          <CardTitle>{blocked ? tx('Blocking problems') : tx('Validation')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ValidationIssueList issues={report.hardFailures} severity="hardFailure" />
@@ -58,7 +60,7 @@ export function AttendanceReconciliationPreview({ report }: { report: Attendance
 
       <Card>
         <CardHeader>
-          <CardTitle>Warnings</CardTitle>
+          <CardTitle>{tx('Warnings')}</CardTitle>
         </CardHeader>
         <CardContent>
           <ValidationIssueList issues={report.warnings} severity="warning" />

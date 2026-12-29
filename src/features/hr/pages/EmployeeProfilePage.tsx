@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
+import { ASSIGNMENT_STATUS_LABELS } from '@/features/hr/training/trainingFormat'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Archive, ClipboardCheck, GraduationCap, Hash, Pencil, RotateCcw } from 'lucide-react'
 import {
@@ -53,6 +54,7 @@ import {
   type MaritalStatus,
   type TaxStatus,
   type TshirtSize,
+  RELIGION_LABELS,
 } from '@/constants/hr'
 import { EMPLOYEE_NUMBER_EDITOR_ROLES } from '@/constants/roles'
 import { POSITION_LABELS } from '@/constants/positions'
@@ -80,9 +82,10 @@ import type { Employee, EmployeeActivity, EmployeeCompensation, FileMetadata } f
 import type { EmployeeAuditLogEntry } from '@/features/hr/services/employeeService'
 
 function ContractStatusBadge({ status }: { status: Contract['status'] }) {
-  if (status === 'active') return <Badge variant="success">Active</Badge>
-  if (status === 'terminated') return <Badge variant="error">Terminated</Badge>
-  return <Badge variant="neutral">Superseded</Badge>
+  useLang()
+  if (status === 'active') return <Badge variant="success">{tx('Active')}</Badge>
+  if (status === 'terminated') return <Badge variant="error">{tx('Terminated')}</Badge>
+  return <Badge variant="neutral">{tx('Superseded')}</Badge>
 }
 
 /**
@@ -98,6 +101,7 @@ function TrainingAssignmentRow({
   assignment: TrainingAssignment
   trainingTitle: string
 }) {
+  useLang()
   const toast = useToast()
   const [completing, setCompleting] = useState(false)
   // Legacy rows (no topicId) predate the canonical catalogue and have no
@@ -125,11 +129,11 @@ function TrainingAssignmentRow({
       })
       toast.success(
         result.unlocked > 0
-          ? `Signed off — ${result.unlocked} further topic${result.unlocked === 1 ? '' : 's'} unlocked.`
-          : 'Signed off.',
+          ? tx('Signed off — {unlocked} further topic{s} unlocked.', { unlocked: result.unlocked, s: result.unlocked === 1 ? '' : 's' })
+          : tx('Signed off.'),
       )
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to mark complete.')
+      toast.error(error instanceof Error ? error.message : tx('Failed to mark complete.'))
     } finally {
       setCompleting(false)
     }
@@ -141,21 +145,21 @@ function TrainingAssignmentRow({
         <div className="min-w-0">
           <p className="truncate text-sm text-foreground">{trainingTitle}</p>
           {(assignment.dueAt || assignment.dueDate) && (
-            <p className="text-xs text-muted-foreground">Due {formatDate(assignment.dueAt ?? assignment.dueDate)}</p>
+            <p className="text-xs text-muted-foreground">{tx('Due {value}', { value: formatDate(assignment.dueAt ?? assignment.dueDate) })}</p>
           )}
         </div>
         {assignment.status === 'completed' ? (
-          <Badge variant="success">Completed</Badge>
+          <Badge variant="success">{tx('Completed')}</Badge>
         ) : assignment.status === 'locked' ? (
-          <Badge variant="neutral">Locked</Badge>
+          <Badge variant="neutral">{tx('Locked')}</Badge>
         ) : canVerify ? (
           <PermissionGuard permission={PERMISSIONS.TRAINING_VERIFY}>
             <Button variant="secondary" size="sm" disabled={completing} onClick={() => void handleComplete()}>
-              {completing ? <Spinner className="h-4 w-4" /> : 'Sign off'}
+              {completing ? <Spinner className="h-4 w-4" /> : tx('Sign off')}
             </Button>
           </PermissionGuard>
         ) : (
-          <Badge variant="neutral">{assignment.status}</Badge>
+          <Badge variant="neutral">{ASSIGNMENT_STATUS_LABELS[assignment.status]}</Badge>
         )}
       </div>
       {assignment.status === 'completed' && (
@@ -172,9 +176,9 @@ function TrainingAssignmentRow({
 
 function describeAuditEntry(entry: EmployeeAuditLogEntry): string {
   const changed = entry.newValues ? Object.keys(entry.newValues) : []
-  if (entry.action === 'create') return `${entry.userName} created this record.`
-  if (changed.length > 0) return `${entry.userName} updated ${changed.join(', ')}.`
-  return `${entry.userName} ${entry.action}d this record.`
+  if (entry.action === 'create') return tx('{userName} created this record.', { userName: entry.userName })
+  if (changed.length > 0) return tx('{userName} updated {value}.', { userName: entry.userName, value: changed.join(', ') })
+  return tx('{userName} {action}d this record.', { userName: entry.userName, action: entry.action })
 }
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
@@ -378,8 +382,8 @@ export function EmployeeProfilePage() {
         // already passed off the live Firestore profile.
         setCompensationError(
           error instanceof Error && 'code' in error && (error as { code?: string }).code === 'permission-denied'
-            ? 'Access denied loading compensation — if your role changed recently, sign out and back in to refresh your session.'
-            : 'Failed to load compensation.',
+            ? tx('Access denied loading compensation — if your role changed recently, sign out and back in to refresh your session.')
+            : tx('Failed to load compensation.'),
         )
         setLoadingCompensation(false)
       })
@@ -420,9 +424,9 @@ export function EmployeeProfilePage() {
       const result = await employeeService.getEmployeeCompensation(employeeId)
       setCompensation(result)
       setShowCompensationForm(false)
-      toast.success('Compensation updated.')
+      toast.success(tx('Compensation updated.'))
     } catch (error) {
-      setCompensationError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
+      setCompensationError(error instanceof ApiError ? error.message : tx('Something went wrong. Please try again.'))
     } finally {
       setSavingCompensation(false)
     }
@@ -435,10 +439,10 @@ export function EmployeeProfilePage() {
     try {
       const result = await employeeService.archiveEmployee(employeeId, resignationDate, resignationReason.trim(), lastWorkingDate)
       setOffboardingChecklistId(result.offboardingChecklistId)
-      toast.success('Employee archived.')
+      toast.success(tx('Employee archived.'))
       setShowArchiveForm(false)
     } catch (error) {
-      setArchiveError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
+      setArchiveError(error instanceof ApiError ? error.message : tx('Something went wrong. Please try again.'))
     } finally {
       setArchiving(false)
     }
@@ -450,11 +454,11 @@ export function EmployeeProfilePage() {
     setUnarchiveError(null)
     try {
       await employeeService.unarchiveEmployee(employeeId, unarchiveReason.trim() || undefined)
-      toast.success('Employee reinstated.')
+      toast.success(tx('Employee reinstated.'))
       setShowUnarchiveForm(false)
       setUnarchiveReason('')
     } catch (error) {
-      setUnarchiveError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
+      setUnarchiveError(error instanceof ApiError ? error.message : tx('Something went wrong. Please try again.'))
     } finally {
       setUnarchiving(false)
     }
@@ -470,12 +474,12 @@ export function EmployeeProfilePage() {
         employeeNumber: numberInput.trim() || undefined,
         reason: numberReason.trim() || undefined,
       })
-      toast.success(`Employee number changed to ${result.employeeNumber}.`)
+      toast.success(tx('Employee number changed to {employeeNumber}.', { employeeNumber: result.employeeNumber }))
       setShowNumberForm(false)
       setNumberInput('')
       setNumberReason('')
     } catch (error) {
-      setNumberError(error instanceof ApiError ? error.message : 'Something went wrong. Please try again.')
+      setNumberError(error instanceof ApiError ? error.message : tx('Something went wrong. Please try again.'))
     } finally {
       setChangingNumber(false)
     }
@@ -488,11 +492,11 @@ export function EmployeeProfilePage() {
       const result = await trainingService.generateTrainingAssignments({ employeeId })
       toast.success(
         result.assigned > 0
-          ? `${result.assigned} training topic${result.assigned === 1 ? '' : 's'} assigned.`
-          : 'Already up to date — nothing new to assign.',
+          ? tx('{assigned} training topic{s} assigned.', { assigned: result.assigned, s: result.assigned === 1 ? '' : 's' })
+          : tx('Already up to date — nothing new to assign.'),
       )
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Could not assign training.')
+      toast.error(error instanceof ApiError ? error.message : tx('Could not assign training.'))
     } finally {
       setAssigningTraining(false)
     }
@@ -509,10 +513,10 @@ export function EmployeeProfilePage() {
     setSigningContractId(contractId)
     try {
       await contractService.submitContractForSigning({ contractId, fileId })
-      toast.success('Sent to the General Manager for signing.')
+      toast.success(tx('Sent to the General Manager for signing.'))
       if (employeeId) setContracts(await contractService.listContractsForEmployee(employeeId))
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Could not send the contract for signing.')
+      toast.error(error instanceof ApiError ? error.message : tx('Could not send the contract for signing.'))
     } finally {
       setSigningContractId(null)
     }
@@ -528,11 +532,11 @@ export function EmployeeProfilePage() {
     return (
       <div className="mx-auto max-w-3xl">
         <EmptyState
-          title="Employee not found"
-          description="That record may have been removed."
+          title={tx('Employee not found')}
+          description={tx('That record may have been removed.')}
           action={
             <Button variant="secondary" onClick={() => navigate('/hr/employees')}>
-              Back to employees
+              {tx('Back to employees')}
             </Button>
           }
         />
@@ -544,7 +548,7 @@ export function EmployeeProfilePage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       {/* Header */}
       <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
-        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/employees')} aria-label="Back to employees">
+        <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/hr/employees')} aria-label={tx('Back to employees')}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <Avatar name={employee.fullName} size="lg" />
@@ -552,15 +556,15 @@ export function EmployeeProfilePage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold text-foreground">{employee.fullName}</h1>
             {employee.status === 'active' ? (
-              <Badge variant="success">Active</Badge>
+              <Badge variant="success">{tx('Active')}</Badge>
             ) : (
-              <Badge variant="neutral">Inactive</Badge>
+              <Badge variant="neutral">{tx('Inactive')}</Badge>
             )}
-            {isProbationEndingSoon(employee) && <Badge variant="warning">Probation ending</Badge>}
-            {isContractExpiringSoon(employee) && <Badge variant="error">Contract expiring</Badge>}
+            {isProbationEndingSoon(employee) && <Badge variant="warning">{tx('Probation ending')}</Badge>}
+            {isContractExpiringSoon(employee) && <Badge variant="error">{tx('Contract expiring')}</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
-            {employee.employeeNumber} &middot; {POSITION_LABELS[employee.position as keyof typeof POSITION_LABELS] ?? employee.position} &middot; Tenure {formatTenure(employee.joinDate)}
+            {tx('{employeeNumber} · {value} · Tenure {joinDate}', { employeeNumber: employee.employeeNumber, value: POSITION_LABELS[employee.position as keyof typeof POSITION_LABELS] ?? employee.position, joinDate: formatTenure(employee.joinDate) })}
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 empty:hidden sm:w-auto">
@@ -568,13 +572,13 @@ export function EmployeeProfilePage() {
           <PermissionGuard permission={PERMISSIONS.APPRAISALS_SCORE_SECONDARY}>
             <Button size="sm" variant="secondary" onClick={() => navigate(`/hr/employees/${employee.id}/appraisals/new`)}>
               <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              New appraisal
+              {tx('New appraisal')}
             </Button>
           </PermissionGuard>
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
             <Button size="sm" variant="secondary" onClick={() => navigate(`/hr/employees/${employee.id}/edit`)}>
               <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Edit
+              {tx('Edit')}
             </Button>
           </PermissionGuard>
         </div>
@@ -588,15 +592,15 @@ export function EmployeeProfilePage() {
       {employee.onboardingStatus ? (
         <Card>
           <CardHeader>
-            <CardTitle>Onboarding</CardTitle>
+            <CardTitle>{tx('Onboarding')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Status" value={ONBOARDING_STATUS_LABELS[employee.onboardingStatus]} />
-            <Field label="Submitted" value={formatIsoDate(employee.onboardingSubmittedAt?.slice(0, 10))} />
-            <Field label="Verified" value={formatIsoDate(employee.onboardingVerifiedAt?.slice(0, 10))} />
+            <Field label={tx('Status')} value={ONBOARDING_STATUS_LABELS[employee.onboardingStatus]} />
+            <Field label={tx('Submitted')} value={formatIsoDate(employee.onboardingSubmittedAt?.slice(0, 10))} />
+            <Field label={tx('Verified')} value={formatIsoDate(employee.onboardingVerifiedAt?.slice(0, 10))} />
             {employee.onboardingRejectionReason ? (
               <div className="col-span-2 sm:col-span-3">
-                <Field label="Sent back for correction" value={employee.onboardingRejectionReason} />
+                <Field label={tx('Sent back for correction')} value={employee.onboardingRejectionReason} />
               </div>
             ) : null}
           </CardContent>
@@ -606,70 +610,70 @@ export function EmployeeProfilePage() {
       {/* Personal */}
       <Card>
         <CardHeader>
-          <CardTitle>Personal</CardTitle>
+          <CardTitle>{tx('Personal')}</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Gender" value={employee.gender === 'male' ? 'Male' : 'Female'} />
-          <Field label="Birth date" value={formatIsoDate(employee.birthDate)} />
-          <Field label="Place of birth" value={employee.birthPlace} />
-          <Field label="Mother's name" value={employee.motherName} />
-          <Field label="National ID (NIK)" value={employee.nationalId} />
-          <Field label="Tax number (NPWP)" value={employee.taxNumber} />
+          <Field label={tx('Gender')} value={employee.gender === 'male' ? tx('Male') : tx('Female')} />
+          <Field label={tx('Birth date')} value={formatIsoDate(employee.birthDate)} />
+          <Field label={tx('Place of birth')} value={employee.birthPlace} />
+          <Field label={tx("Mother's name")} value={employee.motherName} />
+          <Field label={tx('National ID (NIK)')} value={employee.nationalId} />
+          <Field label={tx('Tax number (NPWP)')} value={employee.taxNumber} />
           <Field
-            label="Tax status (PPh21)"
+            label={tx('Tax status (PPh21)')}
             value={employee.personalTaxStatus ? TAX_STATUS_LABELS[employee.personalTaxStatus as TaxStatus] : null}
           />
-          <Field label="Religion" value={employee.religion} />
+          <Field label={tx('Religion')} value={employee.religion && RELIGION_LABELS[employee.religion]} />
           <Field
-            label="Marital status"
+            label={tx('Marital status')}
             value={employee.maritalStatus ? MARITAL_STATUS_LABELS[employee.maritalStatus as MaritalStatus] : null}
           />
           <Field
-            label="Blood type"
+            label={tx('Blood type')}
             value={employee.bloodType ? BLOOD_TYPE_LABELS[employee.bloodType as BloodType] : null}
           />
           <Field
-            label="T-shirt size"
+            label={tx('T-shirt size')}
             value={employee.tshirtSize ? TSHIRT_SIZE_LABELS[employee.tshirtSize as TshirtSize] : null}
           />
-          <Field label="BPJS Ketenagakerjaan" value={employee.bpjsTk} />
-          <Field label="BPJS Kesehatan" value={employee.bpjsKesehatan} />
+          <Field label={tx('BPJS Ketenagakerjaan')} value={employee.bpjsTk} />
+          <Field label={tx('BPJS Kesehatan')} value={employee.bpjsKesehatan} />
         </CardContent>
       </Card>
 
       {/* Contact */}
       <Card>
         <CardHeader>
-          <CardTitle>Contact</CardTitle>
+          <CardTitle>{tx('Contact')}</CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Phone" value={employee.phone} />
-          <Field label="Email" value={employee.email} />
-          <Field label="Address" value={employee.address} />
+          <Field label={tx('Phone')} value={employee.phone} />
+          <Field label={tx('Email')} value={employee.email} />
+          <Field label={tx('Address')} value={employee.address} />
           {/* HR_OPERATIONS.md §12.1 — KTP address vs. current residence. */}
-          <Field label="Permanent address (KTP)" value={employee.permanentAddress} />
-          <Field label="Domicile address" value={employee.domicileAddress} />
-          <Field label="Emergency contact" value={employee.emergencyContactName} />
-          <Field label="Emergency phone" value={employee.emergencyContactPhone} />
+          <Field label={tx('Permanent address (KTP)')} value={employee.permanentAddress} />
+          <Field label={tx('Domicile address')} value={employee.domicileAddress} />
+          <Field label={tx('Emergency contact')} value={employee.emergencyContactName} />
+          <Field label={tx('Emergency phone')} value={employee.emergencyContactPhone} />
           {/* welcome-portal.md §4.2 — collected through the welcome link. */}
           <Field
-            label="Emergency relationship"
+            label={tx('Emergency relationship')}
             value={
               employee.emergencyContactRelationship === 'other'
-                ? employee.emergencyContactRelationshipOther || 'Other'
+                ? employee.emergencyContactRelationshipOther || tx('Other')
                 : employee.emergencyContactRelationship
                   ? EMERGENCY_CONTACT_RELATIONSHIP_LABELS[employee.emergencyContactRelationship]
                   : null
             }
           />
-          <Field label="Emergency address" value={employee.emergencyContactAddress} />
+          <Field label={tx('Emergency address')} value={employee.emergencyContactAddress} />
         </CardContent>
       </Card>
 
       {/* Employment & contract */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
-          <CardTitle>Employment</CardTitle>
+          <CardTitle>{tx('Employment')}</CardTitle>
           {/* 9.1-F02 — Super Admin / Jr. HR Manager / HR & General Admin only;
               changeEmployeeNumber re-checks the same role list server-side. */}
           {!showNumberForm && isAnyRole([...EMPLOYEE_NUMBER_EDITOR_ROLES]) && (
@@ -686,7 +690,7 @@ export function EmployeeProfilePage() {
               }}
             >
               <Hash className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Change number
+              {tx('Change number')}
             </Button>
           )}
         </CardHeader>
@@ -694,7 +698,7 @@ export function EmployeeProfilePage() {
           <CardContent className="flex flex-col gap-4 border-b border-border pb-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="employeeNumber">New employee number</Label>
+                <Label htmlFor="employeeNumber">{tx('New employee number')}</Label>
                 <Input
                   id="employeeNumber"
                   value={numberInput}
@@ -702,54 +706,50 @@ export function EmployeeProfilePage() {
                   placeholder="N-0087"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Currently <span className="font-mono">{employee.employeeNumber}</span>. Leave blank to let the system
-                  issue the next free number for this employee&rsquo;s current employment status &mdash; the usual
-                  choice after a promotion from Daily Worker or OJT to staff.
+                  {tx('Currently')}{' '}<span className="font-mono">{employee.employeeNumber}</span>{tx('. Leave blank to let the system issue the next free number for this employee’s current employment status — the usual choice after a promotion from Daily Worker or OJT to staff.')}
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="employeeNumberReason">Reason</Label>
+                <Label htmlFor="employeeNumberReason">{tx('Reason')}</Label>
                 <Input
                   id="employeeNumberReason"
                   value={numberReason}
                   onChange={(e) => setNumberReason(e.target.value)}
-                  placeholder="Promoted to staff"
+                  placeholder={tx('Promoted to staff')}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Recorded on the activity timeline and in the audit log.
+                  {tx('Recorded on the activity timeline and in the audit log.')}
                 </p>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Payslips, attendance records and communication records already issued keep the old number &mdash; they are
-              a record of what was issued. Payroll and attendance CSV files must use the new number from the next
-              period onward.
+              {tx('Payslips, attendance records and communication records already issued keep the old number — they are a record of what was issued. Payroll and attendance CSV files must use the new number from the next period onward.')}
             </p>
             {numberError && <ErrorMessage message={numberError} />}
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setShowNumberForm(false)} disabled={changingNumber}>
-                Cancel
+                {tx('Cancel')}
               </Button>
               <Button onClick={handleChangeEmployeeNumber} disabled={changingNumber}>
-                {changingNumber ? 'Saving…' : 'Change number'}
+                {changingNumber ? tx('Saving…') : tx('Change number')}
               </Button>
             </div>
           </CardContent>
         )}
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label="Employee number" value={employee.employeeNumber} />
-          <Field label="Previous payroll ID" value={employee.legacyEmployeeId} />
-          <Field label="Employment status" value={EMPLOYMENT_STATUS_LABELS[employee.employmentStatus]} />
-          <Field label="Department" value={employee.departmentId} />
-          <Field label="Outlet" value={employee.outletId} />
-          <Field label="Join date" value={formatIsoDate(employee.joinDate)} />
+          <Field label={tx('Employee number')} value={employee.employeeNumber} />
+          <Field label={tx('Previous payroll ID')} value={employee.legacyEmployeeId} />
+          <Field label={tx('Employment status')} value={EMPLOYMENT_STATUS_LABELS[employee.employmentStatus]} />
+          <Field label={tx('Department')} value={employee.departmentId} />
+          <Field label={tx('Outlet')} value={employee.outletId} />
+          <Field label={tx('Join date')} value={formatIsoDate(employee.joinDate)} />
           <Field
-            label="Probation ends"
-            value={employee.probationEndDate ? formatIsoDate(employee.probationEndDate) : 'No probation'}
+            label={tx('Probation ends')}
+            value={employee.probationEndDate ? formatIsoDate(employee.probationEndDate) : tx('No probation')}
           />
-          <Field label="Contract type" value={CONTRACT_TYPE_LABELS[employee.contractType]} />
-          <Field label="Contract start" value={formatIsoDate(employee.contractStartDate)} />
-          <Field label="Contract end" value={formatIsoDate(employee.contractEndDate)} />
+          <Field label={tx('Contract type')} value={CONTRACT_TYPE_LABELS[employee.contractType]} />
+          <Field label={tx('Contract start')} value={formatIsoDate(employee.contractStartDate)} />
+          <Field label={tx('Contract end')} value={formatIsoDate(employee.contractEndDate)} />
         </CardContent>
       </Card>
 
@@ -757,10 +757,10 @@ export function EmployeeProfilePage() {
       <PermissionGuard permission={PERMISSIONS.EMPLOYEES_READ_SENSITIVE}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle>Compensation</CardTitle>
+            <CardTitle>{tx('Compensation')}</CardTitle>
             {!showCompensationForm && (
               <Button variant="secondary" size="sm" onClick={openCompensationForm}>
-                {compensation ? 'Edit' : 'Set compensation'}
+                {compensation ? tx('Edit') : tx('Set compensation')}
               </Button>
             )}
           </CardHeader>
@@ -769,7 +769,7 @@ export function EmployeeProfilePage() {
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="basicSalary">Basic salary *</Label>
+                    <Label htmlFor="basicSalary">{tx('Basic salary *')}</Label>
                     <Input
                       id="basicSalary"
                       type="number"
@@ -779,7 +779,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="positionAllowance">Position allowance</Label>
+                    <Label htmlFor="positionAllowance">{tx('Position allowance')}</Label>
                     <Input
                       id="positionAllowance"
                       type="number"
@@ -789,7 +789,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="phoneAllowance">Phone allowance</Label>
+                    <Label htmlFor="phoneAllowance">{tx('Phone allowance')}</Label>
                     <Input
                       id="phoneAllowance"
                       type="number"
@@ -799,7 +799,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="transportationAllowance">Transportation allowance</Label>
+                    <Label htmlFor="transportationAllowance">{tx('Transportation allowance')}</Label>
                     <Input
                       id="transportationAllowance"
                       type="number"
@@ -811,7 +811,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="bankAccountName">Bank account name</Label>
+                    <Label htmlFor="bankAccountName">{tx('Bank account name')}</Label>
                     <Input
                       id="bankAccountName"
                       value={compensationForm.bankAccountName}
@@ -819,7 +819,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="bankAccountNumber">Bank account number</Label>
+                    <Label htmlFor="bankAccountNumber">{tx('Bank account number')}</Label>
                     <Input
                       id="bankAccountNumber"
                       value={compensationForm.bankAccountNumber}
@@ -830,14 +830,14 @@ export function EmployeeProfilePage() {
                 {compensationError && <ErrorMessage message={compensationError} />}
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" onClick={() => setShowCompensationForm(false)}>
-                    Cancel
+                    {tx('Cancel')}
                   </Button>
                   <Button
                     onClick={() => void handleSaveCompensation()}
                     disabled={!compensationForm.basicSalary}
                     loading={savingCompensation}
                   >
-                    Save
+                    {tx('Save')}
                   </Button>
                 </div>
               </div>
@@ -847,18 +847,18 @@ export function EmployeeProfilePage() {
               <ErrorMessage message={compensationError} />
             ) : compensation ? (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <Field label="Basic salary" value={compensation.basicSalary?.toLocaleString('id-ID')} />
-                <Field label="Position allowance" value={compensation.positionAllowance?.toLocaleString('id-ID')} />
-                <Field label="Phone allowance" value={compensation.phoneAllowance?.toLocaleString('id-ID')} />
+                <Field label={tx('Basic salary')} value={compensation.basicSalary?.toLocaleString('id-ID')} />
+                <Field label={tx('Position allowance')} value={compensation.positionAllowance?.toLocaleString('id-ID')} />
+                <Field label={tx('Phone allowance')} value={compensation.phoneAllowance?.toLocaleString('id-ID')} />
                 <Field
-                  label="Transportation allowance"
+                  label={tx('Transportation allowance')}
                   value={compensation.transportationAllowance?.toLocaleString('id-ID')}
                 />
-                <Field label="Bank account name" value={compensation.bankAccountName} />
-                <Field label="Bank account number" value={compensation.bankAccountNumber} />
+                <Field label={tx('Bank account name')} value={compensation.bankAccountName} />
+                <Field label={tx('Bank account number')} value={compensation.bankAccountNumber} />
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No compensation data on file.</p>
+              <p className="text-sm text-muted-foreground">{tx('No compensation data on file.')}</p>
             )}
           </CardContent>
         </Card>
@@ -868,20 +868,20 @@ export function EmployeeProfilePage() {
       {(employee.disciplinaryType || employee.recognitionType) && (
         <Card>
           <CardHeader>
-            <CardTitle>Disciplinary & Recognition</CardTitle>
+            <CardTitle>{tx('Disciplinary & Recognition')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {employee.disciplinaryType && (
               <>
-                <Field label="Disciplinary action" value={DISCIPLINARY_TYPE_LABELS[employee.disciplinaryType]} />
-                <Field label="Period start" value={formatIsoDate(employee.disciplinaryStartPeriod)} />
-                <Field label="Period end" value={formatIsoDate(employee.disciplinaryEndPeriod)} />
+                <Field label={tx('Disciplinary action')} value={DISCIPLINARY_TYPE_LABELS[employee.disciplinaryType]} />
+                <Field label={tx('Period start')} value={formatIsoDate(employee.disciplinaryStartPeriod)} />
+                <Field label={tx('Period end')} value={formatIsoDate(employee.disciplinaryEndPeriod)} />
               </>
             )}
             {employee.recognitionType && (
               <>
-                <Field label="Recognition" value={employee.recognitionType} />
-                <Field label="Recognition period" value={formatIsoDate(employee.recognitionPeriod)} />
+                <Field label={tx('Recognition')} value={employee.recognitionType} />
+                <Field label={tx('Recognition period')} value={formatIsoDate(employee.recognitionPeriod)} />
               </>
             )}
           </CardContent>
@@ -896,12 +896,12 @@ export function EmployeeProfilePage() {
       <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle>Employee Communication</CardTitle>
+            <CardTitle>{tx('Employee Communication')}</CardTitle>
             <Button
               variant="secondary"
               onClick={() => navigate(`/communications/employee/new?employeeId=${employeeId}`)}
             >
-              New Record
+              {tx('New Record')}
             </Button>
           </CardHeader>
           <CardContent>
@@ -910,7 +910,7 @@ export function EmployeeProfilePage() {
             ) : disciplinaryRecords === null ? (
               <ListSkeleton rows={2} />
             ) : disciplinaryRecords.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No communication records.</p>
+              <p className="text-sm text-muted-foreground">{tx('No communication records.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {disciplinaryRecords.map((record) => (
@@ -938,15 +938,15 @@ export function EmployeeProfilePage() {
       <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <CardTitle>Contract History</CardTitle>
+            <CardTitle>{tx('Contract History')}</CardTitle>
             <div className="flex gap-2">
               {contracts?.some((c) => c.status === 'active') && (
                 <Button variant="secondary" size="sm" onClick={() => navigate(`/hr/employees/${employeeId}/contracts/terminate`)}>
-                  Terminate
+                  {tx('Terminate')}
                 </Button>
               )}
               <Button variant="secondary" size="sm" onClick={() => navigate(`/hr/employees/${employeeId}/contracts/renew`)}>
-                Renew
+                {tx('Renew')}
               </Button>
             </div>
           </CardHeader>
@@ -956,24 +956,24 @@ export function EmployeeProfilePage() {
             ) : contracts === null ? (
               <ListSkeleton rows={2} />
             ) : contracts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No contract history.</p>
+              <p className="text-sm text-muted-foreground">{tx('No contract history.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {contracts.map((contract) => (
                   <div key={contract.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
                     <div>
                       <p className="text-sm text-foreground">
-                        v{contract.version} · {CONTRACT_TYPE_LABELS[contract.contractType]}
+                        {tx('v{version} · {contractType}', { version: contract.version, contractType: CONTRACT_TYPE_LABELS[contract.contractType] })}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {formatIsoDate(contract.contractStartDate)} – {contract.contractEndDate ? formatIsoDate(contract.contractEndDate) : 'No end date'}
+                        {formatIsoDate(contract.contractStartDate)} – {contract.contractEndDate ? formatIsoDate(contract.contractEndDate) : tx('No end date')}
                       </p>
                       {/* §9.14 — the signing chain's state, once it has been started */}
                       {contract.signingStatus === 'pending' && (
-                        <p className="text-xs text-warning">Out for signing (GM, then Director).</p>
+                        <p className="text-xs text-warning">{tx('Out for signing (GM, then Director).')}</p>
                       )}
                       {contract.signingStatus === 'signed' && (
-                        <p className="text-xs text-success">Signed by the GM and Director.</p>
+                        <p className="text-xs text-success">{tx('Signed by the GM and Director.')}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -985,7 +985,7 @@ export function EmployeeProfilePage() {
                           size="sm"
                           onClick={() => navigate(`/hr/contracts/${contract.id}/signing`)}
                         >
-                          View signing status
+                          {tx('View signing status')}
                         </Button>
                       )}
                       {/* Needs a PDF in the Contract Document card below first —
@@ -1000,7 +1000,7 @@ export function EmployeeProfilePage() {
                             disabled={signingContractId === contract.id}
                             onClick={() => handleSendForSigning(contract.id)}
                           >
-                            Send for signing
+                            {tx('Send for signing')}
                           </Button>
                         )}
                     </div>
@@ -1016,15 +1016,15 @@ export function EmployeeProfilePage() {
       <PermissionGuard anyOf={[PERMISSIONS.EMPLOYEES_UPDATE, PERMISSIONS.TRAINING_MANAGE, PERMISSIONS.TRAINING_ASSIGN]}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
-            <CardTitle>Training</CardTitle>
+            <CardTitle>{tx('Training')}</CardTitle>
             <Button variant="secondary" size="sm" onClick={() => void handleAssignTraining()} loading={assigningTraining}>
               <GraduationCap className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Assign Training
+              {tx('Assign Training')}
             </Button>
           </CardHeader>
           <CardContent>
             {trainingAssignments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No training assigned.</p>
+              <p className="text-sm text-muted-foreground">{tx('No training assigned.')}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {trainingAssignments.map((assignment) => (
@@ -1035,7 +1035,7 @@ export function EmployeeProfilePage() {
                       trainingTitleById[assignment.topicId ?? assignment.trainingId ?? ''] ??
                       assignment.topicId ??
                       assignment.trainingId ??
-                      'Training'
+                      tx('Training')
                     }
                   />
                 ))}
@@ -1048,7 +1048,7 @@ export function EmployeeProfilePage() {
       {/* Contract — a distinct, PDF-only slot alongside the generic Documents bucket below */}
       <Card>
         <CardHeader>
-          <CardTitle>Contract Document</CardTitle>
+          <CardTitle>{tx('Contract Document')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
@@ -1061,7 +1061,7 @@ export function EmployeeProfilePage() {
       {/* Documents — HR.md §5 (ID card, NPWP, BPJS, certificates) via the generic File Storage service */}
       <Card>
         <CardHeader>
-          <CardTitle>Documents</CardTitle>
+          <CardTitle>{tx('Documents')}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
@@ -1075,23 +1075,22 @@ export function EmployeeProfilePage() {
       {employee.status === 'inactive' && (
         <Card>
           <CardHeader>
-            <CardTitle>Separation</CardTitle>
+            <CardTitle>{tx('Separation')}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Resignation date" value={formatIsoDate(employee.resignationDate)} />
-              <Field label="Last working date" value={formatIsoDate(employee.lastWorkingDate)} />
-              <Field label="Reason" value={employee.resignationReason} />
+              <Field label={tx('Resignation date')} value={formatIsoDate(employee.resignationDate)} />
+              <Field label={tx('Last working date')} value={formatIsoDate(employee.lastWorkingDate)} />
+              <Field label={tx('Reason')} value={employee.resignationReason} />
             </div>
             {showUnarchiveForm ? (
               <PermissionGuard permission={PERMISSIONS.EMPLOYEES_DELETE}>
                 <div className="flex flex-col gap-3 border-t border-border pt-4">
                   <p className="text-sm text-muted-foreground">
-                    Restores {employee.fullName} to active headcount. The offboarding checklist and exit interview,
-                    if any, are left as-is.
+                    {tx('Restores {fullName} to active headcount. The offboarding checklist and exit interview, if any, are left as-is.', { fullName: employee.fullName })}
                   </p>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="unarchiveReason">Reason (optional)</Label>
+                    <Label htmlFor="unarchiveReason">{tx('Reason (optional)')}</Label>
                     <Textarea
                       id="unarchiveReason"
                       value={unarchiveReason}
@@ -1101,10 +1100,10 @@ export function EmployeeProfilePage() {
                   {unarchiveError && <ErrorMessage message={unarchiveError} />}
                   <div className="flex justify-end gap-2">
                     <Button variant="secondary" onClick={() => setShowUnarchiveForm(false)}>
-                      Cancel
+                      {tx('Cancel')}
                     </Button>
                     <Button onClick={handleUnarchive} loading={unarchiving}>
-                      Confirm Reinstate
+                      {tx('Confirm Reinstate')}
                     </Button>
                   </div>
                 </div>
@@ -1113,13 +1112,13 @@ export function EmployeeProfilePage() {
               <div className="flex flex-wrap justify-end gap-2">
                 {offboardingChecklistId && (
                   <Button variant="secondary" size="sm" onClick={() => navigate(`/hr/offboarding/${offboardingChecklistId}`)}>
-                    View offboarding checklist
+                    {tx('View offboarding checklist')}
                   </Button>
                 )}
                 <PermissionGuard permission={PERMISSIONS.EMPLOYEES_DELETE}>
                   <Button variant="ghost" size="sm" onClick={() => setShowUnarchiveForm(true)}>
                     <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Unarchive employee…
+                    {tx('Unarchive employee…')}
                   </Button>
                 </PermissionGuard>
               </div>
@@ -1131,11 +1130,11 @@ export function EmployeeProfilePage() {
       {/* Activity timeline — HR.md §13 */}
       <Card>
         <CardHeader>
-          <CardTitle>Activity</CardTitle>
+          <CardTitle>{tx('Activity')}</CardTitle>
         </CardHeader>
         <CardContent>
           {activities.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
+            <p className="text-sm text-muted-foreground">{tx('No activity recorded yet.')}</p>
           ) : (
             <Timeline>
               {activities.map((activity) => (
@@ -1154,7 +1153,7 @@ export function EmployeeProfilePage() {
       <PermissionGuard permission={PERMISSIONS.EMPLOYEES_UPDATE}>
         <Card>
           <CardHeader>
-            <CardTitle>Change History</CardTitle>
+            <CardTitle>{tx('Change History')}</CardTitle>
           </CardHeader>
           <CardContent>
             {auditLoad.failure ? (
@@ -1162,7 +1161,7 @@ export function EmployeeProfilePage() {
             ) : auditEntries === null ? (
               <ListSkeleton rows={2} />
             ) : auditEntries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
+              <p className="text-sm text-muted-foreground">{tx('No changes recorded yet.')}</p>
             ) : (
               <Timeline>
                 {auditEntries.map((entry) => (
@@ -1180,16 +1179,15 @@ export function EmployeeProfilePage() {
           {showArchiveForm ? (
             <Card className="border-destructive/30">
               <CardHeader>
-                <CardTitle>Archive employee</CardTitle>
+                <CardTitle>{tx('Archive employee')}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">
-                  Removes {employee.fullName} from active headcount. The record and its history are preserved and
-                  remain visible under the Inactive filter.
+                  {tx('Removes {fullName} from active headcount. The record and its history are preserved and remain visible under the Inactive filter.', { fullName: employee.fullName })}
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="resignationDate">Resignation date *</Label>
+                    <Label htmlFor="resignationDate">{tx('Resignation date *')}</Label>
                     <Input
                       id="resignationDate"
                       type="date"
@@ -1198,7 +1196,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="lastWorkingDate">Last working date *</Label>
+                    <Label htmlFor="lastWorkingDate">{tx('Last working date *')}</Label>
                     <Input
                       id="lastWorkingDate"
                       type="date"
@@ -1208,7 +1206,7 @@ export function EmployeeProfilePage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <Label htmlFor="resignationReason">Reason *</Label>
+                    <Label htmlFor="resignationReason">{tx('Reason *')}</Label>
                     <Textarea
                       id="resignationReason"
                       value={resignationReason}
@@ -1219,7 +1217,7 @@ export function EmployeeProfilePage() {
                 {archiveError && <ErrorMessage message={archiveError} />}
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" onClick={() => setShowArchiveForm(false)}>
-                    Cancel
+                    {tx('Cancel')}
                   </Button>
                   <Button
                     variant="danger"
@@ -1227,7 +1225,7 @@ export function EmployeeProfilePage() {
                     disabled={!resignationDate || !resignationReason.trim() || !lastWorkingDate}
                     loading={archiving}
                   >
-                    Confirm Archive
+                    {tx('Confirm Archive')}
                   </Button>
                 </div>
               </CardContent>
@@ -1236,7 +1234,7 @@ export function EmployeeProfilePage() {
             <div className="flex justify-end">
               <Button variant="ghost" size="sm" onClick={() => setShowArchiveForm(true)}>
                 <Archive className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                Archive employee…
+                {tx('Archive employee…')}
               </Button>
             </div>
           )}

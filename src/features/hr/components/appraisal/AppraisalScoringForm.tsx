@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { tOrEn, useLang } from '@/lib/i18n'
+import { tOrEn, useLang, tx } from '@/lib/i18n'
 import { Badge, Button, Card, CardContent, Textarea } from '@/components/ui'
 import { AppraisalCriterionScoreCard } from './AppraisalCriterionScoreCard'
 import { RATING_BAND_LABELS, type AppraisalCriterion, type CriterionScore, type RatingBand } from '@/types'
@@ -100,8 +100,8 @@ export function AppraisalScoringForm({
                     <p className="mt-0.5 text-xs text-muted-foreground">{tOrEn(c.description, lang)}</p>
                   </div>
                   <div className="shrink-0 text-right text-sm">
-                    <p className="text-foreground">Primary {s?.primaryScore ?? '—'}/10</p>
-                    <p className="text-muted-foreground">Secondary {s?.secondaryScore ?? '—'}/10</p>
+                    <p className="text-foreground">{tx('Primary {primaryScore}/10', { primaryScore: s?.primaryScore ?? '—' })}</p>
+                    <p className="text-muted-foreground">{tx('Secondary {secondaryScore}/10', { secondaryScore: s?.secondaryScore ?? '—' })}</p>
                   </div>
                 </div>
               </Card>
@@ -111,7 +111,7 @@ export function AppraisalScoringForm({
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-sm font-medium text-foreground">Final Score</p>
+              <p className="text-sm font-medium text-foreground">{tx('Final Score')}</p>
               {ratingBand && <Badge variant="neutral">{RATING_BAND_LABELS[ratingBand]}</Badge>}
             </div>
             <p className={`text-3xl font-semibold ${ratingBand ? RATING_BAND_TONE[ratingBand] : 'text-muted-foreground'}`}>
@@ -128,7 +128,7 @@ export function AppraisalScoringForm({
     <div className="flex flex-col gap-4">
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{scoredCount} of {criteria.length} criteria scored</span>
+          <span>{tx('{scoredCount} of {criteriaCount} criteria scored', { scoredCount, criteriaCount: criteria.length })}</span>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
           <div
@@ -155,11 +155,11 @@ export function AppraisalScoringForm({
       {mode === 'primaryInput' && (
         <Card>
           <CardContent className="flex flex-col gap-2 p-5">
-            <p className="text-sm font-medium text-foreground">Overall Comment</p>
+            <p className="text-sm font-medium text-foreground">{tx('Overall Comment')}</p>
             <Textarea
               value={overallComment}
               onChange={(e) => setOverallComment(e.target.value)}
-              placeholder="Summary feedback for this review period (optional)…"
+              placeholder={tx('Summary feedback for this review period (optional)…')}
             />
           </CardContent>
         </Card>
@@ -167,7 +167,7 @@ export function AppraisalScoringForm({
 
       <div className="flex justify-end">
         <Button onClick={() => void handleSubmit()} disabled={!allScored} loading={isSubmitting}>
-          {mode === 'primaryInput' ? 'Submit my score' : 'Submit HR score (40%)'}
+          {mode === 'primaryInput' ? tx('Submit my score') : tx('Submit HR score (40%)')}
         </Button>
       </div>
     </div>

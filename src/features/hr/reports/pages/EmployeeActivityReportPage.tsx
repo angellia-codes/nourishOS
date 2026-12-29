@@ -10,13 +10,14 @@ import {
   type ReportTableColumn,
   TableSkeleton,
 } from '@/components/shared'
+import { tx, txMap, useLang } from '@/lib/i18n'
 import { formatDateTime } from '@/utils/date'
 import { toCsv, downloadCsv, type CsvColumn } from '@/utils/csv'
 import * as employeeService from '@/features/hr/services/employeeService'
 import type { EmployeeActivityType } from '@/constants/hr'
 import type { Employee, EmployeeActivity } from '@/types'
 
-const ACTIVITY_TYPE_LABELS: Record<EmployeeActivityType, string> = {
+const ACTIVITY_TYPE_LABELS: Record<EmployeeActivityType, string> = txMap({
   hired: 'Hired',
   updated: 'Updated',
   archived: 'Archived',
@@ -30,7 +31,7 @@ const ACTIVITY_TYPE_LABELS: Record<EmployeeActivityType, string> = {
   contractRenewed: 'Contract Renewed',
   contractTerminated: 'Contract Terminated',
   trainingCompleted: 'Training Completed',
-}
+})
 
 interface ActivityRow extends EmployeeActivity {
   employeeName: string
@@ -38,6 +39,7 @@ interface ActivityRow extends EmployeeActivity {
 
 /** hr.md §13 activity timeline, across the whole roster instead of one employee's profile. */
 export function EmployeeActivityReportPage() {
+  useLang()
   const [activities, setActivities] = useState<EmployeeActivity[] | null>(null)
   const [employees, setEmployees] = useState<Employee[] | null>(null)
   const [typeFilter, setTypeFilter] = useState<EmployeeActivityType | 'all'>('all')
@@ -69,33 +71,33 @@ export function EmployeeActivityReportPage() {
   )
 
   const columns: ReportTableColumn<ActivityRow>[] = [
-    { header: 'Date', value: (r) => formatDateTime(r.createdAt) },
-    { header: 'Employee', value: (r) => r.employeeName },
-    { header: 'Activity', value: (r) => ACTIVITY_TYPE_LABELS[r.activityType] },
-    { header: 'Description', value: (r) => r.description },
+    { header: tx('Date'), value: (r) => formatDateTime(r.createdAt) },
+    { header: tx('Employee'), value: (r) => r.employeeName },
+    { header: tx('Activity'), value: (r) => ACTIVITY_TYPE_LABELS[r.activityType] },
+    { header: tx('Description'), value: (r) => r.description },
   ]
 
   const csvColumns: CsvColumn<ActivityRow>[] = [
-    { header: 'Date', value: (r) => r.createdAt },
-    { header: 'Employee', value: (r) => r.employeeName },
-    { header: 'Activity', value: (r) => ACTIVITY_TYPE_LABELS[r.activityType] },
-    { header: 'Description', value: (r) => r.description },
+    { header: tx('Date'), value: (r) => r.createdAt },
+    { header: tx('Employee'), value: (r) => r.employeeName },
+    { header: tx('Activity'), value: (r) => ACTIVITY_TYPE_LABELS[r.activityType] },
+    { header: tx('Description'), value: (r) => r.description },
   ]
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Employee Activity Report</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Employee Activity Report')}</h1>
           <p className="text-sm text-muted-foreground">
             <LoadedCount ready={activities !== null && employees !== null} failure={failure}>
-              {rows.length} events
+              {tx('{rowsCount} events', { rowsCount: rows.length })}
             </LoadedCount>
           </p>
         </div>
         <Button variant="secondary" disabled={rows.length === 0} onClick={() => downloadCsv(toCsv(rows, csvColumns), 'employee-activity.csv')}>
           <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          Export
+          {tx('Export')}
         </Button>
       </div>
 
@@ -103,17 +105,17 @@ export function EmployeeActivityReportPage() {
         <Select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value as EmployeeActivityType | 'all')}
-          aria-label="Filter by activity type"
+          aria-label={tx('Filter by activity type')}
         >
-          <option value="all">All activity</option>
+          <option value="all">{tx('All activity')}</option>
           {(Object.keys(ACTIVITY_TYPE_LABELS) as EmployeeActivityType[]).map((type) => (
             <option key={type} value={type}>
               {ACTIVITY_TYPE_LABELS[type]}
             </option>
           ))}
         </Select>
-        <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} aria-label="From date" />
-        <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label="To date" />
+        <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} aria-label={tx('From date')} />
+        <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label={tx('To date')} />
       </div>
 
       {failure ? (
@@ -122,8 +124,8 @@ export function EmployeeActivityReportPage() {
         <TableSkeleton columns={4} />
       ) : rows.length === 0 ? (
         <EmptyState
-          title="No activity"
-          description={activities.length > 0 ? 'No events match these filters.' : 'Hires, transfers and contract changes appear here as they happen.'}
+          title={tx('No activity')}
+          description={activities.length > 0 ? tx('No events match these filters.') : tx('Hires, transfers and contract changes appear here as they happen.')}
           action={
             activities.length > 0 ? (
               <Button
@@ -134,7 +136,7 @@ export function EmployeeActivityReportPage() {
                   setToDate('')
                 }}
               >
-                Clear filters
+                {tx('Clear filters')}
               </Button>
             ) : undefined
           }

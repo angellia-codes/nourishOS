@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Input, Label, Select, Spinner, Textarea } fr
 import { FormSkeleton, LoadError } from '@/components/shared'
 import { useLoadState, useToast } from '@/hooks'
 import type { Priority } from '@/constants/statuses'
+import { tx, useLang } from '@/lib/i18n'
 import type { ProjectMilestone } from '@/types'
 import * as projectService from '../projectService'
 import { PROJECT_PRIORITY_LABELS } from '../projectFormat'
@@ -18,6 +19,7 @@ const LIST_ROUTE = '/operations/projects'
  * caller's own), matching what the callable validates.
  */
 export function ProjectFormPage() {
+  useLang()
   const { projectId } = useParams<{ projectId: string }>()
   const navigate = useNavigate()
   const toast = useToast()
@@ -76,15 +78,15 @@ export function ProjectFormPage() {
       }
       if (projectId) {
         await projectService.updateProject({ projectId, ...payload })
-        toast.success('Project updated.')
+        toast.success(tx('Project updated.'))
         navigate(`/operations/projects/${projectId}`)
       } else {
         const { projectId: newId } = await projectService.createProject(payload)
-        toast.success('Project drafted. Submit it for approval to open it.')
+        toast.success(tx('Project drafted. Submit it for approval to open it.'))
         navigate(`/operations/projects/${newId}`)
       }
     } catch {
-      toast.error('Could not save the project. Please try again.')
+      toast.error(tx('Could not save the project. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -99,21 +101,21 @@ export function ProjectFormPage() {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
-      <h1 className="text-xl font-semibold text-foreground">{projectId ? 'Edit Project' : 'New Project'}</h1>
+      <h1 className="text-xl font-semibold text-foreground">{projectId ? tx('Edit Project') : tx('New Project')}</h1>
 
       <Card>
         <CardContent className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="project-name">Project name *</Label>
+            <Label htmlFor="project-name">{tx('Project name *')}</Label>
             <Input id="project-name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="project-objective">Objective *</Label>
+            <Label htmlFor="project-objective">{tx('Objective *')}</Label>
             <Textarea id="project-objective" value={objective} onChange={(e) => setObjective(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="project-start">Start date *</Label>
+              <Label htmlFor="project-start">{tx('Start date *')}</Label>
               <Input
                 id="project-start"
                 type="date"
@@ -122,7 +124,7 @@ export function ProjectFormPage() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="project-target">Target date *</Label>
+              <Label htmlFor="project-target">{tx('Target date *')}</Label>
               <Input
                 id="project-target"
                 type="date"
@@ -132,7 +134,7 @@ export function ProjectFormPage() {
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="project-priority">Priority</Label>
+            <Label htmlFor="project-priority">{tx('Priority')}</Label>
             <Select id="project-priority" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
               {Object.entries(PROJECT_PRIORITY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -143,17 +145,17 @@ export function ProjectFormPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Milestones</Label>
+            <Label>{tx('Milestones')}</Label>
             {milestones.map((milestone, index) => (
               <div key={index} className="flex flex-wrap items-end gap-2">
                 <Input
-                  aria-label={`Milestone ${index + 1} title`}
+                  aria-label={tx('Milestone {value} title', { value: index + 1 })}
                   className="flex-1"
                   value={milestone.title}
                   onChange={(e) => updateMilestone(index, { title: e.target.value })}
                 />
                 <Input
-                  aria-label={`Milestone ${index + 1} due date`}
+                  aria-label={tx('Milestone {value} due date', { value: index + 1 })}
                   type="date"
                   value={milestone.dueDate}
                   onChange={(e) => updateMilestone(index, { dueDate: e.target.value })}
@@ -161,7 +163,7 @@ export function ProjectFormPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  aria-label={`Remove milestone ${index + 1}`}
+                  aria-label={tx('Remove milestone {value}', { value: index + 1 })}
                   onClick={() => setMilestones((current) => current.filter((_, i) => i !== index))}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -176,16 +178,16 @@ export function ProjectFormPage() {
               onClick={() => setMilestones((current) => [...current, { title: '', dueDate: '', completed: false }])}
             >
               <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              Add milestone
+              {tx('Add milestone')}
             </Button>
           </div>
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(LIST_ROUTE)}>
-              Cancel
+              {tx('Cancel')}
             </Button>
             <Button type="button" disabled={!canSubmit || submitting} onClick={handleSubmit}>
-              {submitting ? <Spinner className="h-4 w-4" /> : projectId ? 'Save' : 'Create'}
+              {submitting ? <Spinner className="h-4 w-4" /> : projectId ? tx('Save') : tx('Create')}
             </Button>
           </div>
         </CardContent>

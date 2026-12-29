@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { StatusPill } from '@/components/ui'
 import { useLoadState } from '@/hooks'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import * as taskService from '@/services/shared/taskService'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { Task } from '@/types'
@@ -20,6 +21,7 @@ const CLOSED_STATUSES = ['completed', 'verified', 'closed', 'cancelled', 'archiv
  * seeing something before it reaches the GM.
  */
 export function EscalationCenterWidget() {
+  useLang()
   const [tasks, setTasks] = useState<Task[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
 
@@ -55,13 +57,13 @@ export function EscalationCenterWidget() {
           return (
             <WidgetRow key={task.id} to={`/communications/tasks/${task.id}`}>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{task.title}</p>
-                <p className="text-xs text-muted-foreground">Open {task.daysOpen ?? 0} day(s)</p>
+                <p className="truncate text-sm font-medium text-foreground">{txServer(task.title)}</p>
+                <p className="text-xs text-muted-foreground">{tx('Open {daysOpen} day(s)', { daysOpen: task.daysOpen ?? 0 })}</p>
               </div>
               <StatusPill
                 tone={level >= 3 ? 'error' : level === 2 ? 'warning' : 'info'}
                 icon={TriangleAlert}
-                label={`Level ${level}`}
+                label={tx('Level {level}', { level })}
               />
             </WidgetRow>
           )
