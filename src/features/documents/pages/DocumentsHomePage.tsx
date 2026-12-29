@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, BookText, FileText } from 'lucide-react'
+import { BookOpen, BookText, FileText, Sprout } from 'lucide-react'
 import { Button, Card, CardContent } from '@/components/ui'
 import { tx, useLang } from '@/lib/i18n'
 
@@ -29,6 +29,12 @@ const SUB_MODULES = [
     icon: BookOpen,
     get title() { return tx("Nourish's Bible") },
     get description() { return tx('Grooming, menus, service standards, SOPs and company forms in one book.') },
+  },
+  {
+    to: '/documents/one-percent-better',
+    icon: Sprout,
+    get title() { return tx('1% Better Every Day') },
+    get description() { return tx('One small saving habit a day, as a poster book.') },
   },
 ]
 

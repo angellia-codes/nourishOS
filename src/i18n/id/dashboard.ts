@@ -29,4 +29,6 @@ export const dashboard: Record<string, string> = {
   Someone: 'Seseorang',
   'Reason for rejecting': 'Alasan penolakan',
   'Review & sign': 'Tinjau & tanda tangani',
+  'Today': 'Hari ini',
+  'Open the poster': 'Buka poster',
 }

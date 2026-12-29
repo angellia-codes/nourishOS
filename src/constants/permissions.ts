@@ -55,6 +55,8 @@ export const PERMISSION_MODULES = {
   WELCOME: 'welcome',
   /** nourish-bible.md §8.5 — Nourish's Bible. */
   BIBLE: 'bible',
+  /** one-percent-better.md §3 — 1% Better Every Day. */
+  DAILY_IMPROVEMENT: 'dailyImprovement',
 } as const
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[keyof typeof PERMISSION_MODULES]
@@ -332,6 +334,10 @@ export const PERMISSIONS = {
   // Phase 1 ships only the outlet-tick string; `bible.edit` lands with the
   // Phase 2 editor that checks it, per this file's "no string nothing checks" rule.
   BIBLE_MANAGE_OUTLET_MENU: permission(PERMISSION_MODULES.BIBLE, 'manageOutletMenu'),
+
+  // 1% Better Every Day (one-percent-better.md §3). One string covers publish,
+  // correct and remove; reading the book needs none.
+  DAILY_IMPROVEMENT_PUBLISH: permission(PERMISSION_MODULES.DAILY_IMPROVEMENT, 'publish'),
 } as const
 
 export type PermissionString = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

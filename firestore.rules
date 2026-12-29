@@ -815,6 +815,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---- Documents: 1% Better Every Day ----
+    // one-percent-better.md §3 — the daily post is for every signed-in user.
+    match /dailyImprovements/{date} {
+      allow read: if isSignedIn();
+      allow write: if false; // publishDailyImprovement / updateDailyImprovement / deleteDailyImprovement only
+    }
+
     // ---- Finance: Expense Requests ----
     // expense-request.md §7's view column: own always, Finance and above see
     // everything, and a department leader sees their own department's — that

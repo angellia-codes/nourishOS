@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { CheckCheck } from 'lucide-react'
 import { EmptyState } from '@/components/shared'
 import { tx, useLang, txServer } from '@/lib/i18n'
@@ -8,18 +9,24 @@ import type { AppNotification } from '@/types'
 
 interface NotificationPanelProps {
   notifications: AppNotification[]
+  /** Called when a notification opens its page, so the panel can close. */
+  onNavigate: () => void
 }
 
-export function NotificationPanel({ notifications }: NotificationPanelProps) {
+export function NotificationPanel({ notifications, onNavigate }: NotificationPanelProps) {
   useLang()
+  const navigate = useNavigate()
   async function handleMarkAllRead() {
     await notificationService.markAllNotificationsRead()
   }
 
   async function handleItemClick(notification: AppNotification) {
-    if (!notification.isRead) {
-      await notificationService.markNotificationRead(notification.id)
+    const read = notification.isRead ? undefined : notificationService.markNotificationRead(notification.id)
+    if (notification.actionUrl) {
+      onNavigate()
+      navigate(notification.actionUrl)
     }
+    await read
   }
 
   return (

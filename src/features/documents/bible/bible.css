@@ -484,6 +484,10 @@
 .bible-page.is-blank {
   background: var(--bible-paper);
 }
+/* Nothing faces the back cover, so the closed book shows no empty page beside it. */
+.bible-book.is-at-back .bible-page.is-blank {
+  visibility: hidden;
+}
 
 /* §5.1 frame: running head, heading, body, dashed footer. Padding is wider on the spine side. */
 .bible-frame {

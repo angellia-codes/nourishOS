@@ -10,6 +10,7 @@ import { BIBLE_OUTLETS, buildBook, mergeOutletView, type SectionId } from './bib
 import { getBibleAccess, getCurrentEdition, subscribeToOutletMenu } from './bibleService'
 import { Book } from './book/Book'
 import { PageView } from './book/pages'
+import { useMedia } from './book/useMedia'
 import { useBookNavigation, type Layout } from './book/useBookNavigation'
 import { CompactNav, ContentsPanel, DesktopNavRow, EdgeTabs } from './nav'
 import { SearchPanel } from './menu'
@@ -20,17 +21,6 @@ import './bible.css'
 const SECTIONS: SectionId[] = ['floor', 'cashier', 'kitchen', 'bar', 'bakery']
 const EMPTY_SELECTION: SectionSelection = { categoryId: null, itemId: null, group: 'food' }
 const OPENING_MS = 1400
-
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
-  useEffect(() => {
-    const mq = window.matchMedia(query)
-    const on = () => setMatches(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [query])
-  return matches
-}
 
 /**
  * /documents/bible — the immersive reader (nourish-bible.md §4, design guide).

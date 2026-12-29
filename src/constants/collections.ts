@@ -88,6 +88,8 @@ export const COLLECTIONS = {
   BIBLE_MENU_ITEMS: 'bibleMenuItems',
   BIBLE_MENU_CATEGORIES: 'bibleMenuCategories',
   BIBLE_CONTENT: 'bibleContent',
+  // one-percent-better.md §4 — one post per day, id = date.
+  DAILY_IMPROVEMENTS: 'dailyImprovements',
   TRAINING_MODULES: 'trainingModules',
   KNOWLEDGE_BASE: 'knowledgeBase',
   DOCUMENT_ACKNOWLEDGEMENTS: 'documentAcknowledgements',

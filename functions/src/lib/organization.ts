@@ -430,6 +430,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'training.manage',
     'training.verify',
     'documents.publish',
+    'dailyImprovement.publish',
     'reports.read',
     'reports.create',
     'announcements.create',
@@ -644,6 +645,8 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'employees.update',
     'employees.delete',
     'exitInterviews.view',
+    // one-percent-better.md §3 — uploads the daily post alongside hrManager.
+    'dailyImprovement.publish',
   ],
   juniorGraphicDesigner: [...RANK_FILE, 'announcements.create'],
   purchasingSupervisor: [...SUPERVISOR, 'expenseRequests.submit', 'reports.read', 'workOrders.update'],
