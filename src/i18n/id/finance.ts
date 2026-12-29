@@ -14,7 +14,6 @@ export const finance: Record<string, string> = {
   Invoice: 'Invoice',
   'Attach a quotation or a photo of the item before submitting.': 'Lampirkan penawaran harga atau foto barang sebelum mengajukan.',
   'Attach an invoice before submitting.': 'Lampirkan invoice sebelum mengajukan.',
-  'Expense Requests': 'Pengajuan Biaya',
   'Unsubmitted draft': 'Draf belum diajukan',
   '{requestedBy} · spent {expenseDate}{value}': '{requestedBy} · dibelanjakan {expenseDate}{value}',
   Requester: 'Pemohon',

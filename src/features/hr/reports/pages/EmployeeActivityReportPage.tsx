@@ -10,7 +10,7 @@ import {
   type ReportTableColumn,
   TableSkeleton,
 } from '@/components/shared'
-import { tx, txMap, useLang } from '@/lib/i18n'
+import { tx, txMap, useLang, txServer } from '@/lib/i18n'
 import { formatDateTime } from '@/utils/date'
 import { toCsv, downloadCsv, type CsvColumn } from '@/utils/csv'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -81,7 +81,7 @@ export function EmployeeActivityReportPage() {
     { header: tx('Date'), value: (r) => r.createdAt },
     { header: tx('Employee'), value: (r) => r.employeeName },
     { header: tx('Activity'), value: (r) => ACTIVITY_TYPE_LABELS[r.activityType] },
-    { header: tx('Description'), value: (r) => r.description },
+    { header: tx('Description'), value: (r) => txServer(r.description) },
   ]
 
   return (

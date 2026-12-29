@@ -15,7 +15,7 @@ import {
 import { DetailSkeleton, EmptyState, LoadError, PermissionGuard } from '@/components/shared'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { toLoadFailure, useFirestoreDoc } from '@/hooks'
-import { tx, useLang } from '@/lib/i18n'
+import { tx, useLang, txServer } from '@/lib/i18n'
 import { formatDateTime } from '@/utils'
 import * as inventoryService from '../inventoryService'
 import {
@@ -210,7 +210,7 @@ export function InventoryItemDetailPage() {
                             {movement.sizeVariant && ` (${movement.sizeVariant})`}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {locationName(movement.outletId)} · {movement.reason}
+                            {locationName(movement.outletId)} · {txServer(movement.reason)}
                           </span>
                           <PermissionGuard permission={PERMISSIONS.HR_INVENTORY_MANAGE}>
                             <button

@@ -7,6 +7,7 @@ import { useOutlet } from '@/hooks/useOutlet'
 import { useToast } from '@/hooks/useToast'
 import { getCurrentEdition, setBibleOutletMenu, subscribeToOutletMenu } from './bibleService'
 import { BIBLE_OUTLETS } from './bibleBook'
+import { tx, useLang } from '@/lib/i18n'
 import type { BibleEdition, BibleOutletMenu } from '@/types'
 
 /**
@@ -15,6 +16,7 @@ import type { BibleEdition, BibleOutletMenu } from '@/types'
  * the callable logs the change. Prices need approval and arrive in Phase 2.
  */
 export function OutletMenuPage() {
+  useLang()
   const navigate = useNavigate()
   const { outletId } = useOutlet()
   const toast = useToast()
@@ -43,12 +45,12 @@ export function OutletMenuPage() {
   }, [edition])
 
   if (!outlet) {
-    return <p className="p-6 text-sm text-muted-foreground">Outlet ticks are set per restaurant outlet — Uluwatu, Ungasan or Berawa.</p>
+    return <p className="p-6 text-sm text-muted-foreground">{tx('Outlet ticks are set per restaurant outlet — Uluwatu, Ungasan or Berawa.')}</p>
   }
   // A failed read must not look like "nothing ticked": saving that would empty the outlet's menu.
   if (failure) return <LoadError failure={failure} onRetry={retry} className="max-w-3xl" />
   if (edition === undefined || sold === null) return <DetailSkeleton className="max-w-3xl" />
-  if (edition === null) return <p className="p-6 text-sm text-muted-foreground">The menu has not been published yet.</p>
+  if (edition === null) return <p className="p-6 text-sm text-muted-foreground">{tx('The menu has not been published yet.')}</p>
 
   const toggle = (id: string) =>
     setSold((prev) => {
@@ -62,9 +64,9 @@ export function OutletMenuPage() {
     setSaving(true)
     try {
       await setBibleOutletMenu(outlet, [...sold])
-      toast.success('Outlet menu saved.')
+      toast.success(tx('Outlet menu saved.'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the outlet menu.')
+      toast.error(error instanceof Error ? error.message : tx('Could not save the outlet menu.'))
     } finally {
       setSaving(false)
     }
@@ -74,17 +76,19 @@ export function OutletMenuPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Outlet menu</h1>
+          <h1 className="text-xl font-semibold text-foreground">{tx('Outlet menu')}</h1>
           <p className="text-sm text-muted-foreground">
-            Tick what {outlet.replace('nourish_', 'Nourish ').replace(/\b\w/g, (c) => c.toUpperCase())} sells. Staff see the change the next time they open the book.
+            {tx('Tick what {outlet} sells. Staff see the change the next time they open the book.', {
+              outlet: outlet.replace('nourish_', 'Nourish ').replace(/\b\w/g, (c) => c.toUpperCase()),
+            })}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => navigate('/documents/bible')}>
-            Back to the book
+            {tx('Back to the book')}
           </Button>
           <Button onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : `Save (${sold.size} items)`}
+            {saving ? tx('Saving…') : tx('Save ({count} items)', { count: sold.size })}
           </Button>
         </div>
       </div>

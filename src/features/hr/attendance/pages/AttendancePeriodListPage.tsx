@@ -51,7 +51,7 @@ function buildColumns(onOpen: (periodId: string) => void): ReportTableColumn<Att
  * PayrollBatchListPage.tsx.
  */
 export function AttendancePeriodListPage() {
-  useLang()
+  const lang = useLang()
   const navigate = useNavigate()
   const [periods, setPeriods] = useState<AttendancePeriod[] | null>(null)
   const { failure, attempt, fail, retry } = useLoadState()
@@ -60,7 +60,7 @@ export function AttendancePeriodListPage() {
     return attendanceService.subscribeToAttendancePeriods(setPeriods, fail)
   }, [attempt, fail])
 
-  const columns = useMemo(() => buildColumns((periodId) => navigate(`/hr/attendance/periods/${periodId}`)), [navigate])
+  const columns = useMemo(() => buildColumns((periodId) => navigate(`/hr/attendance/periods/${periodId}`)), [navigate, lang])
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">

@@ -1,4 +1,4 @@
-import { tOrEn, type Lang, tx, txMap } from '@/lib/i18n'
+import { tOrEn, type Lang, tx, txMap, txServer } from '@/lib/i18n'
 import { BookOpen, CheckCircle2, Lock, XCircle, GraduationCap, type LucideIcon } from 'lucide-react'
 import type { StatusTone } from '@/components/ui'
 import type {
@@ -100,7 +100,7 @@ export const RECURRENCE_LABELS: Record<TrainingRecurrenceType, string> = txMap({
 /** The sheet's original frequency wording, preserved verbatim at ingestion (§3). */
 export function recurrenceSummary(binding: TrainingBinding): string {
   const { type, intervalMonths, recurrenceNote } = binding.recurrence
-  if (recurrenceNote) return recurrenceNote
+  if (recurrenceNote) return txServer(recurrenceNote)
   if (type === 'interval' && intervalMonths) return tx('Every {intervalMonths} month{s}', { intervalMonths, s: intervalMonths === 1 ? '' : 's' })
   return RECURRENCE_LABELS[type]
 }

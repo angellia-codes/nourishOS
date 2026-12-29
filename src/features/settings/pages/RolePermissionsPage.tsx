@@ -7,6 +7,7 @@ import { ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import * as settingsService from '../settingsService'
+import { ACTION_LABELS, MODULE_LABELS } from '../permissionLabels'
 import type { Role } from '@/constants/roles'
 
 const ACRONYMS: Record<string, string> = { hr: 'HR', sops: 'SOPs' }
@@ -23,7 +24,7 @@ function humanize(id: string): string {
 interface PermissionGroup {
   moduleId: string
   moduleLabel: string
-  entries: { key: string; value: string; label: string }[]
+  entries: { key: string; value: string; action: string; label: string }[]
 }
 
 /** Grouped from PERMISSIONS itself (module.action strings) rather than a hand-maintained map, so it never drifts as permissions are added. */
@@ -36,7 +37,8 @@ const PERMISSION_GROUPS: PermissionGroup[] = (() => {
       group = { moduleId, moduleLabel: humanize(moduleId), entries: [] }
       groups.set(moduleId, group)
     }
-    group.entries.push({ key, value, label: humanize(actionParts.join('.')) })
+    const action = actionParts.join('.')
+    group.entries.push({ key, value, action, label: humanize(action) })
   }
   return Array.from(groups.values()).sort((a, b) => a.moduleLabel.localeCompare(b.moduleLabel))
 })()
@@ -185,7 +187,7 @@ export function RolePermissionsPage() {
             {PERMISSION_GROUPS.map((group) => (
               <Card key={group.moduleId}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{group.moduleLabel}</CardTitle>
+                  <CardTitle className="text-base">{MODULE_LABELS[group.moduleId] ?? group.moduleLabel}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2 pt-0">
                   {group.entries.map((entry) => (
@@ -196,7 +198,7 @@ export function RolePermissionsPage() {
                         disabled={isEditingSuperAdmin}
                         onChange={() => toggle(entry.value)}
                       />
-                      <Label htmlFor={`perm-${entry.value}`}>{entry.label}</Label>
+                      <Label htmlFor={`perm-${entry.value}`}>{ACTION_LABELS[entry.action] ?? entry.label}</Label>
                     </div>
                   ))}
                 </CardContent>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { tOrEn, useLang, tx } from '@/lib/i18n'
+import { tOrEn, tx, txServer, useLang } from '@/lib/i18n'
 import { ASSIGNMENT_STATUS_LABELS } from '@/features/hr/training/trainingFormat'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Archive, ClipboardCheck, GraduationCap, Hash, Pencil, RotateCcw } from 'lucide-react'
@@ -1140,7 +1140,7 @@ export function EmployeeProfilePage() {
               {activities.map((activity) => (
                 <TimelineItem
                   key={activity.id}
-                  title={activity.description}
+                  title={txServer(activity.description)}
                   timestamp={formatDateTime(activity.createdAt)}
                 />
               ))}

@@ -31,7 +31,7 @@ const CSV_COLUMNS: CsvColumn<Employee>[] = [
   { get header() { return tx('Resignation Reason') }, value: (e) => e.resignationReason ?? '' },
 ]
 
-const COLUMNS: ReportTableColumn<Employee>[] = CSV_COLUMNS.map((c) => ({ header: c.header, value: c.value }))
+const COLUMNS: ReportTableColumn<Employee>[] = CSV_COLUMNS
 
 /** hr.md §16 "Employee Turn Over" support report — the separation log itself. */
 export function ResignedEmployeeReportPage() {

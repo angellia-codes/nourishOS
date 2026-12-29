@@ -73,7 +73,7 @@ function buildColumns(onOpen: (batchId: string) => void): ReportTableColumn<Payr
  * reached through the batch rather than listed here.
  */
 export function PayrollBatchListPage() {
-  useLang()
+  const lang = useLang()
   const navigate = useNavigate()
   const [batches, setBatches] = useState<PayrollBatch[] | null>(null)
   const [periodFilter, setPeriodFilter] = useState('')
@@ -96,7 +96,7 @@ export function PayrollBatchListPage() {
     [batches, periodFilter],
   )
 
-  const columns = useMemo(() => buildColumns((batchId) => navigate(`/hr/payroll/batches/${batchId}`)), [navigate])
+  const columns = useMemo(() => buildColumns((batchId) => navigate(`/hr/payroll/batches/${batchId}`)), [navigate, lang])
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">

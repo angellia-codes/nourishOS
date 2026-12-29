@@ -13,7 +13,7 @@ import {
   recurrenceSummary,
   resolveTrainingDepartment,
 } from '../trainingFormat'
-import { useLang, tx } from '@/lib/i18n'
+import { useLang, tx, txServer } from '@/lib/i18n'
 import type { Department, TrainingBinding, TrainingTopic } from '@/types'
 
 /**
@@ -155,7 +155,7 @@ export function TrainingCataloguePage() {
                       </span>
                     </p>
                   )}
-                  {binding.sourceNotes && <p className="text-xs text-muted-foreground">{binding.sourceNotes}</p>}
+                  {binding.sourceNotes && <p className="text-xs text-muted-foreground">{txServer(binding.sourceNotes)}</p>}
                 </div>
               </CardContent>
             </Card>

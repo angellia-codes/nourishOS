@@ -233,7 +233,6 @@ export const recruitment: Record<string, string> = {
   'Job portal': 'Portal lowongan',
   Referral: 'Referensi',
   'Social media': 'Media sosial',
-  Broadcast: 'Broadcast',
   'Newspaper ad': 'Iklan koran',
   'Applied directly': 'Melamar langsung',
   'Other advertisement': 'Iklan lainnya',

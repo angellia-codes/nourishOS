@@ -20,6 +20,7 @@ import ts from 'typescript'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** Bilingual on their own `{ en, id }` strings, or not user-facing pages. */
 const SKIP = ['src/i18n/', 'src/features/documents/bible/']
+const KEEP = ['src/features/documents/bible/OutletMenuPage.tsx']
 /** Names and codes that read the same in both languages. */
 const SAME_IN_BOTH = /^(NourishOS|Nourish Group Indonesia|Nourish|[A-Z][A-Z _+/]*)$/
 const COPY_ATTRIBUTES = new Set(['title', 'label', 'placeholder', 'description', 'aria-label', 'alt'])
@@ -82,7 +83,7 @@ const bareText = []
 const badCalls = []
 const notReactive = []
 
-for (const rel of walk('src').filter((file) => !SKIP.some((prefix) => file.startsWith(prefix)))) {
+for (const rel of walk('src').filter((file) => KEEP.includes(file) || !SKIP.some((prefix) => file.startsWith(prefix)))) {
   const source = parse(rel)
   const at = (node) => `${rel}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`
   const use = (node) => used.has(node.text) || used.set(node.text, at(node))

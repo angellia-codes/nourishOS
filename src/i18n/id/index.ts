@@ -13,7 +13,7 @@ import { reports } from './reports'
 import { search } from './search'
 import { security } from './security'
 import { settings } from './settings'
-import { checklistItems, errors, messages } from './server'
+import { checklistItems, errors, messages, trainingNotes } from './server'
 
 /** Page copy, one file per feature; `common` holds text used by more than one. */
 export const pages: Record<string, string> = {
@@ -33,6 +33,7 @@ export const pages: Record<string, string> = {
   ...security,
   ...settings,
   ...checklistItems,
+  ...trainingNotes,
 }
 
 export { errors, messages }
