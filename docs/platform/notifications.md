@@ -138,7 +138,14 @@ Priority determines ordering, styling, and delivery behavior.
 
 ## Phase 2
 
-- Push Notifications (PWA)
+- Push Notifications (PWA), shipped 2026-12-29 for urgent items only: approvals waiting on the recipient, assigned tasks, new and reopened incidents, and announcements
+
+How push works:
+
+- A caller opts in with `push` on `sendNotificationInternal` / `notifyUsersByRole`. The value is the lock-screen text and always comes from `pushCopy.ts`, never the in-app title or message, because anyone holding the phone can read it. Approvals and HR tasks say only that something is waiting. Incidents show their number and location.
+- `sendPushOnNotificationCreated` (Firestore trigger) sends it through Firebase Cloud Messaging to every device in `pushDevices` that belongs to the recipient, if their account is active, and deletes devices FCM reports as gone.
+- Not pushed: tasks you assign to yourself, milestone announcements (birthdays, anniversaries), comments, status updates and reminders.
+- People turn it on per device at the foot of the notification panel. Signing out unlinks the device.
 
 ---
 
@@ -351,6 +358,8 @@ Dashboard widgets display:
 ```text
 notifications             (shipped — the only collection written today)
 
+pushDevices               (shipped — one document per device, id = SHA-256 of its token; no client access)
+
 notificationPreferences   (declared in collections.ts, not yet written)
 
 notificationTemplates     (declared in collections.ts, not yet written)
@@ -374,6 +383,12 @@ notifyUsersByRole()            (internal — role fan-out)
 markNotificationRead()         (callable)
 
 markAllNotificationsRead()     (callable)
+
+registerPushDevice()           (callable)
+
+unregisterPushDevice()         (callable)
+
+sendPushOnNotificationCreated  (Firestore trigger)
 ```
 
 Planned:

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { ThemeProvider } from '@/contexts/ThemeProvider'
 import { AuthProvider } from '@/contexts/AuthProvider'
@@ -14,6 +15,16 @@ import { router } from '@/routes'
  * survives navigation.
  */
 function App() {
+  // A tapped push notification, sent by public/push-sw.js when the app is already open.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = ({ data }: MessageEvent) => {
+      if (data?.type === 'OPEN_URL') void router.navigate(data.url)
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [])
+
   return (
     <ThemeProvider>
       <ErrorBoundary>

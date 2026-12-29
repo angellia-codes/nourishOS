@@ -41,6 +41,8 @@ export default defineConfig({
         // The main chunk (1.7 MB) is close to Workbox's 2 MiB default, and
         // passing it would fail the build.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        // Shows push notifications and opens their page.
+        importScripts: ['/push-sw.js'],
         navigateFallback: '/index.html',
         // Firebase Auth's reserved paths, in case authDomain ever moves here.
         navigateFallbackDenylist: [/^\/__\//],

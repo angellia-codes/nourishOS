@@ -16,7 +16,13 @@ export {
 export { createTask, assignTask, completeTask, cancelTask, addTaskComment } from './shared/tasks'
 
 // ---- Shared: Notifications ----
-export { markNotificationRead, markAllNotificationsRead } from './shared/notifications'
+export {
+  markNotificationRead,
+  markAllNotificationsRead,
+  registerPushDevice,
+  unregisterPushDevice,
+  sendPushOnNotificationCreated,
+} from './shared/notifications'
 
 // ---- Shared: File Storage ----
 export { createFileMetadata, deleteFile } from './shared/fileStorage'

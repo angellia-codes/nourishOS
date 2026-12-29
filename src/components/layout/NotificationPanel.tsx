@@ -5,6 +5,7 @@ import { tx, useLang, txServer } from '@/lib/i18n'
 import { notificationService } from '@/services/shared'
 import { formatRelativeTime } from '@/utils'
 import { cn } from '@/lib/utils'
+import { PushSettings } from './PushSettings'
 import type { AppNotification } from '@/types'
 
 interface NotificationPanelProps {
@@ -69,6 +70,8 @@ export function NotificationPanel({ notifications, onNavigate }: NotificationPan
           ))
         )}
       </div>
+
+      <PushSettings />
     </div>
   )
 }

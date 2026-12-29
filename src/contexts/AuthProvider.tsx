@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { tx, txMap, useLang } from '@/lib/i18n'
+import { unlinkBrowser } from '@/lib/push'
 import { auth } from '@/services/firebase'
 import { subscribeToDocument, getDocument } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (!user) {
+        void unlinkBrowser()
         reset()
         setStatus('unauthenticated')
         return

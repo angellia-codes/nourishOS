@@ -1,5 +1,6 @@
 import { db, COLLECTIONS } from '../../lib'
 import { sendNotificationInternal } from './notifications'
+import type { PushText } from './pushCopy'
 
 export interface NotifyUsersByRoleInput {
   role: string
@@ -12,6 +13,9 @@ export interface NotifyUsersByRoleInput {
   priority?: 'critical' | 'high' | 'medium' | 'low' | 'informational'
   /** Pass-through to sendNotificationInternal — see its doc comment. */
   whatsapp?: boolean
+  actionUrl?: string
+  /** Pass-through to sendNotificationInternal — see its doc comment. */
+  push?: PushText
 }
 
 export async function notifyUsersByRole(input: NotifyUsersByRoleInput): Promise<void> {
@@ -36,6 +40,8 @@ export async function notifyUsersByRole(input: NotifyUsersByRoleInput): Promise<
         referenceModule: input.module,
         referenceId: input.referenceId,
         whatsapp: input.whatsapp,
+        actionUrl: input.actionUrl,
+        push: input.push,
       }),
     ),
   )

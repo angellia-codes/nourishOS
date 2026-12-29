@@ -28,4 +28,11 @@ export const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
 } as const
 
+/**
+ * Public half of the Web Push key pair (Firebase Console > Project settings >
+ * Cloud Messaging > Web Push certificates). Safe to publish. While it is empty,
+ * the app doesn't offer push notifications.
+ */
+export const vapidKey: string = import.meta.env.VITE_FIREBASE_VAPID_KEY || ''
+
 export const useFirebaseEmulator = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true'

@@ -509,11 +509,9 @@ Marks all of the caller's notifications read.
 
 ---
 
-## sendPushNotification
+## registerPushDevice / unregisterPushDevice — Shipped
 
-Future.
-
-FCM.
+Link or unlink the caller's device for push notifications (notifications.md §6 Phase 2). Sending is the `sendPushOnNotificationCreated` trigger, not a callable.
 
 ---
 

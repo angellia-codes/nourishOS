@@ -158,6 +158,7 @@ export const COLLECTIONS = {
 
   // Shared: Notification Engine
   NOTIFICATIONS: 'notifications',
+  PUSH_DEVICES: 'pushDevices',
   NOTIFICATION_PREFERENCES: 'notificationPreferences',
   NOTIFICATION_TEMPLATES: 'notificationTemplates',
 

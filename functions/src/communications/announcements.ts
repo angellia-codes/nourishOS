@@ -16,7 +16,7 @@ import {
   type AuthedUser,
 } from '../lib'
 import { OUTLET_DEPARTMENTS, DEPARTMENT_ROLES, ROLE_PERMISSIONS } from '../lib/organization'
-import { sendNotificationInternal } from '../shared/notifications'
+import { announcementPush, sendNotificationInternal } from '../shared/notifications'
 import { recordActivityInternal } from '../shared/activity'
 
 /**
@@ -171,6 +171,8 @@ export async function publishInternal(
   announcementId: string,
   fields: AnnouncementFields,
   user: AuthedUser,
+  /** The milestone job passes false: a birthday shouldn't buzz every phone. */
+  { push = true }: { push?: boolean } = {},
 ): Promise<string[]> {
   const audienceUids = await resolveAudienceUids(fields)
 
@@ -202,6 +204,7 @@ export async function publishInternal(
           referenceModule: 'communications',
           referenceId: announcementId,
           actionUrl: `/communications/announcements/${announcementId}`,
+          push: push ? announcementPush(fields.title, fields.category) : undefined,
         }),
       ),
   )

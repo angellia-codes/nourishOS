@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import { unlinkPush } from '@/lib/push'
 import { auth, googleProvider } from '@/services/firebase'
 import { useAuthStore } from '@/store'
 
@@ -18,6 +19,8 @@ export function useAuth() {
   }, [])
 
   const signOut = useCallback(async () => {
+    // Outlet tablets are shared: the next person must not see this one's alerts.
+    await unlinkPush()
     await firebaseSignOut(auth)
     // useAuthStore.reset() runs inside AuthProvider's onAuthStateChanged callback.
   }, [])
