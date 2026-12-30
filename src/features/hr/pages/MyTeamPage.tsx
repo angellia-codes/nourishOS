@@ -16,8 +16,8 @@ const nameIn = (source: readonly { id: string; name: string }[], id: string) =>
 const positionLabel = (position: string) => POSITION_LABELS[position as keyof typeof POSITION_LABELS] ?? position
 
 /**
- * RBAC.md §8 — a department head's own employees, plus the departments ticked
- * for their role in Settings. Work details and phone only: national ID, tax,
+ * RBAC.md §8 — a department head's own employees at their own outlet, plus the
+ * departments and outlets ticked for their role in Settings. Work details and phone only: national ID, tax,
  * family and address fields stay on HR's profile page, so rows don't link there.
  */
 export function MyTeamPage() {
@@ -31,7 +31,7 @@ export function MyTeamPage() {
 
   useEffect(
     () =>
-      employeeService.subscribeToEmployeesInDepartments(
+      employeeService.subscribeToEmployeesInScope(
         scope,
         (rows) => setEmployees(rows.filter((employee) => employee.status === 'active')),
         fail,
@@ -41,7 +41,7 @@ export function MyTeamPage() {
 
   const outletIds = useMemo(() => [...new Set((employees ?? []).map((e) => e.outletId))].sort(), [employees])
   const departmentIds = useMemo(
-    () => scope ?? [...new Set((employees ?? []).map((e) => e.departmentId))].sort(),
+    () => scope?.departmentIds ?? [...new Set((employees ?? []).map((e) => e.departmentId))].sort(),
     [scope, employees],
   )
 

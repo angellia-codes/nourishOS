@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Card, CardContent, Input, Label, Select, StatusPill, Textarea } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
-import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { useAuth, useFirestoreQuery, useLoadState, useToast } from '@/hooks'
-import { where } from '@/services/firestore'
+import { PERMISSIONS } from '@/constants'
+import { useAuth, useEmployeeScope, useLoadState, useToast } from '@/hooks'
 import { formatDate } from '@/utils'
+import { subscribeToEmployeesInScope } from '@/features/hr/services/employeeService'
 import * as trainingService from '../trainingService'
 import {
   ASSIGNMENT_STATUS_ICON,
@@ -31,13 +31,16 @@ export function TeamTrainingPage() {
   const [topics, setTopics] = useState<TrainingTopic[]>([])
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
 
-  const { data: employees } = useFirestoreQuery<Employee>(
-    COLLECTIONS.EMPLOYEES,
-    profile?.departmentId
-      ? [where('departmentId', '==', profile.departmentId), where('status', '==', 'active')]
-      : [],
-    [profile?.departmentId],
-  )
+  // RBAC.md §8 — own department, at the outlets this user may see.
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const outletIds = useEmployeeScope()?.outletIds ?? null
+  useEffect(() => {
+    const departmentId = profile?.departmentId
+    if (!departmentId) return
+    return subscribeToEmployeesInScope({ departmentIds: [departmentId], outletIds }, (rows) =>
+      setEmployees(rows.filter((employee) => employee.status === 'active')),
+    )
+  }, [profile?.departmentId, outletIds])
   const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
@@ -56,10 +59,11 @@ export function TeamTrainingPage() {
       (assignments ?? []).filter(
         (assignment) =>
           assignment.topicId &&
+          (!outletIds || !assignment.outletId || outletIds.includes(assignment.outletId)) &&
           (assignment.status === 'assigned' || assignment.status === 'locked') &&
           (!selectedEmployeeId || assignment.employeeId === selectedEmployeeId),
       ),
-    [assignments, selectedEmployeeId],
+    [assignments, selectedEmployeeId, outletIds],
   )
 
   if (!profile?.departmentId) {

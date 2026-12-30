@@ -1,5 +1,5 @@
 import { callFunction } from '@/services/api'
-import { getDocument, subscribeToCollection, where, orderBy } from '@/services/firestore'
+import { getDocument, queryDocuments, subscribeToCollection, where, orderBy } from '@/services/firestore'
 import { COLLECTIONS } from '@/constants'
 import type {
   BloodType,
@@ -14,8 +14,8 @@ import type {
   TaxStatus,
   TshirtSize,
 } from '@/constants/hr'
-import type { Employee, EmployeeActivity, EmployeeCompensation } from '@/types'
-import type { Unsubscribe } from '@/services/firestore'
+import type { Employee, EmployeeActivity, EmployeeCompensation, EmployeeScope } from '@/types'
+import type { QueryConstraint, Unsubscribe } from '@/services/firestore'
 
 export interface CreateEmployeeInput {
   fullName: string
@@ -198,36 +198,57 @@ export function subscribeToEmployees(
 }
 
 /**
- * The roster a user may see: everyone when `departmentIds` is null, otherwise
- * those departments (pass useEmployeeScope()). One `==` query per department,
- * because firestore.rules denies a query that doesn't name its department.
- * Reports once every department has answered, so the list never shows partial.
+ * RBAC.md §8 — the filters that cover a scope, one set per query. Each names
+ * one department and one outlet with `==`, because firestore.rules denies a
+ * query it can't prove stays inside the scope.
  */
-export function subscribeToEmployeesInDepartments(
-  departmentIds: string[] | null,
+export function employeeScopeFilters({ departmentIds, outletIds }: EmployeeScope): QueryConstraint[][] {
+  return departmentIds.flatMap((departmentId) => {
+    const department = where('departmentId', '==', departmentId)
+    return outletIds ? outletIds.map((outletId) => [department, where('outletId', '==', outletId)]) : [[department]]
+  })
+}
+
+/**
+ * The roster a user may see: everyone when `scope` is null, otherwise what
+ * useEmployeeScope() returned. Reports once every query has answered, so the
+ * list never shows partial.
+ */
+export function subscribeToEmployeesInScope(
+  scope: EmployeeScope | null,
   onChange: (employees: Employee[]) => void,
   onError?: (error: Error) => void,
 ): Unsubscribe {
-  if (departmentIds === null) return subscribeToEmployees(onChange, onError)
-  if (departmentIds.length === 0) {
+  if (scope === null) return subscribeToEmployees(onChange, onError)
+  const queries = employeeScopeFilters(scope)
+  if (queries.length === 0) {
     onChange([])
     return () => undefined
   }
 
-  const byDepartment = new Map<string, Employee[]>()
-  const unsubscribes = departmentIds.map((departmentId) =>
+  const answers = new Map<number, Employee[]>()
+  const unsubscribes = queries.map((filters, index) =>
     subscribeToCollection<Employee>(
       COLLECTIONS.EMPLOYEES,
-      [where('departmentId', '==', departmentId)],
+      filters,
       (rows) => {
-        byDepartment.set(departmentId, rows)
-        if (byDepartment.size < departmentIds.length) return
-        onChange([...byDepartment.values()].flat().sort((a, b) => a.fullName.localeCompare(b.fullName)))
+        answers.set(index, rows)
+        if (answers.size < queries.length) return
+        onChange([...answers.values()].flat().sort((a, b) => a.fullName.localeCompare(b.fullName)))
       },
       onError,
     ),
   )
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
+
+/** One-shot active roster of one department, at the outlets the user may see. For pickers. */
+export async function listActiveEmployeesInDepartment(departmentId: string, scope: EmployeeScope | null): Promise<Employee[]> {
+  const queries = employeeScopeFilters({ departmentIds: [departmentId], outletIds: scope?.outletIds ?? null })
+  const answers = await Promise.all(
+    queries.map((filters) => queryDocuments<Employee>(COLLECTIONS.EMPLOYEES, [where('status', '==', 'active'), ...filters])),
+  )
+  return answers.flat().sort((a, b) => a.fullName.localeCompare(b.fullName))
 }
 
 /** Chronological timeline for one employee's profile (HR.md §13), newest first. */

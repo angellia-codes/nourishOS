@@ -609,6 +609,7 @@ describe('employees — department-scoped, with compensation split out', () => {
   test('a department head reads their own department', async () => {
     await assertAllowed(KITCHEN_ULU, 'employees/emp-cook')
     await assertDenied(BAR_ULU, 'employees/emp-cook')
+    await assertDenied(KITCHEN_UNG, 'employees/emp-cook')
   })
 
   test('staff read no employee records', async () => {
@@ -930,48 +931,75 @@ describe('list: employees — department scoping has to be in the query', () => 
     await assertListAllowed(HR, 'employees', { orderBy: [['fullName', 'ASCENDING']] })
   })
 
-  test('a department head must constrain departmentId', async () => {
-    await assertListAllowed(KITCHEN_ULU, 'employees', { filters: [eq('departmentId', 'kitchen')] })
+  test('a department head must constrain departmentId and outletId', async () => {
+    const own = [eq('departmentId', 'kitchen'), eq('outletId', 'nourish_uluwatu')]
+    await assertListAllowed(KITCHEN_ULU, 'employees', { filters: own })
+    // listActiveEmployeesInDepartment and the headcount tile
+    await assertListAllowed(KITCHEN_ULU, 'employees', { filters: [eq('status', 'active'), ...own] })
+    await assertListDenied(KITCHEN_ULU, 'employees', { filters: [eq('departmentId', 'kitchen')] })
+    await assertListDenied(KITCHEN_UNG, 'employees', { filters: own })
     await assertListDenied(KITCHEN_ULU, 'employees', { orderBy: [['fullName', 'ASCENDING']] })
   })
 
   test('and cannot claim a department that is not theirs', async () => {
-    await assertListDenied(KITCHEN_ULU, 'employees', { filters: [eq('departmentId', 'bar')] })
+    await assertListDenied(KITCHEN_ULU, 'employees', {
+      filters: [eq('departmentId', 'bar'), eq('outletId', 'nourish_uluwatu')],
+    })
   })
 })
 
-describe('list: employees — the departments ticked on a role in Settings', () => {
-  // employeeService.subscribeToEmployeesInDepartments sends one of these per department.
+describe('list: employees — the departments and outlets ticked on a role in Settings', () => {
+  // employeeService.employeeScopeFilters: one department and one outlet per query.
+  const at = (departmentId, outletId) => ({ filters: [eq('departmentId', departmentId), eq('outletId', outletId)] })
   const inDepartment = (departmentId) => ({ filters: [eq('departmentId', departmentId)] })
-  const CASHIER_SPV = user('cashierSupervisor', 'uid-cs', 'cashierSupervisor', 'cashier', 'nourish_uluwatu')
+  const BOH = 'boh_nourish_group'
+  const ULU = 'nourish_uluwatu'
+  const CASHIER_SPV = user('cashierSupervisor', 'uid-cs', 'cashierSupervisor', 'cashier', ULU)
+  const GROUP_BAR = user('groupBeverageManager', 'uid-gb', 'groupBeverageManager', 'bar', 'nourish_ungasan')
 
-  test('a head reads a ticked department as well as their own, and no other', async () => {
-    await seed('roles/finance', { permissions: ['employees.read'], employeeDepartments: ['kitchen'] })
-    await assertListAllowed(FINANCE, 'employees', inDepartment('finance_accounting'))
-    await assertListAllowed(FINANCE, 'employees', inDepartment('kitchen'))
-    await assertListDenied(FINANCE, 'employees', inDepartment('bar'))
+  test('ticked departments and outlets apply together, and nothing else opens', async () => {
+    await seed('roles/finance', { permissions: ['employees.read'], employeeDepartments: ['kitchen'], employeeOutlets: [ULU] })
+    for (const department of ['finance_accounting', 'kitchen']) {
+      for (const outlet of [BOH, ULU]) await assertListAllowed(FINANCE, 'employees', at(department, outlet))
+      await assertListDenied(FINANCE, 'employees', at(department, 'nourish_berawa'))
+      await assertListDenied(FINANCE, 'employees', inDepartment(department))
+    }
+    await assertListDenied(FINANCE, 'employees', at('bar', ULU))
     await assertListDenied(FINANCE, 'employees', {})
     await assertAllowed(FINANCE, 'employees/emp-cook')
     await assertDenied(FINANCE, 'employees/emp-cook/compensation/current')
   })
 
-  test('a role document from before the setting existed still reads its own department only', async () => {
-    await seed('roles/finance', { permissions: ['employees.read'] })
+  test("'all' opens every outlet, still only for the role's departments", async () => {
+    await seed('roles/finance', { permissions: ['employees.read'], employeeOutlets: ['all'] })
     await assertListAllowed(FINANCE, 'employees', inDepartment('finance_accounting'))
     await assertListDenied(FINANCE, 'employees', inDepartment('kitchen'))
   })
 
-  test('ticked departments need employees.read', async () => {
-    await seed('roles/finance', { permissions: [], employeeDepartments: ['kitchen'] })
-    await assertListDenied(FINANCE, 'employees', inDepartment('kitchen'))
+  test('a role document from before the setting reads its own department and outlet only', async () => {
+    await seed('roles/finance', { permissions: ['employees.read'] })
+    await assertListAllowed(FINANCE, 'employees', at('finance_accounting', BOH))
+    await assertListDenied(FINANCE, 'employees', at('finance_accounting', ULU))
+    await assertListDenied(FINANCE, 'employees', at('kitchen', BOH))
+  })
+
+  test('the ticks need employees.read', async () => {
+    await seed('roles/finance', { permissions: [], employeeDepartments: ['kitchen'], employeeOutlets: ['all'] })
+    await assertListDenied(FINANCE, 'employees', at('kitchen', ULU))
+    await assertListDenied(FINANCE, 'employees', at('finance_accounting', ULU))
   })
 
   test('employees.read opens the own department for a role outside the head list', async () => {
     await seed('roles/cashierSupervisor', { permissions: [] })
-    await assertListDenied(CASHIER_SPV, 'employees', inDepartment('cashier'))
+    await assertListDenied(CASHIER_SPV, 'employees', at('cashier', ULU))
     await seed('roles/cashierSupervisor', { permissions: ['employees.read'] })
-    await assertListAllowed(CASHIER_SPV, 'employees', inDepartment('cashier'))
-    await assertListDenied(CASHIER_SPV, 'employees', inDepartment('kitchen'))
+    await assertListAllowed(CASHIER_SPV, 'employees', at('cashier', ULU))
+    await assertListDenied(CASHIER_SPV, 'employees', at('kitchen', ULU))
+  })
+
+  test('a group head sees their department at every outlet', async () => {
+    await assertListAllowed(GROUP_BAR, 'employees', inDepartment('bar'))
+    await assertListDenied(GROUP_BAR, 'employees', inDepartment('kitchen'))
   })
 })
 

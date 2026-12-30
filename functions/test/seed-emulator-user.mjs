@@ -161,6 +161,7 @@ async function main() {
   })
 
   await seed(`users/${uid}`, {
+    uid,
     email: args.email,
     displayName: args.name,
     roleId: args.role,

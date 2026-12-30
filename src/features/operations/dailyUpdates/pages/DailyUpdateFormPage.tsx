@@ -97,7 +97,7 @@ export function DailyUpdateFormPage() {
   }, [profile?.uid, attempt, fail])
 
   const employeeScope = useEmployeeScope()
-  useEffect(() => employeeService.subscribeToEmployeesInDepartments(employeeScope, setEmployees), [employeeScope])
+  useEffect(() => employeeService.subscribeToEmployeesInScope(employeeScope, setEmployees), [employeeScope])
 
   const [staffScheduled, setStaffScheduled] = useState('')
   const [staffPresent, setStaffPresent] = useState('')

@@ -8,6 +8,14 @@ export interface RoleDocument extends BaseDocument {
   permissions: string[]
   /** RBAC.md §8 — departments whose employees this role sees besides the user's own. Needs employees.read. */
   employeeDepartments?: string[]
+  /** RBAC.md §8 — outlets besides the user's own, or ['all']. Needs employees.read. */
+  employeeOutlets?: string[]
+}
+
+/** Whose employee records a user may read. `outletIds` null means every outlet. */
+export interface EmployeeScope {
+  departmentIds: string[]
+  outletIds: string[] | null
 }
 
 export interface UserProfile {

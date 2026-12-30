@@ -12,8 +12,9 @@ interface AuthState {
   /** The profile read failed (usually offline), so a null `profile` says nothing about whether the account has one. */
   profileFailed: boolean
   permissions: string[]
-  /** The role's extra departments for employee reads (RBAC.md §8). Read it through useEmployeeScope. */
+  /** The role's extra departments and outlets for employee reads (RBAC.md §8). Read them through useEmployeeScope. */
   employeeDepartments: string[]
+  employeeOutlets: string[]
   /** False until the role document has been read, which happens after the profile arrives, so an empty `permissions` doesn't yet mean none. */
   permissionsLoaded: boolean
   status: AuthStatus
@@ -24,7 +25,7 @@ interface AuthState {
   setProfile: (profile: UserProfile | null) => void
   setProfileLoading: (loading: boolean) => void
   setProfileFailed: (failed: boolean) => void
-  setPermissions: (permissions: string[], employeeDepartments?: string[]) => void
+  setPermissions: (permissions: string[], employeeDepartments?: string[], employeeOutlets?: string[]) => void
   setStatus: (status: AuthStatus) => void
   setError: (error: string | null) => void
   reset: () => void
@@ -37,6 +38,7 @@ const initialState = {
   profileFailed: false,
   permissions: [] as string[],
   employeeDepartments: [] as string[],
+  employeeOutlets: [] as string[],
   permissionsLoaded: false,
   status: 'loading' as AuthStatus,
   error: null as string | null,
@@ -68,8 +70,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   setProfile: (profile) => set({ profile }),
   setProfileLoading: (profileLoading) => set({ profileLoading }),
   setProfileFailed: (profileFailed) => set({ profileFailed }),
-  setPermissions: (permissions, employeeDepartments = []) =>
-    set({ permissions, employeeDepartments, permissionsLoaded: true }),
+  setPermissions: (permissions, employeeDepartments = [], employeeOutlets = []) =>
+    set({ permissions, employeeDepartments, employeeOutlets, permissionsLoaded: true }),
   setStatus: (status) => set({ status }),
   setError: (error) => set({ error }),
   reset: () => set(initialState),

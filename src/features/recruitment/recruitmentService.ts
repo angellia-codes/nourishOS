@@ -108,21 +108,6 @@ export function getRequisitionCompensation(requisitionId: string): Promise<Requi
   return getDocument<RequisitionCompensation>(`${COLLECTIONS.RECRUITMENTS}/${requisitionId}/confidential`, 'compensation')
 }
 
-/**
- * One-shot — the Replacing Employee picker doesn't need a live listener.
- * Scoped to the requisition's own department: firestore.rules only lets a
- * department leader read employees in their own department (HR/GM/Director/
- * superAdmin read everyone regardless), and a "replacement" only makes sense
- * within the same team anyway.
- */
-export function listActiveEmployeesInDepartment(departmentId: string): Promise<Employee[]> {
-  return queryDocuments<Employee>(COLLECTIONS.EMPLOYEES, [
-    where('status', '==', 'active'),
-    where('departmentId', '==', departmentId),
-    orderBy('fullName'),
-  ])
-}
-
 // ---- Candidates ----
 
 export interface CandidateInput {

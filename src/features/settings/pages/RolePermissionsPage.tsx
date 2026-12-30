@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lock, SlidersHorizontal } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Select } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
-import { DEPARTMENTS, HR_REPORT_ROLES, ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
+import { DEPARTMENTS, GROUP_ROLES, HR_REPORT_ROLES, OUTLETS, ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import * as settingsService from '../settingsService'
@@ -47,6 +47,53 @@ function sameSet(a: Set<string>, b: string[]): boolean {
   return a.size === b.length && b.every((v) => a.has(v))
 }
 
+function toggled(current: Set<string>, id: string): Set<string> {
+  const next = new Set(current)
+  if (!next.delete(id)) next.add(id)
+  return next
+}
+
+/** One ticklist of places under Employees: departments, or outlets. */
+function ScopeTicks({
+  title,
+  hint,
+  options,
+  ticked,
+  disabled,
+  onToggle,
+}: {
+  title: string
+  hint: string
+  /** Empty when there is nothing to choose, which leaves only the hint. */
+  options: readonly { id: string; name: string; disabled?: boolean }[]
+  ticked: Set<string>
+  disabled: boolean
+  onToggle: (id: string) => void
+}) {
+  return (
+    <fieldset className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+      <legend className="sr-only">{title}</legend>
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      <p className="text-sm text-muted-foreground">{hint}</p>
+      {options.length > 0 && (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {options.map((option) => (
+            <div key={option.id} className="flex items-center gap-3">
+              <Checkbox
+                id={`scope-${option.id}`}
+                checked={ticked.has(option.id)}
+                disabled={disabled || option.disabled}
+                onChange={() => onToggle(option.id)}
+              />
+              <Label htmlFor={`scope-${option.id}`}>{option.name}</Label>
+            </div>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
 /**
  * Settings: Roles & Permissions — RBAC.md §4/§5/§16, closing the recurring
  * "existing role docs need the new permission string added by hand" gap.
@@ -69,6 +116,9 @@ export function RolePermissionsPage() {
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [originalDepartments, setOriginalDepartments] = useState<string[]>([])
   const [departments, setDepartments] = useState<Set<string>>(new Set())
+  const [originalOutlets, setOriginalOutlets] = useState<string[]>([])
+  /** Outlet ids, or 'all'. */
+  const [outlets, setOutlets] = useState<Set<string>>(new Set())
   const [exists, setExists] = useState(true)
 
   useEffect(() => {
@@ -82,6 +132,8 @@ export function RolePermissionsPage() {
       setChecked(new Set(permissions))
       setOriginalDepartments(role?.employeeDepartments ?? [])
       setDepartments(new Set(role?.employeeDepartments ?? []))
+      setOriginalOutlets(role?.employeeOutlets ?? [])
+      setOutlets(new Set(role?.employeeOutlets ?? []))
       setExists(role !== null)
       setLoading(false)
     }).catch((error) => {
@@ -93,43 +145,35 @@ export function RolePermissionsPage() {
   }, [roleId, isSuperAdmin, attempt, fail])
 
   const dirty = useMemo(
-    () => !sameSet(checked, original) || !sameSet(departments, originalDepartments),
-    [checked, original, departments, originalDepartments],
+    () =>
+      !sameSet(checked, original) ||
+      !sameSet(departments, originalDepartments) ||
+      !sameSet(outlets, originalOutlets),
+    [checked, original, departments, originalDepartments, outlets, originalOutlets],
   )
-  const seesEveryDepartment = HR_REPORT_ROLES.includes(roleId)
+  const seesEveryone = HR_REPORT_ROLES.includes(roleId)
+  const seesEveryOutlet = GROUP_ROLES.includes(roleId)
+  const canReadEmployees = checked.has(PERMISSIONS.EMPLOYEES_READ)
   const isEditingSuperAdmin = roleId === ROLES.SUPER_ADMIN
 
-  function toggle(permission: string) {
-    setChecked((current) => {
-      const next = new Set(current)
-      if (next.has(permission)) next.delete(permission)
-      else next.add(permission)
-      return next
-    })
-  }
-
-  function toggleDepartment(departmentId: string) {
-    setDepartments((current) => {
-      const next = new Set(current)
-      if (next.has(departmentId)) next.delete(departmentId)
-      else next.add(departmentId)
-      return next
-    })
-  }
+  const toggle = (permission: string) => setChecked((current) => toggled(current, permission))
 
   async function handleSave() {
     setSaving(true)
     try {
       const permissions = Array.from(checked)
-      const wanted = Array.from(departments)
-      const saved = await settingsService.updateRolePermissions(roleId, permissions, wanted)
+      const wantedDepartments = Array.from(departments)
+      const wantedOutlets = Array.from(outlets)
+      const saved = await settingsService.updateRolePermissions(roleId, permissions, wantedDepartments, wantedOutlets)
       setOriginal(permissions)
       setExists(true)
-      if (!saved.employeeDepartments && !sameSet(departments, originalDepartments)) {
-        toast.error(tx('Permissions saved, but not the departments: the server needs its update first.'))
+      const scopeChanged = !sameSet(departments, originalDepartments) || !sameSet(outlets, originalOutlets)
+      if (!saved.employeeOutlets && scopeChanged) {
+        toast.error(tx('Permissions saved, but not the departments and outlets: the server needs its update first.'))
         return
       }
-      setOriginalDepartments(wanted)
+      setOriginalDepartments(wantedDepartments)
+      setOriginalOutlets(wantedOutlets)
       toast.success(tx('Role permissions updated.'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : tx('Could not save permissions.'))
@@ -225,32 +269,43 @@ export function RolePermissionsPage() {
                     </div>
                   ))}
                   {group.moduleId === 'employees' && (
-                    <fieldset className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
-                      <legend className="sr-only">{tx('Departments this role can see')}</legend>
-                      <p className="text-sm font-medium text-foreground">{tx('Departments this role can see')}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {seesEveryDepartment
-                          ? tx('This role always sees employees in every department.')
-                          : checked.has(PERMISSIONS.EMPLOYEES_READ)
-                            ? tx('Everyone with this role sees employees in their own department. Tick a department to add it.')
-                            : tx('Tick Read above first, then choose departments to add.')}
-                      </p>
-                      {!seesEveryDepartment && (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {DEPARTMENTS.map((department) => (
-                            <div key={department.id} className="flex items-center gap-3">
-                              <Checkbox
-                                id={`dept-${department.id}`}
-                                checked={departments.has(department.id)}
-                                disabled={!checked.has(PERMISSIONS.EMPLOYEES_READ)}
-                                onChange={() => toggleDepartment(department.id)}
-                              />
-                              <Label htmlFor={`dept-${department.id}`}>{department.name}</Label>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </fieldset>
+                    <>
+                      <ScopeTicks
+                        title={tx('Departments this role can see')}
+                        hint={
+                          seesEveryone
+                            ? tx('This role always sees employees in every department.')
+                            : canReadEmployees
+                              ? tx('Everyone with this role sees employees in their own department. Tick a department to add it.')
+                              : tx('Tick Read above first, then choose departments to add.')
+                        }
+                        options={seesEveryone ? [] : DEPARTMENTS}
+                        ticked={departments}
+                        disabled={!canReadEmployees}
+                        onToggle={(id) => setDepartments((current) => toggled(current, id))}
+                      />
+                      <ScopeTicks
+                        title={tx('Outlets this role can see')}
+                        hint={
+                          seesEveryone || seesEveryOutlet
+                            ? tx('This role always sees every outlet.')
+                            : canReadEmployees
+                              ? tx('Everyone with this role sees their own outlet. Tick an outlet to add it. The departments above apply at every outlet they can see.')
+                              : tx('Tick Read above first, then choose outlets to add.')
+                        }
+                        options={
+                          seesEveryone || seesEveryOutlet
+                            ? []
+                            : [
+                                { id: 'all', name: tx('All outlets') },
+                                ...OUTLETS.map((outlet) => ({ ...outlet, disabled: outlets.has('all') })),
+                              ]
+                        }
+                        ticked={outlets}
+                        disabled={!canReadEmployees}
+                        onToggle={(id) => setOutlets((current) => toggled(current, id))}
+                      />
+                    </>
                   )}
                 </CardContent>
               </Card>

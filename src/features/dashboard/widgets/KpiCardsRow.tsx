@@ -6,6 +6,7 @@ import { MetricTile } from '@/components/shared'
 import { useAuth, useEmployeeScope, usePermissions } from '@/hooks'
 import { t, useLang } from '@/lib/i18n'
 import { COLLECTIONS, HR_REPORT_ROLES, PERMISSIONS, ROUTES } from '@/constants'
+import { employeeScopeFilters } from '@/features/hr/services/employeeService'
 import { approvalService, taskService } from '@/services/shared'
 import * as announcementService from '@/features/communications/announcements/announcementService'
 import { isTerminal } from '@/features/communications/tasks/taskFormat'
@@ -19,8 +20,8 @@ const UNREAD = '—'
  * (zero new Firestore reads); Active Employees is the one new read, a single
  * count aggregation query (no documents fetched, no listener — headcount
  * doesn't need to be live-second-accurate on a dashboard). Below HR it covers
- * the departments the user may see (useEmployeeScope), one count each because
- * the rules deny a query that doesn't name its department, and opens My Team.
+ * the departments and outlets the user may see (useEmployeeScope), as one count
+ * per pair because the rules deny a broader query, and opens My Team.
  */
 export function KpiCardsRow() {
   const lang = useLang()
@@ -39,7 +40,7 @@ export function KpiCardsRow() {
   useEffect(() => {
     let cancelled = false
     const active = query(collection(db, COLLECTIONS.EMPLOYEES), where('status', '==', 'active'))
-    const counts = scope ? scope.map((id) => query(active, where('departmentId', '==', id))) : [active]
+    const counts = scope ? employeeScopeFilters(scope).map((filters) => query(active, ...filters)) : [active]
     Promise.all(counts.map((source) => getCountFromServer(source)))
       .then((snaps) => {
         if (!cancelled) setActiveEmployees(snaps.reduce((total, snap) => total + snap.data().count, 0))

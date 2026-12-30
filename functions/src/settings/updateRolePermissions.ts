@@ -12,7 +12,7 @@ import {
   handleError,
   successResponse,
 } from '../lib'
-import { DEPARTMENT_ROLES, ROLE_PERMISSIONS } from '../lib/organization'
+import { DEPARTMENT_ROLES, OUTLET_NAMES, ROLE_PERMISSIONS } from '../lib/organization'
 
 /**
  * Settings: Roles & Permissions — RBAC.md §4/§5/§16. `roles/{roleId}` docs
@@ -41,18 +41,20 @@ const VALID_ROLE_IDS = ['superAdmin', ...Object.keys(ROLE_PERMISSIONS)]
  * what's requirePermission-checked server-side). The UI only ever emits
  * strings from that catalog; requireSuperAdmin is the trust boundary here.
  *
- * employeeDepartments (RBAC.md §8) is optional so an older client that does
- * not send it leaves the stored list alone.
+ * employeeDepartments and employeeOutlets (RBAC.md §8; 'all' means every
+ * outlet) are optional so an older client that does not send them leaves the
+ * stored lists alone.
  */
 export const updateRolePermissions = onCall({ region: REGION }, async (request) => {
   try {
     const user = await requireActiveUser(request)
     requireSuperAdmin(user, 'change role permissions')
 
-    const { roleId, permissions, employeeDepartments } = (request.data ?? {}) as {
+    const { roleId, permissions, employeeDepartments, employeeOutlets } = (request.data ?? {}) as {
       roleId?: unknown
       permissions?: unknown
       employeeDepartments?: unknown
+      employeeOutlets?: unknown
     }
 
     if (typeof roleId !== 'string' || !VALID_ROLE_IDS.includes(roleId)) {
@@ -70,6 +72,14 @@ export const updateRolePermissions = onCall({ region: REGION }, async (request) 
       throw new AppError('invalid-argument', 'Select valid departments.')
     }
 
+    if (
+      employeeOutlets !== undefined &&
+      (!Array.isArray(employeeOutlets) ||
+        employeeOutlets.some((id) => typeof id !== 'string' || (id !== 'all' && !Object.hasOwn(OUTLET_NAMES, id))))
+    ) {
+      throw new AppError('invalid-argument', 'Select valid outlets.')
+    }
+
     const unique = [...new Set(permissions as string[])]
 
     const ref = db.collection(COLLECTIONS.ROLES).doc(roleId)
@@ -77,11 +87,13 @@ export const updateRolePermissions = onCall({ region: REGION }, async (request) 
     const previous = (snap.data()?.permissions as string[] | undefined) ?? []
     const previousDepartments = (snap.data()?.employeeDepartments as string[] | undefined) ?? []
     const departments = employeeDepartments ? [...new Set(employeeDepartments as string[])] : previousDepartments
+    const previousOutlets = (snap.data()?.employeeOutlets as string[] | undefined) ?? []
+    const outlets = employeeOutlets ? [...new Set(employeeOutlets as string[])] : previousOutlets
 
     await ref.set(
       snap.exists
-        ? { permissions: unique, employeeDepartments: departments, ...updatedFields(user.uid) }
-        : { name: roleId, description: 'Managed via Settings.', permissions: unique, employeeDepartments: departments, ...newDocumentBaseFields(user.uid) },
+        ? { permissions: unique, employeeDepartments: departments, employeeOutlets: outlets, ...updatedFields(user.uid) }
+        : { name: roleId, description: 'Managed via Settings.', permissions: unique, employeeDepartments: departments, employeeOutlets: outlets, ...newDocumentBaseFields(user.uid) },
       { merge: true },
     )
 
@@ -94,11 +106,11 @@ export const updateRolePermissions = onCall({ region: REGION }, async (request) 
       action: 'update',
       user,
       severity: 'high',
-      previousValues: { permissions: previous, employeeDepartments: previousDepartments },
-      newValues: { permissions: unique, employeeDepartments: departments },
+      previousValues: { permissions: previous, employeeDepartments: previousDepartments, employeeOutlets: previousOutlets },
+      newValues: { permissions: unique, employeeDepartments: departments, employeeOutlets: outlets },
     })
 
-    return successResponse({ roleId, permissions: unique, employeeDepartments: departments }, 'Role permissions updated.')
+    return successResponse({ roleId, permissions: unique, employeeDepartments: departments, employeeOutlets: outlets }, 'Role permissions updated.')
   } catch (error) {
     return handleError(error)
   }

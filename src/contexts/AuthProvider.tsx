@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         try {
           const roleDoc = await getDocument<RoleDocument>(COLLECTIONS.ROLES, profile.roleId)
-          setPermissions(roleDoc?.permissions ?? [], roleDoc?.employeeDepartments)
+          setPermissions(roleDoc?.permissions ?? [], roleDoc?.employeeDepartments, roleDoc?.employeeOutlets)
         } catch {
           setPermissions([])
           setError(tx('Unable to load your permissions. Please refresh.'))
