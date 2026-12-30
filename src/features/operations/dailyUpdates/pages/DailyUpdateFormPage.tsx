@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Lock, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Spinner, StatusPill, Textarea } from '@/components/ui'
 import { FormSkeleton, LoadError } from '@/components/shared'
-import { useAuth, useLoadState, useToast } from '@/hooks'
+import { useAuth, useEmployeeScope, useLoadState, useToast } from '@/hooks'
 import { OUTLETS, DEPARTMENTS, OUTLET_DEPARTMENTS, optionsFor } from '@/constants'
 import { PRIORITY } from '@/constants/statuses'
 import * as employeeService from '@/features/hr/services/employeeService'
@@ -96,7 +96,8 @@ export function DailyUpdateFormPage() {
     }, fail)
   }, [profile?.uid, attempt, fail])
 
-  useEffect(() => employeeService.subscribeToEmployees(setEmployees), [])
+  const employeeScope = useEmployeeScope()
+  useEffect(() => employeeService.subscribeToEmployeesInScope(employeeScope, setEmployees), [employeeScope])
 
   const [staffScheduled, setStaffScheduled] = useState('')
   const [staffPresent, setStaffPresent] = useState('')

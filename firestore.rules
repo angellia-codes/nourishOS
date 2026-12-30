@@ -52,19 +52,34 @@ service cloud.firestore {
       // their own department. Salary is deliberately NOT stored on this doc
       // (see employee.types.ts) since rules can't hide individual fields.
       allow read: if hasAnyRole(['hrManager', 'hrGeneralAdmin', 'generalManager', 'director', 'superAdmin']) ||
-        // restaurantManager replaced outletManager on the registration form but
-        // was never added here, so its dashboard headcount tile read denied.
-        // The /hr module is hidden from these roles (routes.tsx) — this read
-        // backs the "Active Employees (Dept)" KPI tile, not a page.
-        // Every department head, scoped to their own department: the list
-        // matches DEPARTMENT_ROLES[dept][0], which is what KpiCardsRow uses to
-        // decide someone is a department manager. Without the back-office roles
-        // here their headcount tile read denies.
+        // Department heads need no role document for their own department at
+        // their own outlet (every outlet for the two group roles). This backs
+        // the headcount tile, pickers and My Team, not the HR-only /hr pages.
         (hasAnyRole(['headChef', 'barManager', 'restaurantSupervisor', 'chiefBaker', 'wholefoodLeader',
           'restaurantManager', 'restaurantMaintenanceManager',
           'groupOperationalManager', 'groupBeverageManager',
           'finance', 'purchasing', 'security', 'engineering', 'marketing']) &&
-          resource.data.departmentId == request.auth.token.departmentId);
+          resource.data.departmentId == request.auth.token.departmentId &&
+          ownOutlet(resource.data.outletId)) ||
+        // RBAC.md §8: Settings > Roles & Permissions. employees.read opens the
+        // reader's own department and outlet, plus the ones ticked for the role.
+        // Queries must name one department and, unless the role sees every
+        // outlet, one outlet (`==`) to be provable.
+        (isSignedIn() && roleSeesEmployee(resource.data.departmentId, resource.data.outletId));
+
+      function ownOutlet(outletId) {
+        return role() in ['groupOperationalManager', 'groupBeverageManager'] ||
+          outletId == request.auth.token.outletId;
+      }
+
+      function roleSeesEmployee(departmentId, outletId) {
+        let grants = get(/databases/$(database)/documents/roles/$(role())).data;
+        let outlets = grants.get('employeeOutlets', []);
+        return 'employees.read' in grants.permissions &&
+          (departmentId == request.auth.token.departmentId ||
+            departmentId in grants.get('employeeDepartments', [])) &&
+          (ownOutlet(outletId) || 'all' in outlets || outletId in outlets);
+      }
       allow write: if false; // createEmployee / updateEmployee / archiveEmployee Cloud Functions only
 
       // §12.1: salary/allowance/bank data — split out since the rule above

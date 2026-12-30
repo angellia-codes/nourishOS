@@ -35,6 +35,7 @@ export const NAV = {
   dashboard: { en: 'Dashboard', id: 'Dasbor' },
   people: { en: 'People', id: 'SDM' },
   employees: { en: 'Employees', id: 'Karyawan' },
+  myTeam: { en: 'My Team', id: 'Tim Saya' },
   positions: { en: 'Positions', id: 'Jabatan' },
   inventory: { en: 'Inventory', id: 'Inventaris' },
   recruitment: { en: 'Recruitment', id: 'Rekrutmen' },

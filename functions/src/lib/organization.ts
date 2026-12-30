@@ -192,6 +192,9 @@ const LEADER = [
   // their own team — the Dept Head → HR → GM chain is what gates them, and they
   // never get employees.update, so they cannot edit the employee record itself.
   'employees.communicate',
+  // RBAC.md §8 — opens My Team, scoped by firestore.rules to the head's own
+  // department plus any ticked for the role in Settings.
+  'employees.read',
   // employee-requisition.md §7: department leaders and outlet managers raise
   // requisitions for their own outlet; the approval chain (hrManager → GM) is
   // what gates them, so they get create/read but never approve.
@@ -246,7 +249,7 @@ const LEADER = [
 
 /**
  * Supervisor tier (POSITIONS.md §2 Level V-VI) — runs a shift, does not own the
- * department. Deliberately narrower than LEADER: no employees.communicate, no
+ * department. Deliberately narrower than LEADER: no employees.read/communicate, no
  * appraisal scoring, no recruitment.
  *
  * `incidents.read` is deliberately absent even though a supervisor files
@@ -511,6 +514,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   ],
   purchasing: [
     ...BASE,
+    'employees.read',
     'expenseRequests.submit',
     'reports.read',
     'tasks.assign',
@@ -528,6 +532,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   // §5 gives Restaurant Supervisor ✅ on Incident Reports — they own the guest-facing incidents.
   restaurantSupervisor: [...LEADER, 'incidents.manage', 'lostFound.manage'],
   security: [
+    'employees.read',
     'recruitment.read',
     'recruitment.create',
     ...BASE,
@@ -549,6 +554,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'apar.inspect',
   ],
   engineering: [
+    'employees.read',
     'recruitment.read',
     'recruitment.create',
     'workOrders.create',
@@ -602,6 +608,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   ],
   marketing: [
     ...BASE,
+    'employees.read',
     'announcements.create',
     'announcements.publish',
     'documents.publish',
@@ -654,9 +661,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   generalCashierAp: [...BASE, 'expenseRequests.submit', 'expenseRequests.pay', 'reports.read'],
   arIncomeAudit: [...BASE, 'reports.read', 'reports.create'],
   receivingStorekeeper: [...RANK_FILE, 'hrInventory.record'],
-  driverLeader: [...SUPERVISOR, 'expenseRequests.submit'],
+  // Both head their department, so they see its employees like the LEADER roles do.
+  driverLeader: [...SUPERVISOR, 'expenseRequests.submit', 'employees.read'],
   driver: RANK_FILE,
-  cashierSupervisor: [...SUPERVISOR, 'expenseRequests.submit', 'reports.read'],
+  cashierSupervisor: [...SUPERVISOR, 'expenseRequests.submit', 'reports.read', 'employees.read'],
   cashier: RANK_FILE,
   restaurantCaptain: SUPERVISOR,
   waiter: RANK_FILE,

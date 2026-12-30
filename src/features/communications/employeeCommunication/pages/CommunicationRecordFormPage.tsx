@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
 import { FormSkeleton, LoadError } from '@/components/shared'
-import { useAuth, useLoadState, useToast } from '@/hooks'
+import { useAuth, useEmployeeScope, useLoadState, useToast } from '@/hooks'
 import { CROSS_OUTLET_ROLES, DEPARTMENTS, OUTLETS, POSITION_LABELS, ROLES } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS, DISCIPLINARY_TYPE_RANK, type DisciplinaryType } from '@/constants/hr'
 import * as employeeService from '@/features/hr/services/employeeService'
-import { listActiveEmployeesInDepartment } from '@/features/recruitment/recruitmentService'
 import { tx, useLang } from '@/lib/i18n'
 import * as service from '../employeeCommunicationService'
 import {
@@ -85,13 +84,15 @@ export function CommunicationRecordFormPage() {
   // firestore.rules only lets a department leader read employees in their own
   // department, so the roster query has to match: everyone for HR and above, a
   // department-scoped one-shot otherwise. Same split RequisitionFormPage uses.
+  const employeeScope = useEmployeeScope()
   useEffect(() => {
     if (seesEveryEmployee) {
       return employeeService.subscribeToEmployees(setEmployees)
     }
     if (!profile?.departmentId) return
     let cancelled = false
-    void listActiveEmployeesInDepartment(profile.departmentId)
+    void employeeService
+      .listActiveEmployeesInDepartment(profile.departmentId, employeeScope)
       .then((rows) => {
         if (!cancelled) setEmployees(rows)
       })
@@ -99,7 +100,7 @@ export function CommunicationRecordFormPage() {
     return () => {
       cancelled = true
     }
-  }, [seesEveryEmployee, profile?.departmentId])
+  }, [seesEveryEmployee, profile?.departmentId, employeeScope])
 
   useEffect(() => {
     if (!recordId) return

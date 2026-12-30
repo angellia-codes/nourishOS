@@ -11,6 +11,7 @@ import { NotFoundPage } from '@/features/auth/NotFoundPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AppraisalReviewPage } from '@/features/hr/pages/AppraisalReviewPage'
 import { EmployeeListPage } from '@/features/hr/pages/EmployeeListPage'
+import { MyTeamPage } from '@/features/hr/pages/MyTeamPage'
 import { EmployeeFormPage } from '@/features/hr/pages/EmployeeFormPage'
 import { EmployeeImportPage } from '@/features/hr/pages/EmployeeImportPage'
 import { EmployeeProfilePage } from '@/features/hr/pages/EmployeeProfilePage'
@@ -269,6 +270,13 @@ export const router = createBrowserRouter([
                 ],
               },
             ],
+          },
+          {
+            // RBAC.md §8 — outside the HR gate: department heads see their own
+            // employees here without HR's module access.
+            path: 'team',
+            element: <RoleRoute permission={PERMISSIONS.EMPLOYEES_READ} />,
+            children: [{ index: true, element: <MyTeamPage /> }],
           },
           {
             // §5's "All staff — own assignments only" cannot live under the

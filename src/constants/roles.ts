@@ -66,6 +66,9 @@ export const CROSS_OUTLET_ROLES: readonly Role[] = [
   ROLES.GENERAL_MANAGER,
 ]
 
+/** Group heads: they see their departments at every outlet. Mirrors `ownOutlet` in the /employees rule. */
+export const GROUP_ROLES: readonly Role[] = [ROLES.GROUP_OPERATIONAL_MANAGER, ROLES.GROUP_BEVERAGE_MANAGER]
+
 /** HR module allow-list — mirrors routes.tsx's RoleRoute gate on /hr. Single source of truth so links into /hr can check access without drifting from the gate itself. */
 export const HR_REPORT_ROLES: readonly Role[] = [
   ROLES.GENERAL_MANAGER,

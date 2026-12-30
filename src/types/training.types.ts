@@ -70,6 +70,8 @@ export interface TrainingAssignment extends BaseDocument {
   employeeId: string
   /** Resolved server-side so firestore.rules can serve an employee their own queue; null when they have no login. */
   employeeUid?: string | null
+  /** The employee's outlet when the topic was issued. */
+  outletId?: string
   /** The spec-taxonomy department the sequence came from (`dept-bar`, …); `departmentId` on BaseDocument stays the app's own id. */
   trainingDepartmentId?: string | null
   topicId?: string

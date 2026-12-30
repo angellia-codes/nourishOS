@@ -3,9 +3,10 @@ import { collection, query, where, getCountFromServer } from 'firebase/firestore
 import { Users, Stamp, ListChecks, Megaphone } from 'lucide-react'
 import { db } from '@/services/firebase'
 import { MetricTile } from '@/components/shared'
-import { useAuth } from '@/hooks'
+import { useAuth, useEmployeeScope, usePermissions } from '@/hooks'
 import { t, useLang } from '@/lib/i18n'
-import { COLLECTIONS, DEPARTMENT_ROLES, HR_REPORT_ROLES } from '@/constants'
+import { COLLECTIONS, HR_REPORT_ROLES, PERMISSIONS, ROUTES } from '@/constants'
+import { employeeScopeFilters } from '@/features/hr/services/employeeService'
 import { approvalService, taskService } from '@/services/shared'
 import * as announcementService from '@/features/communications/announcements/announcementService'
 import { isTerminal } from '@/features/communications/tasks/taskFormat'
@@ -18,18 +19,17 @@ const UNREAD = '—'
  * four tiles reuse the same subscriptions the widgets below already hold
  * (zero new Firestore reads); Active Employees is the one new read, a single
  * count aggregation query (no documents fetched, no listener — headcount
- * doesn't need to be live-second-accurate on a dashboard). For a department
- * manager (roleId is that department's leader role per DEPARTMENT_ROLES[0],
- * same convention as contractAlerts.ts), the count is scoped to their own
- * department instead of the whole company.
+ * doesn't need to be live-second-accurate on a dashboard). Below HR it covers
+ * the departments and outlets the user may see (useEmployeeScope), as one count
+ * per pair because the rules deny a broader query, and opens My Team.
  */
 export function KpiCardsRow() {
   const lang = useLang()
   const { user, profile } = useAuth()
   const uid = user?.uid ?? null
   const roleId = profile?.roleId ?? null
-  const departmentId = profile?.departmentId ?? null
-  const isDepartmentManager = Boolean(departmentId && DEPARTMENT_ROLES[departmentId]?.[0] === roleId)
+  const { can } = usePermissions()
+  const scope = useEmployeeScope()
   const canViewHrReports = roleId ? (HR_REPORT_ROLES as readonly string[]).includes(roleId) : false
 
   const [activeEmployees, setActiveEmployees] = useState<number | typeof UNREAD | null>(null)
@@ -38,12 +38,20 @@ export function KpiCardsRow() {
   const [announcementCount, setAnnouncementCount] = useState<number | typeof UNREAD | null>(null)
 
   useEffect(() => {
-    const constraints = [where('status', '==', 'active')]
-    if (isDepartmentManager && departmentId) constraints.push(where('departmentId', '==', departmentId))
-    getCountFromServer(query(collection(db, COLLECTIONS.EMPLOYEES), ...constraints))
-      .then((snap) => setActiveEmployees(snap.data().count))
-      .catch(() => setActiveEmployees(UNREAD))
-  }, [isDepartmentManager, departmentId])
+    let cancelled = false
+    const active = query(collection(db, COLLECTIONS.EMPLOYEES), where('status', '==', 'active'))
+    const counts = scope ? employeeScopeFilters(scope).map((filters) => query(active, ...filters)) : [active]
+    Promise.all(counts.map((source) => getCountFromServer(source)))
+      .then((snaps) => {
+        if (!cancelled) setActiveEmployees(snaps.reduce((total, snap) => total + snap.data().count, 0))
+      })
+      .catch(() => {
+        if (!cancelled) setActiveEmployees(UNREAD)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [scope])
 
   useEffect(() => {
     if (!roleId) return
@@ -75,10 +83,10 @@ export function KpiCardsRow() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <MetricTile
-        label={t(isDepartmentManager ? { en: 'Active Employees (Dept)', id: 'Karyawan Aktif (Dept)' } : { en: 'Active Employees', id: 'Karyawan Aktif' }, lang)}
+        label={t(scope ? { en: 'Active Employees (Dept)', id: 'Karyawan Aktif (Dept)' } : { en: 'Active Employees', id: 'Karyawan Aktif' }, lang)}
         value={activeEmployees}
         icon={Users}
-        to={canViewHrReports ? '/hr/reports/active-employees' : undefined}
+        to={canViewHrReports ? '/hr/reports/active-employees' : can(PERMISSIONS.EMPLOYEES_READ) ? ROUTES.TEAM : undefined}
       />
       <MetricTile label={t({ en: 'Pending Approvals', id: 'Menunggu Persetujuan' }, lang)} value={pendingApprovals} icon={Stamp} />
       <MetricTile label={t({ en: 'Open Tasks', id: 'Tugas Terbuka' }, lang)} value={openTasks} icon={ListChecks} />

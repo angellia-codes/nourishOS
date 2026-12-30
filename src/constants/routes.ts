@@ -5,6 +5,7 @@ export const ROUTES = {
   UNAUTHORIZED: '/unauthorized',
   DASHBOARD: '/',
   HR: '/hr',
+  TEAM: '/team',
   POSITIONS: '/positions',
   RECRUITMENT: '/recruitment',
   CALENDAR: '/calendar',

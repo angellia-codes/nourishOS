@@ -341,6 +341,8 @@ Engineering
 
 Department-level access determines visibility of department-specific records in addition to role permissions.
 
+Employee records (2026-12-30): a role holding `employees.read` sees employees in the user's own department at their own outlet. A Super Admin can add departments and outlets for a role in Settings > Roles & Permissions, stored as `roles/{roleId}.employeeDepartments` and `employeeOutlets` (`['all']` for every outlet); both apply together. The two group roles always see every outlet. HR, HR & General Admin, General Manager, Director and Super Admin always see every department. Enforced by the `/employees` rule; shown at `/team` (My Team).
+
 ---
 
 # 9. Firestore User Document

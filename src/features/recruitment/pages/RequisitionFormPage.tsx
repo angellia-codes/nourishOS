@@ -17,8 +17,9 @@ import { EmptyState, FormSkeleton, LoadError } from '@/components/shared'
 import { DEPARTMENTS, OUTLETS, OUTLET_DEPARTMENTS, PERMISSIONS } from '@/constants'
 import { CONTRACT_TYPE_LABELS } from '@/constants/hr'
 import { POSITION_LABELS, positionsFor, type PositionId } from '@/constants/positions'
-import { useAuth, useLoadState, usePermissions, useToast } from '@/hooks'
+import { useAuth, useEmployeeScope, useLoadState, usePermissions, useToast } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
+import { listActiveEmployeesInDepartment } from '@/features/hr/services/employeeService'
 import * as recruitmentService from '../recruitmentService'
 import { EMPLOYMENT_TYPE_LABELS, REQUISITION_TYPE_LABELS } from '../recruitmentFormat'
 import type { Employee } from '@/types'
@@ -113,19 +114,20 @@ export function RequisitionFormPage() {
     }
   }, [requisitionId, attempt, fail])
 
+  const employeeScope = useEmployeeScope()
   useEffect(() => {
     if (requisitionType !== 'replacement' || departmentId === '') {
       setActiveEmployees([])
       return
     }
     let cancelled = false
-    recruitmentService.listActiveEmployeesInDepartment(departmentId).then((rows) => {
+    listActiveEmployeesInDepartment(departmentId, employeeScope).then((rows) => {
       if (!cancelled) setActiveEmployees(rows)
     })
     return () => {
       cancelled = true
     }
-  }, [requisitionType, departmentId])
+  }, [requisitionType, departmentId, employeeScope])
 
   const departmentOptions = OUTLET_DEPARTMENTS[outletId] ?? []
 

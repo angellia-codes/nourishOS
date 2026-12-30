@@ -7,11 +7,7 @@ import { subscribeToDocument, getDocument } from '@/services/firestore'
 import { COLLECTIONS, PERMISSIONS } from '@/constants'
 import { useAuthStore } from '@/store'
 import { Spinner } from '@/components/ui'
-import type { UserProfile } from '@/types'
-
-interface RoleDocument {
-  permissions: string[]
-}
+import type { RoleDocument, UserProfile } from '@/types'
 
 /** AUTHENTICATION.md §22 error copy, keyed by account status. */
 const ACCOUNT_STATUS_MESSAGES: Record<string, string> = txMap({
@@ -96,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         try {
           const roleDoc = await getDocument<RoleDocument>(COLLECTIONS.ROLES, profile.roleId)
-          setPermissions(roleDoc?.permissions ?? [])
+          setPermissions(roleDoc?.permissions ?? [], roleDoc?.employeeDepartments, roleDoc?.employeeOutlets)
         } catch {
           setPermissions([])
           setError(tx('Unable to load your permissions. Please refresh.'))
