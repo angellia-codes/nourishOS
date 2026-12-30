@@ -49,6 +49,8 @@ interface NavChild {
   roles?: readonly string[]
   /** Shown to holders of any of these, for pages gated by permission rather than role. */
   anyOf?: string[]
+  /** Roles that already have a fuller page for the same thing. */
+  hiddenFor?: readonly string[]
 }
 
 interface NavItem {
@@ -69,6 +71,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     roles: HR_ROLES,
     children: [
       { to: '/hr/employees', label: NAV.employees, roles: HR_ROLES },
+      { to: ROUTES.TEAM, label: NAV.myTeam, anyOf: [PERMISSIONS.EMPLOYEES_READ], hiddenFor: HR_ROLES },
       { to: ROUTES.POSITIONS, label: NAV.positions },
       { to: '/hr/inventory', label: NAV.inventory, roles: HR_ROLES },
       { to: ROUTES.RECRUITMENT, label: NAV.recruitment },
@@ -177,7 +180,12 @@ export function Sidebar() {
     label: t(item.label, lang),
     visibleChildren:
       item.children
-        ?.filter((child) => allows(child.roles, profile?.roleId) && (!child.anyOf || canAny(child.anyOf)))
+        ?.filter(
+          (child) =>
+            allows(child.roles, profile?.roleId) &&
+            (!child.anyOf || canAny(child.anyOf)) &&
+            !child.hiddenFor?.some((role) => role === profile?.roleId),
+        )
         .map((child) => ({ ...child, label: t(child.label, lang) })) ?? [],
   })).filter((item) => allows(item.roles, profile?.roleId) || item.visibleChildren.length > 0)
 

@@ -940,6 +940,41 @@ describe('list: employees — department scoping has to be in the query', () => 
   })
 })
 
+describe('list: employees — the departments ticked on a role in Settings', () => {
+  // employeeService.subscribeToEmployeesInDepartments sends one of these per department.
+  const inDepartment = (departmentId) => ({ filters: [eq('departmentId', departmentId)] })
+  const CASHIER_SPV = user('cashierSupervisor', 'uid-cs', 'cashierSupervisor', 'cashier', 'nourish_uluwatu')
+
+  test('a head reads a ticked department as well as their own, and no other', async () => {
+    await seed('roles/finance', { permissions: ['employees.read'], employeeDepartments: ['kitchen'] })
+    await assertListAllowed(FINANCE, 'employees', inDepartment('finance_accounting'))
+    await assertListAllowed(FINANCE, 'employees', inDepartment('kitchen'))
+    await assertListDenied(FINANCE, 'employees', inDepartment('bar'))
+    await assertListDenied(FINANCE, 'employees', {})
+    await assertAllowed(FINANCE, 'employees/emp-cook')
+    await assertDenied(FINANCE, 'employees/emp-cook/compensation/current')
+  })
+
+  test('a role document from before the setting existed still reads its own department only', async () => {
+    await seed('roles/finance', { permissions: ['employees.read'] })
+    await assertListAllowed(FINANCE, 'employees', inDepartment('finance_accounting'))
+    await assertListDenied(FINANCE, 'employees', inDepartment('kitchen'))
+  })
+
+  test('ticked departments need employees.read', async () => {
+    await seed('roles/finance', { permissions: [], employeeDepartments: ['kitchen'] })
+    await assertListDenied(FINANCE, 'employees', inDepartment('kitchen'))
+  })
+
+  test('employees.read opens the own department for a role outside the head list', async () => {
+    await seed('roles/cashierSupervisor', { permissions: [] })
+    await assertListDenied(CASHIER_SPV, 'employees', inDepartment('cashier'))
+    await seed('roles/cashierSupervisor', { permissions: ['employees.read'] })
+    await assertListAllowed(CASHIER_SPV, 'employees', inDepartment('cashier'))
+    await assertListDenied(CASHIER_SPV, 'employees', inDepartment('kitchen'))
+  })
+})
+
 describe('securityShiftReports: decided by the role document, not a role list', () => {
   // securityShiftReportService.subscribeToReports
   const query = { filters: [eq('isArchived', false)], orderBy: [['createdAt', 'DESCENDING']] }

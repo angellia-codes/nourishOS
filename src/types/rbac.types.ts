@@ -6,6 +6,8 @@ export interface RoleDocument extends BaseDocument {
   name: string
   description: string
   permissions: string[]
+  /** RBAC.md §8 — departments whose employees this role sees besides the user's own. Needs employees.read. */
+  employeeDepartments?: string[]
 }
 
 export interface UserProfile {

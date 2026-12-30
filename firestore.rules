@@ -55,16 +55,25 @@ service cloud.firestore {
         // restaurantManager replaced outletManager on the registration form but
         // was never added here, so its dashboard headcount tile read denied.
         // The /hr module is hidden from these roles (routes.tsx) — this read
-        // backs the "Active Employees (Dept)" KPI tile, not a page.
-        // Every department head, scoped to their own department: the list
-        // matches DEPARTMENT_ROLES[dept][0], which is what KpiCardsRow uses to
-        // decide someone is a department manager. Without the back-office roles
-        // here their headcount tile read denies.
+        // backs the "Active Employees (Dept)" KPI tile and the My Team page.
+        // Every department head, scoped to their own department. Any other
+        // role gets the same scope from the employees.read checkbox below.
         (hasAnyRole(['headChef', 'barManager', 'restaurantSupervisor', 'chiefBaker', 'wholefoodLeader',
           'restaurantManager', 'restaurantMaintenanceManager',
           'groupOperationalManager', 'groupBeverageManager',
           'finance', 'purchasing', 'security', 'engineering', 'marketing']) &&
-          resource.data.departmentId == request.auth.token.departmentId);
+          resource.data.departmentId == request.auth.token.departmentId) ||
+        // RBAC.md §8: Settings > Roles & Permissions. employees.read opens the
+        // reader's own department plus the ones ticked in employeeDepartments.
+        // Queries must name one department each (`==`) to be provable.
+        (isSignedIn() && roleSeesDepartment(resource.data.departmentId));
+
+      function roleSeesDepartment(departmentId) {
+        let grants = get(/databases/$(database)/documents/roles/$(role())).data;
+        return 'employees.read' in grants.permissions &&
+          (departmentId == request.auth.token.departmentId ||
+            departmentId in grants.get('employeeDepartments', []));
+      }
       allow write: if false; // createEmployee / updateEmployee / archiveEmployee Cloud Functions only
 
       // §12.1: salary/allowance/bank data — split out since the rule above

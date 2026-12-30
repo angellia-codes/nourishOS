@@ -1,5 +1,6 @@
 export { useAuth } from './useAuth'
 export { usePermissions } from './usePermissions'
+export { useEmployeeScope } from './useEmployeeScope'
 export { useRole } from './useRole'
 export { useOutlet } from './useOutlet'
 export { useDepartment } from './useDepartment'

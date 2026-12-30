@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Lock, SlidersHorizontal } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Checkbox, Label, Select } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
-import { ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
+import { DEPARTMENTS, HR_REPORT_ROLES, ROLES, ROLE_LABELS, PERMISSIONS } from '@/constants'
 import { useLoadState, useRole, useToast } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import * as settingsService from '../settingsService'
@@ -67,6 +67,8 @@ export function RolePermissionsPage() {
   const [saving, setSaving] = useState(false)
   const [original, setOriginal] = useState<string[]>([])
   const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [originalDepartments, setOriginalDepartments] = useState<string[]>([])
+  const [departments, setDepartments] = useState<Set<string>>(new Set())
   const [exists, setExists] = useState(true)
 
   useEffect(() => {
@@ -78,6 +80,8 @@ export function RolePermissionsPage() {
       const permissions = role?.permissions ?? []
       setOriginal(permissions)
       setChecked(new Set(permissions))
+      setOriginalDepartments(role?.employeeDepartments ?? [])
+      setDepartments(new Set(role?.employeeDepartments ?? []))
       setExists(role !== null)
       setLoading(false)
     }).catch((error) => {
@@ -88,7 +92,11 @@ export function RolePermissionsPage() {
     }
   }, [roleId, isSuperAdmin, attempt, fail])
 
-  const dirty = useMemo(() => !sameSet(checked, original), [checked, original])
+  const dirty = useMemo(
+    () => !sameSet(checked, original) || !sameSet(departments, originalDepartments),
+    [checked, original, departments, originalDepartments],
+  )
+  const seesEveryDepartment = HR_REPORT_ROLES.includes(roleId)
   const isEditingSuperAdmin = roleId === ROLES.SUPER_ADMIN
 
   function toggle(permission: string) {
@@ -100,13 +108,28 @@ export function RolePermissionsPage() {
     })
   }
 
+  function toggleDepartment(departmentId: string) {
+    setDepartments((current) => {
+      const next = new Set(current)
+      if (next.has(departmentId)) next.delete(departmentId)
+      else next.add(departmentId)
+      return next
+    })
+  }
+
   async function handleSave() {
     setSaving(true)
     try {
       const permissions = Array.from(checked)
-      await settingsService.updateRolePermissions(roleId, permissions)
+      const wanted = Array.from(departments)
+      const saved = await settingsService.updateRolePermissions(roleId, permissions, wanted)
       setOriginal(permissions)
       setExists(true)
+      if (!saved.employeeDepartments && !sameSet(departments, originalDepartments)) {
+        toast.error(tx('Permissions saved, but not the departments: the server needs its update first.'))
+        return
+      }
+      setOriginalDepartments(wanted)
       toast.success(tx('Role permissions updated.'))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : tx('Could not save permissions.'))
@@ -201,6 +224,34 @@ export function RolePermissionsPage() {
                       <Label htmlFor={`perm-${entry.value}`}>{ACTION_LABELS[entry.action] ?? entry.label}</Label>
                     </div>
                   ))}
+                  {group.moduleId === 'employees' && (
+                    <fieldset className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+                      <legend className="sr-only">{tx('Departments this role can see')}</legend>
+                      <p className="text-sm font-medium text-foreground">{tx('Departments this role can see')}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {seesEveryDepartment
+                          ? tx('This role always sees employees in every department.')
+                          : checked.has(PERMISSIONS.EMPLOYEES_READ)
+                            ? tx('Everyone with this role sees employees in their own department. Tick a department to add it.')
+                            : tx('Tick Read above first, then choose departments to add.')}
+                      </p>
+                      {!seesEveryDepartment && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {DEPARTMENTS.map((department) => (
+                            <div key={department.id} className="flex items-center gap-3">
+                              <Checkbox
+                                id={`dept-${department.id}`}
+                                checked={departments.has(department.id)}
+                                disabled={!checked.has(PERMISSIONS.EMPLOYEES_READ)}
+                                onChange={() => toggleDepartment(department.id)}
+                              />
+                              <Label htmlFor={`dept-${department.id}`}>{department.name}</Label>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </fieldset>
+                  )}
                 </CardContent>
               </Card>
             ))}

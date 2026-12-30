@@ -12,7 +12,7 @@ import {
   handleError,
   successResponse,
 } from '../lib'
-import { ROLE_PERMISSIONS } from '../lib/organization'
+import { DEPARTMENT_ROLES, ROLE_PERMISSIONS } from '../lib/organization'
 
 /**
  * Settings: Roles & Permissions — RBAC.md §4/§5/§16. `roles/{roleId}` docs
@@ -40,13 +40,20 @@ const VALID_ROLE_IDS = ['superAdmin', ...Object.keys(ROLE_PERMISSIONS)]
  * functions/src/lib/permissions.ts is a deliberate subset mirror of only
  * what's requirePermission-checked server-side). The UI only ever emits
  * strings from that catalog; requireSuperAdmin is the trust boundary here.
+ *
+ * employeeDepartments (RBAC.md §8) is optional so an older client that does
+ * not send it leaves the stored list alone.
  */
 export const updateRolePermissions = onCall({ region: REGION }, async (request) => {
   try {
     const user = await requireActiveUser(request)
     requireSuperAdmin(user, 'change role permissions')
 
-    const { roleId, permissions } = (request.data ?? {}) as { roleId?: unknown; permissions?: unknown }
+    const { roleId, permissions, employeeDepartments } = (request.data ?? {}) as {
+      roleId?: unknown
+      permissions?: unknown
+      employeeDepartments?: unknown
+    }
 
     if (typeof roleId !== 'string' || !VALID_ROLE_IDS.includes(roleId)) {
       throw new AppError('invalid-argument', 'Select a valid role.')
@@ -55,16 +62,26 @@ export const updateRolePermissions = onCall({ region: REGION }, async (request) 
       throw new AppError('invalid-argument', 'permissions must be an array of non-empty strings.')
     }
 
+    if (
+      employeeDepartments !== undefined &&
+      (!Array.isArray(employeeDepartments) ||
+        employeeDepartments.some((id) => typeof id !== 'string' || !Object.hasOwn(DEPARTMENT_ROLES, id)))
+    ) {
+      throw new AppError('invalid-argument', 'Select valid departments.')
+    }
+
     const unique = [...new Set(permissions as string[])]
 
     const ref = db.collection(COLLECTIONS.ROLES).doc(roleId)
     const snap = await ref.get()
     const previous = (snap.data()?.permissions as string[] | undefined) ?? []
+    const previousDepartments = (snap.data()?.employeeDepartments as string[] | undefined) ?? []
+    const departments = employeeDepartments ? [...new Set(employeeDepartments as string[])] : previousDepartments
 
     await ref.set(
       snap.exists
-        ? { permissions: unique, ...updatedFields(user.uid) }
-        : { name: roleId, description: 'Managed via Settings.', permissions: unique, ...newDocumentBaseFields(user.uid) },
+        ? { permissions: unique, employeeDepartments: departments, ...updatedFields(user.uid) }
+        : { name: roleId, description: 'Managed via Settings.', permissions: unique, employeeDepartments: departments, ...newDocumentBaseFields(user.uid) },
       { merge: true },
     )
 
@@ -77,11 +94,11 @@ export const updateRolePermissions = onCall({ region: REGION }, async (request) 
       action: 'update',
       user,
       severity: 'high',
-      previousValues: { permissions: previous },
-      newValues: { permissions: unique },
+      previousValues: { permissions: previous, employeeDepartments: previousDepartments },
+      newValues: { permissions: unique, employeeDepartments: departments },
     })
 
-    return successResponse({ roleId, permissions: unique }, 'Role permissions updated.')
+    return successResponse({ roleId, permissions: unique, employeeDepartments: departments }, 'Role permissions updated.')
   } catch (error) {
     return handleError(error)
   }

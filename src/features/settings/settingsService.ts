@@ -7,6 +7,11 @@ export function getRole(roleId: string): Promise<RoleDocument | null> {
   return getDocument<RoleDocument>(COLLECTIONS.ROLES, roleId)
 }
 
-export function updateRolePermissions(roleId: string, permissions: string[]): Promise<{ roleId: string; permissions: string[] }> {
-  return callFunction('updateRolePermissions', { roleId, permissions })
+/** `employeeDepartments` is missing from the answer until the updated function is deployed. */
+export function updateRolePermissions(
+  roleId: string,
+  permissions: string[],
+  employeeDepartments: string[],
+): Promise<{ roleId: string; permissions: string[]; employeeDepartments?: string[] }> {
+  return callFunction('updateRolePermissions', { roleId, permissions, employeeDepartments })
 }

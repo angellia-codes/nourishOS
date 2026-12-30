@@ -197,6 +197,39 @@ export function subscribeToEmployees(
   return subscribeToCollection<Employee>(COLLECTIONS.EMPLOYEES, [orderBy('fullName', 'asc')], onChange, onError)
 }
 
+/**
+ * The roster a user may see: everyone when `departmentIds` is null, otherwise
+ * those departments (pass useEmployeeScope()). One `==` query per department,
+ * because firestore.rules denies a query that doesn't name its department.
+ * Reports once every department has answered, so the list never shows partial.
+ */
+export function subscribeToEmployeesInDepartments(
+  departmentIds: string[] | null,
+  onChange: (employees: Employee[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  if (departmentIds === null) return subscribeToEmployees(onChange, onError)
+  if (departmentIds.length === 0) {
+    onChange([])
+    return () => undefined
+  }
+
+  const byDepartment = new Map<string, Employee[]>()
+  const unsubscribes = departmentIds.map((departmentId) =>
+    subscribeToCollection<Employee>(
+      COLLECTIONS.EMPLOYEES,
+      [where('departmentId', '==', departmentId)],
+      (rows) => {
+        byDepartment.set(departmentId, rows)
+        if (byDepartment.size < departmentIds.length) return
+        onChange([...byDepartment.values()].flat().sort((a, b) => a.fullName.localeCompare(b.fullName)))
+      },
+      onError,
+    ),
+  )
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
+
 /** Chronological timeline for one employee's profile (HR.md §13), newest first. */
 export function subscribeToEmployeeActivities(
   employeeId: string,
