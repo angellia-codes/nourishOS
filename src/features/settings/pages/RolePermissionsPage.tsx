@@ -59,15 +59,15 @@ function ScopeTicks({
   hint,
   options,
   ticked,
-  disabled,
+  locked,
   onToggle,
 }: {
   title: string
   hint: string
-  /** Empty when there is nothing to choose, which leaves only the hint. */
   options: readonly { id: string; name: string; disabled?: boolean }[]
   ticked: Set<string>
-  disabled: boolean
+  /** The role sees all of these whatever is stored, so every box shows ticked and locked. */
+  locked: boolean
   onToggle: (id: string) => void
 }) {
   return (
@@ -75,21 +75,19 @@ function ScopeTicks({
       <legend className="sr-only">{title}</legend>
       <p className="text-sm font-medium text-foreground">{title}</p>
       <p className="text-sm text-muted-foreground">{hint}</p>
-      {options.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {options.map((option) => (
-            <div key={option.id} className="flex items-center gap-3">
-              <Checkbox
-                id={`scope-${option.id}`}
-                checked={ticked.has(option.id)}
-                disabled={disabled || option.disabled}
-                onChange={() => onToggle(option.id)}
-              />
-              <Label htmlFor={`scope-${option.id}`}>{option.name}</Label>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {options.map((option) => (
+          <div key={option.id} className="flex items-center gap-3">
+            <Checkbox
+              id={`scope-${option.id}`}
+              checked={locked || ticked.has(option.id)}
+              disabled={locked || option.disabled}
+              onChange={() => onToggle(option.id)}
+            />
+            <Label htmlFor={`scope-${option.id}`}>{option.name}</Label>
+          </div>
+        ))}
+      </div>
     </fieldset>
   )
 }
@@ -152,11 +150,23 @@ export function RolePermissionsPage() {
     [checked, original, departments, originalDepartments, outlets, originalOutlets],
   )
   const seesEveryone = HR_REPORT_ROLES.includes(roleId)
-  const seesEveryOutlet = GROUP_ROLES.includes(roleId)
+  const seesEveryOutlet = seesEveryone || GROUP_ROLES.includes(roleId)
   const canReadEmployees = checked.has(PERMISSIONS.EMPLOYEES_READ)
   const isEditingSuperAdmin = roleId === ROLES.SUPER_ADMIN
 
-  const toggle = (permission: string) => setChecked((current) => toggled(current, permission))
+  /** The department and outlet ticks do nothing without Employees > Read, so the two move together. */
+  function toggle(permission: string) {
+    setChecked((current) => toggled(current, permission))
+    if (permission === PERMISSIONS.EMPLOYEES_READ && canReadEmployees) {
+      setDepartments(new Set())
+      setOutlets(new Set())
+    }
+  }
+
+  function toggleScope(set: typeof setDepartments, id: string) {
+    set((current) => toggled(current, id))
+    setChecked((current) => new Set(current).add(PERMISSIONS.EMPLOYEES_READ))
+  }
 
   async function handleSave() {
     setSaving(true)
@@ -277,33 +287,29 @@ export function RolePermissionsPage() {
                             ? tx('This role always sees employees in every department.')
                             : canReadEmployees
                               ? tx('Everyone with this role sees employees in their own department. Tick a department to add it.')
-                              : tx('Tick Read above first, then choose departments to add.')
+                              : tx('This role sees no employees yet. Ticking a department also ticks Read above, which adds their own department.')
                         }
-                        options={seesEveryone ? [] : DEPARTMENTS}
+                        options={DEPARTMENTS}
                         ticked={departments}
-                        disabled={!canReadEmployees}
-                        onToggle={(id) => setDepartments((current) => toggled(current, id))}
+                        locked={seesEveryone}
+                        onToggle={(id) => toggleScope(setDepartments, id)}
                       />
                       <ScopeTicks
                         title={tx('Outlets this role can see')}
                         hint={
-                          seesEveryone || seesEveryOutlet
+                          seesEveryOutlet
                             ? tx('This role always sees every outlet.')
                             : canReadEmployees
                               ? tx('Everyone with this role sees their own outlet. Tick an outlet to add it. The departments above apply at every outlet they can see.')
-                              : tx('Tick Read above first, then choose outlets to add.')
+                              : tx('This role sees no employees yet. Ticking an outlet also ticks Read above, which adds their own outlet.')
                         }
-                        options={
-                          seesEveryone || seesEveryOutlet
-                            ? []
-                            : [
-                                { id: 'all', name: tx('All outlets') },
-                                ...OUTLETS.map((outlet) => ({ ...outlet, disabled: outlets.has('all') })),
-                              ]
-                        }
+                        options={[
+                          { id: 'all', name: tx('All outlets') },
+                          ...OUTLETS.map((outlet) => ({ ...outlet, disabled: outlets.has('all') })),
+                        ]}
                         ticked={outlets}
-                        disabled={!canReadEmployees}
-                        onToggle={(id) => setOutlets((current) => toggled(current, id))}
+                        locked={seesEveryOutlet}
+                        onToggle={(id) => toggleScope(setOutlets, id)}
                       />
                     </>
                   )}
