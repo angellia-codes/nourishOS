@@ -24,11 +24,13 @@ export const settings: Record<string, string> = {
   'Outlets this role can see': 'Outlet yang dapat dilihat peran ini',
   'This role always sees every outlet.': 'Peran ini selalu melihat semua outlet.',
   'Everyone with this role sees their own outlet. Tick an outlet to add it. The departments above apply at every outlet they can see.': 'Semua orang dengan peran ini melihat outletnya sendiri. Centang outlet untuk menambahkannya. Departemen di atas berlaku di semua outlet yang dapat mereka lihat.',
-  'Tick Read above first, then choose outlets to add.': 'Centang Lihat data di atas dulu, lalu pilih outlet tambahan.',
+  'This role sees no employees yet. Ticking an outlet also ticks Read above, which adds their own outlet.':
+    'Peran ini belum melihat karyawan mana pun. Mencentang outlet juga mencentang Lihat data di atas, yang menambahkan outletnya sendiri.',
   'Departments this role can see': 'Departemen yang dapat dilihat peran ini',
   'This role always sees employees in every department.': 'Peran ini selalu melihat karyawan di semua departemen.',
   'Everyone with this role sees employees in their own department. Tick a department to add it.': 'Semua orang dengan peran ini melihat karyawan di departemennya sendiri. Centang departemen untuk menambahkannya.',
-  'Tick Read above first, then choose departments to add.': 'Centang Lihat data di atas dulu, lalu pilih departemen tambahan.',
+  'This role sees no employees yet. Ticking a department also ticks Read above, which adds their own department.':
+    'Peran ini belum melihat karyawan mana pun. Mencentang departemen juga mencentang Lihat data di atas, yang menambahkan departemennya sendiri.',
   Dashboard: 'Dasbor',
   'Exit Interviews': 'Exit Interview',
   Appraisals: 'Penilaian Kinerja',
