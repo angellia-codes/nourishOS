@@ -5,6 +5,7 @@ import { useLoadState } from '@/hooks'
 import { LoadError } from '@/components/shared'
 import { tx, useLang, txKey, dateLocale, txServer } from '@/lib/i18n'
 import * as calendarService from '../calendarService'
+import { useCalendarScope } from '../useCalendarScope'
 import { EVENT_TYPE_COLORS, formatEventDay } from '../calendarFormat'
 import { CALENDAR_HOLIDAYS, HOLIDAY_AUDIENCE_LABELS, holidaysOn } from '../publicHolidays'
 import type { CalendarEvent } from '@/types'
@@ -25,13 +26,15 @@ export function CalendarMonthView() {
   useLang()
   const [monthStart, setMonthStart] = useState(() => startOfMonth(new Date()))
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const scope = useCalendarScope()
   const { failure, attempt, fail, retry } = useLoadState(monthStart.getTime())
 
   useEffect(() => {
     const nextMonthStart = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1)
     setEvents(null)
-    return calendarService.subscribeToEventsInRange(monthStart, nextMonthStart, setEvents, fail)
-  }, [monthStart, attempt, fail])
+    if (!scope) return
+    return calendarService.subscribeToEventsInRange(scope, monthStart, nextMonthStart, setEvents, fail)
+  }, [scope, monthStart, attempt, fail])
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>()

@@ -348,7 +348,7 @@ Legend: Full \= create/read/update/delete/approve within scope · Read \= view o
 | Module |  | superAdmin | hrManager | generalManager | Outlet Leaders | View-only grant |  |
 | :---- | :---- | :---- | :---- | :---- | :---- | :---- | ----- |
 | Employee Database |  | Full | Full | Read | Own Team (Read) | None |  |
-| Executive Calendar |  | Full | Full | Full | Read | None |  |
+| Executive Calendar |  | Full | Full | Full | Invited or own events only (2027-01-01), plus public holidays | Invited or own events only |  |
 | Recruitment |  | Full | Full | Read | Participate (interview scoring) | None |  |
 | Performance / Appraisals |  | Full | Full | Read | Own Team | None |  |
 | Contract & Probation Tracker |  | Full | Full | Read | Own Team (Read) | None |  |

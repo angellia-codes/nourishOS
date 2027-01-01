@@ -4,6 +4,7 @@ import { useLoadState } from '@/hooks'
 import { tx, useLang, txServer } from '@/lib/i18n'
 import { formatDateTime } from '@/utils'
 import * as calendarService from '@/features/calendar/calendarService'
+import { useCalendarScope } from '@/features/calendar/useCalendarScope'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
 import type { CalendarEvent } from '@/types'
 
@@ -21,15 +22,17 @@ const MAX_ROWS = 5
 export function InterviewsTodayWidget() {
   useLang()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const scope = useCalendarScope()
   const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
+    if (!scope) return
     const start = new Date()
     start.setHours(0, 0, 0, 0)
     const end = new Date(start)
     end.setDate(end.getDate() + 7)
-    return calendarService.subscribeToEventsInRange(start, end, setEvents, fail)
-  }, [attempt, fail])
+    return calendarService.subscribeToEventsInRange(scope, start, end, setEvents, fail)
+  }, [scope, attempt, fail])
 
   const interviews = useMemo(
     () =>

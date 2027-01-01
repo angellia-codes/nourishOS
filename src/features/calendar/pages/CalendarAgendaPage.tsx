@@ -8,6 +8,7 @@ import { useLoadState, useToast } from '@/hooks'
 import { tx, useLang, txServer } from '@/lib/i18n'
 import { codeLabel } from '@/constants/statuses'
 import * as calendarService from '../calendarService'
+import { useCalendarScope } from '../useCalendarScope'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { CalendarMonthView } from '../components/CalendarMonthView'
 import {
@@ -30,6 +31,7 @@ export function CalendarAgendaPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const scope = useCalendarScope()
   const { failure, attempt, fail, retry } = useLoadState()
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [directory, setDirectory] = useState<DirectoryUser[]>([])
@@ -40,8 +42,9 @@ export function CalendarAgendaPage() {
   const [ownerFilter, setOwnerFilter] = useState('')
 
   useEffect(() => {
-    return calendarService.subscribeToUpcomingEvents(setEvents, fail)
-  }, [attempt, fail])
+    if (!scope) return
+    return calendarService.subscribeToUpcomingEvents(scope, setEvents, fail)
+  }, [scope, attempt, fail])
 
   useEffect(() => subscribeToDirectory(setDirectory), [])
 
