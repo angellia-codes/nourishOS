@@ -379,6 +379,7 @@ Shipped:
 sendNotificationInternal()     (internal — called by other Cloud Functions, not a callable)
 
 notifyUsersByRole()            (internal — role fan-out)
+notifyUsersByPermission()      (internal — everyone whose role holds a permission, plus superAdmin)
 
 markNotificationRead()         (callable)
 
