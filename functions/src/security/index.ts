@@ -12,3 +12,4 @@ export {
   checkAparExpiry,
 } from './fireExtinguishers'
 export { submitSecurityShiftReport } from './shiftReports'
+export { submitVendorLoading, recordVendorOut } from './vendorLoading'

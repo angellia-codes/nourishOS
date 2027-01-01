@@ -19,7 +19,7 @@ export interface SecurityShiftReport extends BaseDocument {
   outletId: string
   shift: SecurityShift
   areas: (SecurityReportSection & { area: SecurityArea })[]
-  /** Empty when no vendor came during the shift. */
+  /** Only on reports filed before Vendor Loading Assist became its own page (vendor-loading-assist.md). */
   vendorVisits: (SecurityReportSection & { vendor: SecurityVendor; otherVendor: string })[]
   /** Empty when the guard checked none. */
   fireExtinguishers: (SecurityReportSection & { extinguisherType: ExtinguisherType })[]

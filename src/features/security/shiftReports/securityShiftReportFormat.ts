@@ -24,6 +24,7 @@ export const AREA_LABELS: Record<SecurityArea, string> = txMap({
   waterTank: 'Water Tank',
 })
 
+/** Used by Vendor Loading Assist, and here for older reports. */
 export const VENDOR_LABELS: Record<SecurityVendor, string> = txMap({
   water: 'Water',
   gas: 'Gas',
@@ -32,7 +33,7 @@ export const VENDOR_LABELS: Record<SecurityVendor, string> = txMap({
   other: 'Other',
 })
 
-/** Per area, vendor visit or check. */
+/** Per area, check, or vendor in/out step. */
 export const MAX_SECTION_PHOTOS = 3
 
 export function vendorName({ vendor, otherVendor }: { vendor: SecurityVendor; otherVendor: string }): string {

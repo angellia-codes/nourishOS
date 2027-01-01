@@ -26,7 +26,7 @@ export const MODULE_LABELS: Record<string, string> = txMap({
   users: 'Users',
   roles: 'Roles',
   security: 'Security',
-  securityShiftReports: 'Security Shift Reports',
+  securityShiftReports: 'Security Shift Reports & Vendor Loading',
   apar: 'Apar',
   equipment: 'Equipment',
   lostFound: 'Lost Found',

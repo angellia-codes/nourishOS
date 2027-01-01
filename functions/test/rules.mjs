@@ -300,6 +300,7 @@ before(async () => {
     // --- Security shift reports --------------------------------------------
     seed('roles/securityGuard', { permissions: ['security.read', 'securityShiftReports.read'] }),
     seed('roles/hrManager', { permissions: ['securityShiftReports.submit'] }),
+    seed('vendorLoadings/v1', { outletId: 'nourish_uluwatu', vendor: 'gas', isArchived: false }),
     seed('securityShiftReports/r1', { outletId: 'nourish_uluwatu', shift: 'night', isArchived: false }),
 
     // --- Equipment ---------------------------------------------------------
@@ -349,6 +350,7 @@ describe('every collection is write-denied (ARCHITECTURE.md — clients read, ac
     'exitInterviews/x1',
     'equipment/at-uluwatu',
     'securityShiftReports/r1',
+    'vendorLoadings/v1',
     'systemSettings/bibleEdition',
     'bibleEditions/e1',
     'bibleOutletMenus/nourish_uluwatu',
@@ -1028,6 +1030,22 @@ describe('securityShiftReports: decided by the role document, not a role list', 
     await assertAllowed(KITCHEN_ULU, 'securityShiftReports/r1')
     await seed('roles/headChef', { permissions: [] })
     await assertDenied(KITCHEN_ULU, 'securityShiftReports/r1')
+  })
+})
+
+describe('vendorLoadings: shares the security shift report permission', () => {
+  // vendorLoadingService.subscribeToVendorLoadings
+  const query = { filters: [eq('isArchived', false)], orderBy: [['createdAt', 'DESCENDING']] }
+
+  test('only securityShiftReports.read and superAdmin can open and list them', async () => {
+    for (const reader of [GUARD, SUPER]) {
+      await assertAllowed(reader, 'vendorLoadings/v1')
+      await assertListAllowed(reader, 'vendorLoadings', query)
+    }
+    for (const reader of [HR, STAFF]) {
+      await assertDenied(reader, 'vendorLoadings/v1')
+      await assertListDenied(reader, 'vendorLoadings', query)
+    }
   })
 })
 

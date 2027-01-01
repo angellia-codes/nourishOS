@@ -9,6 +9,8 @@ interface StampedPhotoFieldProps {
   slot: string
   /** What is being photographed, for the button's accessible name and the image alt text. */
   label: string
+  /** Replaces "Take photo" where a page has more than one camera button. */
+  buttonLabel?: string
   /** First lines of the stamp, outlet first. Time, uploader and position are added after them. */
   stampLines: string[]
   max?: number
@@ -22,7 +24,7 @@ interface StampedPhotoFieldProps {
 const OPENS_CAMERA = 'capture' in HTMLInputElement.prototype
 
 /** Camera button plus previews of the stamped photos not yet uploaded. */
-export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, allowFiles, disabled }: StampedPhotoFieldProps) {
+export function StampedPhotoField({ photos, slot, label, buttonLabel, stampLines, max = 3, allowFiles, disabled }: StampedPhotoFieldProps) {
   useLang()
   const toast = useToast()
   const cameraRef = useRef<HTMLInputElement>(null)
@@ -75,11 +77,11 @@ export function StampedPhotoField({ photos, slot, label, stampLines, max = 3, al
             variant="secondary"
             disabled={disabled || photos.stampingSlot !== null}
             loading={photos.stampingSlot === slot}
-            aria-label={tx('Take photo: {label}', { label })}
+            aria-label={buttonLabel && taken.length === 0 ? undefined : tx('Take photo: {label}', { label })}
             onClick={() => cameraRef.current?.click()}
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
-            {taken.length === 0 ? tx('Take photo') : tx('Add another photo')}
+            {taken.length === 0 ? (buttonLabel ?? tx('Take photo')) : tx('Add another photo')}
           </Button>
           {allowFiles && (
             <Button

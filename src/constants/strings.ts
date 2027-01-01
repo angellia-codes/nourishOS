@@ -51,6 +51,7 @@ export const NAV = {
   operations: { en: 'Operations', id: 'Operasional' },
   dailyUpdates: { en: 'Daily Updates', id: 'Update Harian' },
   shiftReports: { en: 'Shift Reports', id: 'Laporan Shift' },
+  vendorLoading: { en: 'Vendor Loading Assist', id: 'Pendampingan Muat Vendor' },
   lostFound: { en: 'Lost & Found', id: 'Barang Hilang & Temuan' },
   incidents: { en: 'Incident Reports', id: 'Laporan Insiden' },
   projects: { en: 'Projects', id: 'Proyek' },

@@ -91,20 +91,19 @@ export function SecurityShiftReportDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{tx('Vendor / supplier assist')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {report.vendorVisits.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{tx('No vendor recorded on this shift.')}</p>
-          ) : (
-            report.vendorVisits.map((row, index) => (
+      {/* Only reports filed before Vendor Loading Assist became its own page have these. */}
+      {report.vendorVisits.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{tx('Vendor / supplier assist')}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            {report.vendorVisits.map((row, index) => (
               <Section key={index} heading label={vendorName(row)} section={row} />
-            ))
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

@@ -32,18 +32,18 @@ export interface ReportFields {
   employeeCheck: SectionInput
 }
 
-function text(value: unknown, max: number): string {
+export function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
-function oneOf(value: unknown, options: readonly string[], label: string): string {
+export function oneOf(value: unknown, options: readonly string[], label: string): string {
   if (typeof value !== 'string' || !options.includes(value)) {
     throw new AppError('invalid-argument', `Choose a valid ${label}.`)
   }
   return value
 }
 
-function section(value: unknown): SectionInput {
+export function section(value: unknown): SectionInput {
   const raw = (value ?? {}) as { notes?: unknown; photoFileIds?: unknown }
   const photoFileIds = raw.photoFileIds ?? []
   if (
@@ -65,6 +65,16 @@ function filledSection(value: unknown, subject: string): SectionInput {
     throw new AppError('invalid-argument', `Add a photo or a note for ${subject}.`)
   }
   return result
+}
+
+/** Which vendor or supplier it was; only "other" keeps a typed name. */
+export function vendorFields(row: Record<string, unknown>): { vendor: string; otherVendor: string } {
+  const vendor = oneOf(row.vendor, REPORT_VENDORS, 'vendor')
+  const otherVendor = vendor === 'other' ? text(row.otherVendor, MAX_OTHER_VENDOR) : ''
+  if (vendor === 'other' && !otherVendor) {
+    throw new AppError('invalid-argument', 'Write which vendor or supplier it was.')
+  }
+  return { vendor, otherVendor }
 }
 
 function list(value: unknown, label: string): Record<string, unknown>[] {
@@ -92,14 +102,12 @@ export function validateReportFields(input: Record<string, unknown>): ReportFiel
     throw new AppError('invalid-argument', 'Each area can only be reported once.')
   }
 
-  const vendorVisits = list(input.vendorVisits, 'vendorVisits').map((row) => {
-    const vendor = oneOf(row.vendor, REPORT_VENDORS, 'vendor')
-    const otherVendor = vendor === 'other' ? text(row.otherVendor, MAX_OTHER_VENDOR) : ''
-    if (vendor === 'other' && !otherVendor) {
-      throw new AppError('invalid-argument', 'Write which vendor or supplier it was.')
-    }
-    return { vendor, otherVendor, ...filledSection(row, 'each vendor') }
-  })
+  // The form no longer sends these (vendor-loading-assist.md), but an installed
+  // app that hasn't updated yet still does.
+  const vendorVisits = list(input.vendorVisits, 'vendorVisits').map((row) => ({
+    ...vendorFields(row),
+    ...filledSection(row, 'each vendor'),
+  }))
   if (vendorVisits.length > MAX_ENTRIES) {
     throw new AppError('invalid-argument', `A report can have at most ${MAX_ENTRIES} vendor visits.`)
   }

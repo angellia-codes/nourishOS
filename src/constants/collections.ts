@@ -189,6 +189,7 @@ export const COLLECTIONS = {
   FIRE_EXTINGUISHER_INSPECTIONS: 'fireExtinguisherInspections',
   // security-shift-report.md: the guard's report, not Operations' opening/closing SHIFT_HANDOVERS.
   SECURITY_SHIFT_REPORTS: 'securityShiftReports',
+  VENDOR_LOADINGS: 'vendorLoadings',
 
   // Settings
   COMPANIES: 'companies',

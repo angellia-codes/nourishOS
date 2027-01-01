@@ -610,6 +610,14 @@ service cloud.firestore {
       allow write: if false; // submitSecurityShiftReport Cloud Function only
     }
 
+    // ---- Security: Vendor Loading Assist ----
+    // vendor-loading-assist.md §5. Was part of the shift report, so it keeps
+    // the same permission.
+    match /vendorLoadings/{loadingId} {
+      allow read: if isSignedIn() && (role() == 'superAdmin' || roleGrants('securityShiftReports.read'));
+      allow write: if false; // submitVendorLoading / recordVendorOut Cloud Functions only
+    }
+
     // ---- Engineering: Equipment Master ----
     // equipment-master-design.md §6 — unlike Fire Extinguishers above, read is
     // outlet-scoped for everyone except the elevated set: the design doc's own

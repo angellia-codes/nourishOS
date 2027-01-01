@@ -69,6 +69,9 @@ import { ExtinguisherListPage } from '@/features/security/fireExtinguishers/page
 import { ExtinguisherFormPage } from '@/features/security/fireExtinguishers/pages/ExtinguisherFormPage'
 import { ExtinguisherDetailPage } from '@/features/security/fireExtinguishers/pages/ExtinguisherDetailPage'
 import { InspectionRoundPage } from '@/features/security/fireExtinguishers/pages/InspectionRoundPage'
+import { VendorLoadingListPage } from '@/features/security/vendorLoading/pages/VendorLoadingListPage'
+import { VendorLoadingFormPage } from '@/features/security/vendorLoading/pages/VendorLoadingFormPage'
+import { VendorLoadingDetailPage } from '@/features/security/vendorLoading/pages/VendorLoadingDetailPage'
 import { SecurityShiftReportListPage } from '@/features/security/shiftReports/pages/SecurityShiftReportListPage'
 import { SecurityShiftReportFormPage } from '@/features/security/shiftReports/pages/SecurityShiftReportFormPage'
 import { SecurityShiftReportDetailPage } from '@/features/security/shiftReports/pages/SecurityShiftReportDetailPage'
@@ -414,7 +417,21 @@ export const router = createBrowserRouter([
               { path: 'fire-extinguishers/:extinguisherId', element: <ExtinguisherDetailPage /> },
               { path: 'fire-extinguishers/:extinguisherId/edit', element: <ExtinguisherFormPage /> },
               {
-                // security-shift-report.md §5: the one gated part of /security, because
+                // vendor-loading-assist.md §5: shares the shift reports' permissions.
+                path: 'vendor-loading',
+                element: (
+                  <RoleRoute
+                    anyOf={[PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT]}
+                  />
+                ),
+                children: [
+                  { index: true, element: <VendorLoadingListPage /> },
+                  { path: 'new', element: <VendorLoadingFormPage /> },
+                  { path: ':loadingId', element: <VendorLoadingDetailPage /> },
+                ],
+              },
+              {
+                // security-shift-report.md §5: gated, unlike the rest of /security, because
                 // the employee check can name staff.
                 path: 'shift-reports',
                 element: (

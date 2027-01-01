@@ -1,7 +1,7 @@
 import { callFunction } from '@/services/api'
 import { getDocument, subscribeToCollection, where, orderBy, limit } from '@/services/firestore'
 import { COLLECTIONS } from '@/constants'
-import type { ExtinguisherType, SecurityArea, SecurityShift, SecurityShiftReport, SecurityVendor } from '@/types'
+import type { ExtinguisherType, SecurityArea, SecurityShift, SecurityShiftReport } from '@/types'
 import type { Unsubscribe } from '@/services/firestore'
 
 interface SectionInput {
@@ -15,7 +15,6 @@ export interface SubmitSecurityShiftReportInput {
   outletId: string
   shift: SecurityShift
   areas: (SectionInput & { area: SecurityArea })[]
-  vendorVisits: (SectionInput & { vendor: SecurityVendor; otherVendor: string })[]
   fireExtinguishers: (SectionInput & { extinguisherType: ExtinguisherType })[]
   employeeCheck: SectionInput
 }
