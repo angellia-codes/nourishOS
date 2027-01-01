@@ -105,7 +105,7 @@ export const createIncidentReport = onCall({ region: REGION }, async (request) =
         assignedBy: user.uid,
         priority: input.severity,
         tags: ['incident'],
-        push: false, // The same people get the incident push below.
+        push: false, // Reporters type names into the incident title.
       })
     }
 

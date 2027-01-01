@@ -15,7 +15,7 @@ import {
   handleError,
   successResponse,
 } from '../../lib'
-import { confirmationPush, type PushText } from './pushCopy'
+import { confirmationPush, defaultPush, type PushText } from './pushCopy'
 
 /**
  * Push channel of the Notification Engine (notifications.md §6 Phase 2), over
@@ -63,7 +63,8 @@ async function sendToDevices(devices: Device[], text: PushText, url: string, tag
 }
 
 /**
- * Sends the notifications that carry `push` text. A trigger, so nobody's Save
+ * Sends every in-app notification to the recipient's phones, with the caller's
+ * `push` text or `defaultPush`'s. A trigger, so nobody's Save
  * waits for Google. Firestore can deliver an event twice; the tag makes the
  * second one replace the first on screen.
  */
@@ -71,7 +72,7 @@ export const sendPushOnNotificationCreated = onDocumentCreated(
   { document: 'notifications/{notificationId}', region: REGION },
   async (event) => {
     const notification = event.data?.data()
-    if (!notification?.push) return
+    if (!notification) return
 
     const uid = notification.recipientUid as string
     const [userSnap, devicesSnap] = await Promise.all([
@@ -83,7 +84,8 @@ export const sendPushOnNotificationCreated = onDocumentCreated(
 
     await sendToDevices(
       devicesSnap.docs.map((doc) => doc.data() as Device),
-      notification.push as PushText,
+      (notification.push as PushText | undefined) ??
+        defaultPush(notification as Parameters<typeof defaultPush>[0]),
       (notification.actionUrl as string | null) ?? '/',
       event.params.notificationId,
     )

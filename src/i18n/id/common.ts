@@ -10,8 +10,8 @@ export const common: Record<string, string> = {
   Notifications: 'Notifikasi',
   'Mark all read': 'Tandai semua dibaca',
   'No notifications yet': 'Belum ada notifikasi',
-  'Get approvals, tasks, incidents and announcements on this device, even when NourishOS is closed.':
-    'Terima persetujuan, tugas, insiden, dan pengumuman di perangkat ini, meskipun NourishOS ditutup.',
+  'Get your NourishOS notifications on this device, even when the app is closed.':
+    'Dapatkan notifikasi NourishOS di perangkat ini, walau aplikasi sedang ditutup.',
   'Turn on notifications': 'Aktifkan notifikasi',
   'Turn off': 'Matikan',
   'Notifications are on for this device. Signing out stops them.':

@@ -24,9 +24,9 @@ export interface SendNotificationInternalInput {
   /** Overrides the recipient's own number — used when the audience isn't a system user (a candidate). */
   whatsappTarget?: string
   /**
-   * Also send to the recipient's phones (notifications.md §6 Phase 2). This is
-   * the lock-screen text, so take it from `pushCopy.ts` and never pass the
-   * in-app title or message. Kept to urgent items; most notifications omit it.
+   * Lock-screen text, when it can say more than `defaultPush` (pushCopy.ts) does.
+   * Every notification goes to phones either way (notifications.md §6 Phase 2).
+   * Take it from `pushCopy.ts` and never pass the in-app title or message.
    */
   push?: PushText
 }

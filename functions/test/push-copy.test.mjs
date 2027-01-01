@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { announcementPush, approvalPush, incidentPush, taskPush, vendorReportPush } from '../lib/shared/notifications/pushCopy.js'
+import { announcementPush, approvalPush, defaultPush, incidentPush, taskPush, vendorReportPush } from '../lib/shared/notifications/pushCopy.js'
 
 describe('push copy', () => {
   test('an HR task never shows its title, which can name a person', () => {
@@ -32,6 +32,28 @@ describe('push copy', () => {
   test('a vendor report shows the outlet, and the vendor only when it is not typed', () => {
     assert.equal(vendorReportPush('Nourish Uluwatu', 'Gas').body.en, 'Nourish Uluwatu · Gas')
     assert.equal(vendorReportPush('Nourish Uluwatu', null).body.en, 'Nourish Uluwatu')
+  })
+  test('an HR notification without its own text says nothing about its subject', () => {
+    const text = JSON.stringify(
+      defaultPush({ type: 'alert', module: 'hr', title: 'Warning Expired', message: 'SP1 for Budi expired.' }),
+    )
+    assert.ok(!/Warning|SP1|Budi/.test(text))
+  })
+  test('a known title is shown without the message, an unknown one is not shown', () => {
+    const push = (title) => defaultPush({ type: 'alert', module: 'operations', title, message: 'Leak, says Budi' })
+    assert.deepEqual(push('Work Order Escalation — Level 2').title, {
+      en: 'Work Order Escalation',
+      id: 'Eskalasi Work Order',
+    })
+    assert.equal(push('Work Order Updated').body.en, 'Open NourishOS to see it.')
+    assert.equal(push('Budi resigned').title.en, 'New notification')
+    assert.equal(push('constructor').title.en, 'New notification')
+  })
+  test('birthdays and 1% Better Every Day show their text', () => {
+    const birthday = { type: 'announcement', module: 'communications', title: 'New Announcement', message: 'Happy Birthday, Budi!' }
+    assert.equal(defaultPush(birthday).body.en, 'Happy Birthday, Budi!')
+    const daily = { type: 'dailyImprovement', module: 'documents', title: '1% Better Every Day', message: 'Wipe smart' }
+    assert.equal(defaultPush(daily).body.id, 'Wipe smart')
   })
   test('long text is cut', () => {
     assert.equal(announcementPush('x'.repeat(5000), 'general').body.en.length, 140)

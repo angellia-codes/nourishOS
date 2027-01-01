@@ -138,13 +138,13 @@ Priority determines ordering, styling, and delivery behavior.
 
 ## Phase 2
 
-- Push Notifications (PWA), shipped 2026-12-29 for urgent items only: approvals waiting on the recipient, assigned tasks, new and reopened incidents, and announcements
+- Push Notifications (PWA), shipped 2026-12-29 for urgent items, extended 2027-01-01 to everything that reaches the bell
 
 How push works:
 
-- A caller opts in with `push` on `sendNotificationInternal` / `notifyUsersByRole`. The value is the lock-screen text and always comes from `pushCopy.ts`, never the in-app title or message, because anyone holding the phone can read it. Approvals and HR tasks say only that something is waiting. Incidents show their number and location. Submitted vendor loading reports show the outlet and vendor type.
+- Every in-app notification is pushed. A caller can pass `push` on `sendNotificationInternal` / `notifyUsersByRole` to say more on the lock screen; without it `defaultPush` writes the text: "HR update" for anything from HR, the title if it is on the `SAFE_TITLES` list, otherwise "New notification". The text always comes from `pushCopy.ts`, never the in-app title or message, because anyone holding the phone can read it. Approvals and HR tasks say only that something is waiting. Incidents show their number and location. Submitted vendor loading reports show the outlet and vendor type.
 - `sendPushOnNotificationCreated` (Firestore trigger) sends it through Firebase Cloud Messaging to every device in `pushDevices` that belongs to the recipient, if their account is active, and deletes devices FCM reports as gone.
-- Not pushed: tasks you assign to yourself, milestone announcements (birthdays, anniversaries), comments, status updates and reminders.
+- A new in-app title shows on lock screens as "New notification" until it is added to `SAFE_TITLES`.
 - People turn it on per device at the foot of the notification panel. Signing out unlinks the device.
 
 ---

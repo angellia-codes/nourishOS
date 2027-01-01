@@ -49,7 +49,7 @@ export interface CreateTaskInternalInput {
   dueDate?: string // ISO YYYY-MM-DD or full ISO datetime — converted to Timestamp here
   /** Free-form labels for cross-module filtering (e.g. ['dailyUpdate'], ['incident']) — TASK_ENGINE.md §5. */
   tags?: string[]
-  /** false when the caller already sends its own push about the same thing. */
+  /** false when the title can name people: the lock screen then only says there is a task. */
   push?: boolean
 }
 
@@ -102,10 +102,7 @@ export async function createTaskInternal(input: CreateTaskInternalInput): Promis
         referenceModule: input.sourceModule,
         referenceId: taskRef.id,
         actionUrl: `/communications/tasks/${taskRef.id}`,
-        push:
-          input.push === false || recipientUid === input.assignedBy
-            ? undefined
-            : taskPush(input.title, input.sourceModule),
+        push: input.push === false ? undefined : taskPush(input.title, input.sourceModule),
       }),
     ),
   )
@@ -208,7 +205,7 @@ export const assignTask = onCall({ region: REGION }, async (request) => {
           referenceModule: task.sourceModule,
           referenceId: taskId,
           actionUrl: `/communications/tasks/${taskId}`,
-          push: recipientUid === user.uid ? undefined : taskPush(task.title, task.sourceModule),
+          push: taskPush(task.title, task.sourceModule),
         }),
       ),
     )
