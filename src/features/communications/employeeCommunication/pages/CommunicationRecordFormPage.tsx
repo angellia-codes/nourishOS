@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@/components/ui'
 import { FormSkeleton, LoadError } from '@/components/shared'
 import { useAuth, useEmployeeScope, useLoadState, useToast } from '@/hooks'
-import { CROSS_OUTLET_ROLES, DEPARTMENTS, OUTLETS, POSITION_LABELS, ROLES } from '@/constants'
+import { DEPARTMENTS, HR_REPORT_ROLES, OUTLETS, POSITION_LABELS } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS, DISCIPLINARY_TYPE_RANK, type DisciplinaryType } from '@/constants/hr'
 import * as employeeService from '@/features/hr/services/employeeService'
 import { tx, useLang } from '@/lib/i18n'
@@ -77,9 +77,7 @@ export function CommunicationRecordFormPage() {
   /** Kept as a string so the field can be emptied while typing; '' means no expiry. */
   const [validityDays, setValidityDays] = useState('')
 
-  const seesEveryEmployee = profile
-    ? profile.roleId === ROLES.HR_MANAGER || (CROSS_OUTLET_ROLES as readonly string[]).includes(profile.roleId)
-    : false
+  const seesEveryEmployee = profile ? (HR_REPORT_ROLES as readonly string[]).includes(profile.roleId) : false
 
   // firestore.rules only lets a department leader read employees in their own
   // department, so the roster query has to match: everyone for HR and above, a

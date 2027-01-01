@@ -729,7 +729,11 @@ service cloud.firestore {
         resource.data.createdBy == request.auth.uid ||
         hasAnyRole(['hrManager', 'generalManager', 'director', 'superAdmin', 'groupOperationalManager', 'groupBeverageManager']) ||
         (hasAnyRole(['restaurantManager', 'headChef', 'barManager', 'restaurantSupervisor', 'chiefBaker', 'wholefoodLeader']) &&
-          resource.data.outletId == request.auth.token.outletId)
+          resource.data.outletId == request.auth.token.outletId) ||
+        // §7.3: the Calendar > Manage tick in Settings is full access. Not
+        // calendar.read: every role holds that one, so it would show every
+        // interview and probation review to all staff.
+        roleGrants('calendar.manage')
       );
       allow write: if false; // createCalendarEvent / cancelCalendarEvent Cloud Functions only
     }

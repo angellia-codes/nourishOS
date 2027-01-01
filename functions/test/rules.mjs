@@ -894,6 +894,28 @@ describe('list: disciplinaryActions — one query per readable branch', () => {
   })
 })
 
+describe('HR & General Admin: Calendar and Employee Communication', () => {
+  const HR_ADMIN = user('hrGeneralAdmin', 'uid-hra', 'hrGeneralAdmin', 'human_resources', 'boh_nourish_group')
+  // calendarService.subscribeToUpcomingEvents / subscribeToEventsInRange name no outlet or participant.
+  const agenda = { orderBy: [['startAt', 'ASCENDING']] }
+
+  test('ticking Calendar > Manage opens the whole calendar', async () => {
+    await seed('roles/hrGeneralAdmin', { permissions: ['calendar.read', 'calendar.create', 'calendar.manage'] })
+    await assertListAllowed(HR_ADMIN, 'calendarEvents', agenda)
+    await assertListAllowed(HR, 'calendarEvents', agenda)
+  })
+
+  test('Read alone does not, because every role holds it', async () => {
+    await seed('roles/hrGeneralAdmin', { permissions: ['calendar.read', 'calendar.create'] })
+    await assertListDenied(HR_ADMIN, 'calendarEvents', agenda)
+    await assertListDenied(STAFF, 'calendarEvents', agenda)
+  })
+
+  test('the communication register lists every department, like hrManager', async () => {
+    await assertListAllowed(HR_ADMIN, 'disciplinaryActions', { orderBy: [['createdAt', 'DESCENDING']] })
+  })
+})
+
 describe('list: equipment — the outlet filter has to be on the query', () => {
   test('Engineering and the executives list the whole register', async () => {
     await assertListAllowed(ENGINEERING, 'equipment', { orderBy: [['assetCode', 'ASCENDING']] })
