@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
-import { useAuth } from '@/hooks'
+import { Button, Card, CardContent, CardHeader, CardTitle, Label, Select } from '@/components/ui'
+import { LoadError } from '@/components/shared'
+import { useAuth, useLoadState } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import { callFunction } from '@/services/api'
 import { auth } from '@/services/firebase'
@@ -10,32 +11,39 @@ import {
   OUTLETS,
   DEPARTMENTS,
   OUTLET_DEPARTMENTS,
-  rolesFor,
-  ROLE_LABELS,
+  positionsFor,
+  POSITION_LABELS,
   optionsFor,
 } from '@/constants'
+
+interface NameOption {
+  employeeId: string
+  label: string
+}
 
 /**
  * First-run registration for a signed-in account with no users/{uid} profile.
  *
  * Deviates from AUTHENTICATION.md §5, which specifies HR-provisioned accounts
  * and no self-registration — that provisioning flow has no UI yet, so this is
- * the only way anyone but the bootstrap superAdmin gets in. The registerUser
- * callable re-validates every field against the same org chart; this page
- * only decides what is offered.
+ * the only way anyone but the bootstrap superAdmin gets in.
  *
- * Outlet → Department → Role narrow in that order (OUTLETS_DEPARTMENTS.md §1/§2,
- * RBAC.md §4), and the chosen role is what resolves to a permission set.
+ * Outlet → Department → Position → Name narrow in that order
+ * (OUTLETS_DEPARTMENTS.md §1/§2, POSITIONS.md §3). Names come from the employee
+ * register through listRegistrationNames, because this account cannot read
+ * /employees yet. registerUser takes only the employee id and works out the
+ * outlet, department and role from that record.
  */
 export function RegisterPage() {
   useLang()
   const { user, profile, status, loading } = useAuth()
   const navigate = useNavigate()
 
-  const [fullName, setFullName] = useState(user?.displayName ?? '')
   const [outletId, setOutletId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
-  const [roleId, setRoleId] = useState('')
+  const [position, setPosition] = useState('')
+  const [names, setNames] = useState<NameOption[] | null>(null)
+  const [employeeId, setEmployeeId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,7 +51,26 @@ export function RegisterPage() {
     () => optionsFor(OUTLET_DEPARTMENTS[outletId] ?? [], DEPARTMENTS),
     [outletId],
   )
-  const roleOptions = useMemo(() => rolesFor(outletId, departmentId), [outletId, departmentId])
+  const positionOptions = useMemo(() => positionsFor(outletId, departmentId), [outletId, departmentId])
+  const { failure, attempt, fail, retry } = useLoadState(`${outletId}/${departmentId}/${position}`)
+
+  useEffect(() => {
+    setError(null)
+    setNames(null)
+    setEmployeeId('')
+    if (position === '') return
+    let cancelled = false
+    callFunction<{ names: NameOption[] }>('listRegistrationNames', { outletId, departmentId, position })
+      .then((result) => {
+        if (!cancelled) setNames(result.names)
+      })
+      .catch((loadError) => {
+        if (!cancelled) fail(loadError)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [outletId, departmentId, position, attempt, fail])
 
   if (status === 'unauthenticated') {
     return <Navigate to={ROUTES.LOGIN} replace />
@@ -54,14 +81,20 @@ export function RegisterPage() {
     return <Navigate to={ROUTES.DASHBOARD} replace />
   }
 
-  const canSubmit = fullName.trim() !== '' && outletId !== '' && departmentId !== '' && roleId !== ''
+  const canSubmit = employeeId !== ''
+
+  function namePlaceholder() {
+    if (position === '') return tx('Select a position first')
+    if (names === null) return tx('Loading names…')
+    return names.length === 0 ? tx('No names available') : tx('Select your name…')
+  }
 
   async function handleRegister() {
     if (!canSubmit) return
     setSubmitting(true)
     setError(null)
     try {
-      await callFunction('registerUser', { fullName: fullName.trim(), outletId, departmentId, roleId })
+      await callFunction('registerUser', { employeeId })
 
       // syncUserClaims writes role/departmentId/outletId onto the ID token,
       // and firestore.rules reads them from there — force a refresh so the
@@ -86,21 +119,10 @@ export function RegisterPage() {
       <CardHeader>
         <CardTitle>{tx('Complete your registration')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          {tx('Signed in as {email}. Tell us where you work — your role decides what you can access.', { email: user?.email })}
+          {tx('Signed in as {email}. Tell us where you work — your position decides what you can access.', { email: user?.email })}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerName">{tx('Full Name *')}</Label>
-          <Input
-            id="registerName"
-            value={fullName}
-            maxLength={120}
-            placeholder={tx('As it appears on your KTP')}
-            onChange={(e) => setFullName(e.target.value)}
-          />
-        </div>
-
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="registerOutlet">{tx('Outlet *')}</Label>
           <Select
@@ -109,7 +131,7 @@ export function RegisterPage() {
             onChange={(e) => {
               setOutletId(e.target.value)
               setDepartmentId('')
-              setRoleId('')
+              setPosition('')
             }}
           >
             <option value="">{tx('Select an outlet…')}</option>
@@ -129,7 +151,7 @@ export function RegisterPage() {
             disabled={outletId === ''}
             onChange={(e) => {
               setDepartmentId(e.target.value)
-              setRoleId('')
+              setPosition('')
             }}
           >
             <option value="">{outletId === '' ? tx('Select an outlet first') : tx('Select a department…')}</option>
@@ -142,21 +164,47 @@ export function RegisterPage() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="registerRole">{tx('Role *')}</Label>
+          <Label htmlFor="registerPosition">{tx('Position *')}</Label>
           <Select
-            id="registerRole"
-            value={roleId}
+            id="registerPosition"
+            value={position}
             disabled={departmentId === ''}
-            onChange={(e) => setRoleId(e.target.value)}
+            onChange={(e) => setPosition(e.target.value)}
           >
-            <option value="">{departmentId === '' ? tx('Select a department first') : tx('Select a role…')}</option>
-            {roleOptions.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
+            <option value="">{departmentId === '' ? tx('Select a department first') : tx('Select a position…')}</option>
+            {positionOptions.map((id) => (
+              <option key={id} value={id}>
+                {POSITION_LABELS[id]}
               </option>
             ))}
           </Select>
         </div>
+
+        {failure ? (
+          <LoadError failure={failure} onRetry={retry} />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="registerName">{tx('Name *')}</Label>
+            <Select
+              id="registerName"
+              value={employeeId}
+              disabled={!names?.length}
+              onChange={(e) => setEmployeeId(e.target.value)}
+            >
+              <option value="">{namePlaceholder()}</option>
+              {names?.map((name) => (
+                <option key={name.employeeId} value={name.employeeId}>
+                  {name.label}
+                </option>
+              ))}
+            </Select>
+            {names !== null && (
+              <p className="text-sm text-muted-foreground">
+                {tx("Can't find your name? Check the choices above, or ask HR to update your employee record.")}
+              </p>
+            )}
+          </div>
+        )}
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

@@ -1,6 +1,7 @@
 // ---- Auth ----
 export { syncUserClaims } from './auth/syncUserClaims'
 export { registerUser } from './auth/registerUser'
+export { listRegistrationNames } from './auth/listRegistrationNames'
 
 // ---- Shared: Approval Engine ----
 export {
