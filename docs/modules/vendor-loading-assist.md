@@ -13,7 +13,7 @@ Photo proof of each vendor or supplier coming in and going out. Until 2027-01-01
 
 | Route | Screen |
 |---|---|
-| `/security/vendor-loading` | Newest 100 vendors, all outlets, marked "Waiting for vendor out" or "Vendor out" |
+| `/security/vendor-loading` | Newest 100 vendors, all outlets, marked "Waiting for vendor out" or "Submitted" |
 | `/security/vendor-loading/new` | Form, built for a phone |
 | `/security/vendor-loading/:loadingId` | The record, with the vendor out step while it is open |
 
@@ -31,7 +31,7 @@ Photos are camera only on phones, and stamped with the outlet, "Vendor in" or "V
 
 ## 4. Saving
 
-`submitVendorLoading` creates the record as `vendorIn`, or as `completed` when the vendor out photo is already there. `recordVendorOut` completes an open record; any guard who can submit may do it, because the vendor can leave on the next shift. Each writes an audit entry and sends General Managers an informational notification. There is no approval, and a saved step can't be edited.
+`submitVendorLoading` creates the record as `vendorIn`, or as `completed` when the vendor out photo is already there. `recordVendorOut` completes an open record; any guard who can submit may do it, because the vendor can leave on the next shift. The button reads "Submit report" once there is a vendor out photo. Each writes an audit entry and notifies General Managers: vendor in shows in the app only, and the submitted report also goes to their phones. The phone text never shows a typed vendor name. There is no approval, and a saved step can't be edited.
 
 ## 5. Access
 

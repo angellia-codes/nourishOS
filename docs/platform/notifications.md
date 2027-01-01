@@ -142,7 +142,7 @@ Priority determines ordering, styling, and delivery behavior.
 
 How push works:
 
-- A caller opts in with `push` on `sendNotificationInternal` / `notifyUsersByRole`. The value is the lock-screen text and always comes from `pushCopy.ts`, never the in-app title or message, because anyone holding the phone can read it. Approvals and HR tasks say only that something is waiting. Incidents show their number and location.
+- A caller opts in with `push` on `sendNotificationInternal` / `notifyUsersByRole`. The value is the lock-screen text and always comes from `pushCopy.ts`, never the in-app title or message, because anyone holding the phone can read it. Approvals and HR tasks say only that something is waiting. Incidents show their number and location. Submitted vendor loading reports show the outlet and vendor type.
 - `sendPushOnNotificationCreated` (Firestore trigger) sends it through Firebase Cloud Messaging to every device in `pushDevices` that belongs to the recipient, if their account is active, and deletes devices FCM reports as gone.
 - Not pushed: tasks you assign to yourself, milestone announcements (birthdays, anniversaries), comments, status updates and reminders.
 - People turn it on per device at the foot of the notification panel. Signing out unlinks the device.

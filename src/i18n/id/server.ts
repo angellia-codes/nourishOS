@@ -178,7 +178,7 @@ export const messages: Record<string, string> = {
   'Fire Extinguisher Needs Service': 'APAR Perlu Servis',
   'Security shift report filed': 'Laporan shift security dikirim',
   'Vendor in': 'Vendor masuk',
-  'Vendor out': 'Vendor keluar',
+  'Vendor loading report submitted': 'Laporan muat vendor terkirim',
   '{1} · {2} shift · {3}': '{1} · shift {2} · {3}',
   'You were mentioned': 'Anda disebut',
   '{1} mentioned you: "{2}"': '{1} menyebut Anda: "{2}"',

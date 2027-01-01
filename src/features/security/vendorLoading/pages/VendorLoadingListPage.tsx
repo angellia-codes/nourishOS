@@ -70,7 +70,7 @@ export function VendorLoadingListPage() {
                     </p>
                   </div>
                   <Badge className="shrink-0" variant={loading.vendorOut ? 'success' : 'warning'}>
-                    {loading.vendorOut ? tx('Vendor out') : tx('Waiting for vendor out')}
+                    {loading.vendorOut ? tx('Submitted') : tx('Waiting for vendor out')}
                   </Badge>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </CardContent>

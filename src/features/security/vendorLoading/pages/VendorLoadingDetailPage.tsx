@@ -63,13 +63,13 @@ function VendorOutForm({ loading }: { loading: VendorLoading }) {
     try {
       const fileIds = await photos.uploadAll('vendorLoading', loading.id)
       await vendorLoadingService.recordVendorOut(loading.id, { notes, photoFileIds: fileIds.out ?? [] })
-      toast.success(tx('Vendor out saved.'))
+      toast.success(tx('Report submitted.'))
       navigate(LIST_ROUTE)
     } catch (error) {
       toast.error(
         error instanceof ApiError && error.code === API_ERROR_CODE.ALREADY_EXISTS
           ? error.message
-          : tx('This was not saved. Your photos and notes are still here, so please try again.'),
+          : tx('The report was not submitted. Your photos and notes are still here, so please try again.'),
       )
       setSaving(false)
     }
@@ -101,7 +101,7 @@ function VendorOutForm({ loading }: { loading: VendorLoading }) {
           />
         </div>
         <Button className="self-end" onClick={() => void handleSave()} disabled={!ready} loading={saving}>
-          {tx('Save vendor out')}
+          {tx('Submit report')}
         </Button>
       </CardContent>
     </Card>

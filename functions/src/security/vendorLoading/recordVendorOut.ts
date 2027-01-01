@@ -55,7 +55,7 @@ export const recordVendorOut = onCall({ region: REGION }, async (request) => {
       newValues: { status: 'completed' },
     })
 
-    await notifyVendorLoading('Vendor out', { id: loadingId, ...saved }, user)
+    await notifyVendorLoading('submitted', { id: loadingId, ...saved }, user)
 
     return successResponse({ loadingId }, 'Vendor out saved.')
   } catch (error) {

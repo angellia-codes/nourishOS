@@ -58,7 +58,7 @@ export function VendorLoadingFormPage() {
         vendorIn: { notes, photoFileIds: fileIds.in ?? [] },
         ...(fileIds.out && { vendorOut: { notes: '', photoFileIds: fileIds.out } }),
       })
-      toast.success(tx('Vendor loading saved.'))
+      toast.success(fileIds.out ? tx('Report submitted.') : tx('Vendor in saved.'))
       navigate(LIST_ROUTE)
     } catch {
       toast.error(tx('This was not saved. Your photos and notes are still here, so please try again.'))
@@ -138,7 +138,7 @@ export function VendorLoadingFormPage() {
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-foreground">{tx('Vendor out')}</p>
             <p className="text-xs text-muted-foreground">
-              {tx('Vendor still loading? Save now, then open this record to add the photo when they leave.')}
+              {tx('Vendor still loading? Save vendor in now, then open this record to add the photo and submit the report when they leave.')}
             </p>
             <VendorPhotoField step="out" {...photoField} />
           </div>
@@ -164,7 +164,7 @@ export function VendorLoadingFormPage() {
             {tx('Cancel')}
           </Button>
           <Button onClick={() => void handleSubmit()} disabled={problem !== null || stamping} loading={submitting}>
-            {tx('Save')}
+            {hasPhoto('out') ? tx('Submit report') : tx('Save vendor in')}
           </Button>
         </div>
       </div>

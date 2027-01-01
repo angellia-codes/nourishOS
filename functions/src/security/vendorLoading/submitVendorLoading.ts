@@ -62,7 +62,7 @@ export const submitVendorLoading = onCall({ region: REGION }, async (request) =>
     })
 
     await notifyVendorLoading(
-      fields.vendorOut ? 'Vendor out' : 'Vendor in',
+      fields.vendorOut ? 'submitted' : 'vendorIn',
       { id: loadingId, outletId, vendor, otherVendor },
       user,
     )
