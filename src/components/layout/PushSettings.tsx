@@ -34,7 +34,7 @@ export function PushSettings() {
       {push === 'off' && (
         <>
           <p className="text-xs text-muted-foreground">
-            {tx('Get approvals, tasks, incidents and announcements on this device, even when NourishOS is closed.')}
+            {tx('Get your NourishOS notifications on this device, even when the app is closed.')}
           </p>
           <Button size="sm" disabled={busy} onClick={() => void run(() => turnOnPush(uid, lang))}>
             <BellRing className="mr-1 h-4 w-4" aria-hidden="true" />

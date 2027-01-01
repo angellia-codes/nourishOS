@@ -171,8 +171,6 @@ export async function publishInternal(
   announcementId: string,
   fields: AnnouncementFields,
   user: AuthedUser,
-  /** The milestone job passes false: a birthday shouldn't buzz every phone. */
-  { push = true }: { push?: boolean } = {},
 ): Promise<string[]> {
   const audienceUids = await resolveAudienceUids(fields)
 
@@ -204,7 +202,7 @@ export async function publishInternal(
           referenceModule: 'communications',
           referenceId: announcementId,
           actionUrl: `/communications/announcements/${announcementId}`,
-          push: push ? announcementPush(fields.title, fields.category) : undefined,
+          push: announcementPush(fields.title, fields.category),
         }),
       ),
   )
