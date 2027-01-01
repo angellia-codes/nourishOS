@@ -418,6 +418,8 @@ export const common: Record<string, string> = {
   'Pending approval': 'Menunggu persetujuan',
   Employees: 'Karyawan',
   Employee: 'Karyawan',
+  'No items match': 'Tidak ada barang yang cocok',
+  'All employees': 'Semua karyawan',
   Attendance: 'Kehadiran',
   'Contract type': 'Jenis kontrak',
   'Start date *': 'Tanggal mulai *',

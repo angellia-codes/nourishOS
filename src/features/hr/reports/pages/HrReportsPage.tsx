@@ -71,7 +71,7 @@ const REPORTS = [
     to: '/hr/reports/inventory-cost',
     icon: Package,
     get title() { return tx('Inventory Cost') },
-    get description() { return tx('Uniform and asset cost by outlet, department, item and month.') },
+    get description() { return tx('Uniform and asset cost by outlet, department, item, month or employee.') },
   },
   {
     to: '/hr/reports/upcoming-activity-budget',

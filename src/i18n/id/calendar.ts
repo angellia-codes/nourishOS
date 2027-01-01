@@ -63,5 +63,4 @@ export const calendar: Record<string, string> = {
   'Public Holiday': 'Libur Nasional',
   'Public holidays this month': 'Libur nasional bulan ini',
   'Non-Hindu': 'Non-Hindu',
-  'All employees': 'Semua karyawan',
 }

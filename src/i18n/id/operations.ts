@@ -178,7 +178,6 @@ export const operations: Record<string, string> = {
   'Search items': 'Cari barang',
   'Search description, location, or item number…': 'Cari deskripsi, lokasi, atau nomor barang…',
   'Nothing logged yet': 'Belum ada barang dicatat',
-  'No items match': 'Tidak ada barang yang cocok',
   'Log anything a guest leaves behind so the next shift can return it.': 'Catat apa pun yang tertinggal oleh tamu agar shift berikutnya dapat mengembalikannya.',
   'Nothing with that description has been turned in — log it if a guest reports it later.': 'Belum ada barang dengan deskripsi itu yang diserahkan — catat jika nanti ada tamu yang melapor.',
   'Log a found item': 'Catat barang temuan',

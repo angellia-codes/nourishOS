@@ -1,4 +1,5 @@
-import { OUTLETS, DEPARTMENTS, type OrgOption } from '@/constants/organization'
+import { DEPARTMENTS, type OrgOption } from '@/constants/organization'
+import { locationName } from '@/features/hr/inventory/inventoryFormat'
 import type { InventoryCategory, InventoryItem, MovementType, StockMovement } from '@/types'
 
 export interface InventoryCostRow {
@@ -54,7 +55,7 @@ export function buildInventoryCostRows(
     if (!row) {
       row = {
         outletId: movement.outletId,
-        outletName: labelFor(movement.outletId, OUTLETS),
+        outletName: locationName(movement.outletId),
         departmentId,
         departmentName: departmentId ? labelFor(departmentId, DEPARTMENTS) : '—',
         itemId: movement.itemId,
