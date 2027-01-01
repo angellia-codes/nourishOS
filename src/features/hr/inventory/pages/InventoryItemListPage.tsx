@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLoadState } from '@/hooks'
 import { Boxes, Plus } from 'lucide-react'
-import { Badge, Button, Card, CardContent } from '@/components/ui'
+import { Badge, Button, Card, CardContent, Input } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadError, PermissionGuard } from '@/components/shared'
 import { PERMISSIONS } from '@/constants'
 import { tx, useLang } from '@/lib/i18n'
@@ -17,6 +17,7 @@ export function InventoryItemListPage() {
 
   const [items, setItems] = useState<InventoryItem[] | null>(null)
   const [levels, setLevels] = useState<StockLevel[] | null>(null)
+  const [search, setSearch] = useState('')
   const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => inventoryService.subscribeToInventoryItems(setItems, fail), [attempt, fail])
@@ -31,6 +32,11 @@ export function InventoryItemListPage() {
   }, [levels])
 
   const active = (items ?? []).filter((item) => !item.isArchived)
+  const needle = search.trim().toLowerCase()
+  const visible = active.filter(
+    (item) =>
+      item.name.toLowerCase().includes(needle) || INVENTORY_CATEGORY_LABELS[item.category].toLowerCase().includes(needle),
+  )
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -46,6 +52,14 @@ export function InventoryItemListPage() {
           </Button>
         </PermissionGuard>
       </div>
+
+      <Input
+        type="search"
+        aria-label={tx('Search by item name or category')}
+        placeholder={tx('Search by item name or category')}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
 
       {failure ? (
         <LoadError failure={failure} onRetry={retry} />
@@ -64,9 +78,19 @@ export function InventoryItemListPage() {
             </PermissionGuard>
           }
         />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title={tx('No items match')}
+          description={tx('Check the spelling, or clear the search to see every item.')}
+          action={
+            <Button variant="secondary" onClick={() => setSearch('')}>
+              {tx('Clear search')}
+            </Button>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-2">
-          {active.map((item) => (
+          {visible.map((item) => (
             <Card key={item.id}>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <button

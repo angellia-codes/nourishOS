@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLoadState } from '@/hooks'
-import { Select } from '@/components/ui'
+import { Button, Select } from '@/components/ui'
 import {
   BarDiagram,
   EmptyState,
@@ -11,9 +11,11 @@ import {
 } from '@/components/shared'
 import { OUTLETS, DEPARTMENTS } from '@/constants'
 import { tx, useLang } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/utils'
 import { INVENTORY_CATEGORY_LABELS } from '@/features/hr/inventory/inventoryFormat'
 import * as inventoryService from '@/features/hr/inventory/inventoryService'
+import { EmployeeCostView } from '../components/EmployeeCostView'
 import { buildInventoryCostRows, type InventoryCostRow } from '../utils/inventoryCost'
 import type { InventoryItem, MovementType, StockMovement } from '@/types'
 
@@ -22,6 +24,8 @@ const MOVEMENT_TYPE_OPTIONS: { value: MovementType | ''; label: string }[] = [
   { value: 'receive', get label() { return tx('Received') } },
   { value: '', get label() { return tx('All') } },
 ]
+
+type View = 'item' | 'employee'
 
 type RankBy = 'item' | 'department' | 'outlet'
 
@@ -40,6 +44,7 @@ export function InventoryCostReportPage() {
   const lang = useLang()
   const [movements, setMovements] = useState<StockMovement[] | null>(null)
   const [items, setItems] = useState<InventoryItem[] | null>(null)
+  const [view, setView] = useState<View>('item')
   const [movementType, setMovementType] = useState<MovementType | ''>('issue')
   const [outletId, setOutletId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
@@ -82,17 +87,33 @@ export function InventoryCostReportPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-foreground">{tx('Inventory Cost Report')}</h1>
-        <p className="text-sm text-muted-foreground">{tx('Uniform and asset cost by outlet, department, item and month.')}</p>
+        <p className="text-sm text-muted-foreground">{tx('Uniform and asset cost by outlet, department, item, month or employee.')}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <Select value={movementType} onChange={(e) => setMovementType(e.target.value as MovementType | '')} aria-label={tx('Movement type')}>
-          {MOVEMENT_TYPE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+      <div role="group" aria-label={tx('View report')} className="flex gap-2">
+        <Button size="sm" variant={view === 'item' ? 'primary' : 'secondary'} aria-pressed={view === 'item'} onClick={() => setView('item')}>
+          {tx('By Item')}
+        </Button>
+        <Button
+          size="sm"
+          variant={view === 'employee' ? 'primary' : 'secondary'}
+          aria-pressed={view === 'employee'}
+          onClick={() => setView('employee')}
+        >
+          {tx('By Employee')}
+        </Button>
+      </div>
+
+      <div className={cn('grid grid-cols-2 gap-2', view === 'item' ? 'sm:grid-cols-5' : 'sm:grid-cols-4')}>
+        {view === 'item' && (
+          <Select value={movementType} onChange={(e) => setMovementType(e.target.value as MovementType | '')} aria-label={tx('Movement type')}>
+            {MOVEMENT_TYPE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        )}
         <Select value={outletId} onChange={(e) => setOutletId(e.target.value)} aria-label={tx('Filter by outlet')}>
           <option value="">{tx('All outlets')}</option>
           {OUTLETS.map((o) => (
@@ -126,7 +147,15 @@ export function InventoryCostReportPage() {
         />
       </div>
 
-      {failure ? (
+      {view === 'employee' ? (
+        <EmployeeCostView
+          movements={movements}
+          items={items}
+          filters={{ outletId, departmentId, itemId, periodMonth }}
+          failure={failure}
+          onRetry={retry}
+        />
+      ) : failure ? (
         <LoadError
           failure={failure}
           onRetry={retry}
