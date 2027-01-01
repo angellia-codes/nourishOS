@@ -1,6 +1,6 @@
-import type { AuthedUser } from '../../lib'
+import { PERMISSIONS, type AuthedUser } from '../../lib'
 import { OUTLET_NAMES } from '../../lib/organization'
-import { notifyUsersByRole } from '../../shared/notifications'
+import { notifyUsersByPermission } from '../../shared/notifications'
 import { vendorReportPush } from '../../shared/notifications/pushCopy'
 
 const VENDOR_NAMES: Record<string, string> = {
@@ -11,8 +11,9 @@ const VENDOR_NAMES: Record<string, string> = {
 }
 
 /**
- * vendor-loading-assist.md §4: a vendor arriving only shows in the app. The
- * report submitted once they leave also goes to the General Manager's phones.
+ * vendor-loading-assist.md §4: goes to everyone who can open the page, except
+ * the guard who did it. A vendor arriving only shows in the app; the report
+ * submitted once they leave also goes to phones.
  */
 export async function notifyVendorLoading(
   event: 'vendorIn' | 'submitted',
@@ -22,8 +23,9 @@ export async function notifyVendorLoading(
   const submitted = event === 'submitted'
   const outlet = OUTLET_NAMES[loading.outletId]
   const vendor = loading.otherVendor || VENDOR_NAMES[loading.vendor]
-  await notifyUsersByRole({
-    role: 'generalManager',
+  await notifyUsersByPermission({
+    permission: PERMISSIONS.SECURITY_SHIFT_REPORTS_READ,
+    exceptUid: user.uid,
     module: 'security',
     title: submitted ? 'Vendor loading report submitted' : 'Vendor in',
     message: `${outlet} · ${vendor} · ${user.displayName || 'A guard'}`,

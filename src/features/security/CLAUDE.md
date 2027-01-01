@@ -34,6 +34,7 @@ The only feature module without one until this pass. Same "facts, not standards"
   - **Needs a hand deploy**: `submitSecurityShiftReport`, `registerUser` (seeds newly claimed roles), `firestore:rules` and `firestore:indexes`. Exercised against the emulator in a phone-sized browser, not on a real phone camera.
 - **Vendor Loading Assist (2027-01-01)** at `/security/vendor-loading` (`docs/modules/vendor-loading-assist.md`): collection `vendorLoadings`, callables `submitVendorLoading` and `recordVendorOut`. It replaced the vendor section of the shift report form.
   - It reuses `securityShiftReports.submit`/`.read` on purpose, so no role needs new ticks.
+  - Notifications go to every holder of `securityShiftReports.read` (`notifyUsersByPermission`), so the Settings tick decides who can open the page and who hears about it.
   - **`submitSecurityShiftReport` still accepts `vendorVisits`**, for installed apps that haven't updated, and the report pages still show them for older reports. Don't remove either.
   - Vendor options, outlets and the photo cap come from the shift report's `helpers.ts` / `securityShiftReportFormat.ts`; the photo ownership check is shared in `functions/src/security/photos.ts`.
   - **Needs a hand deploy**: both callables, `firestore:rules` and `firestore:indexes`.
