@@ -118,6 +118,7 @@ const NAV_ITEMS: readonly NavItem[] = [
       // /security's index IS the checkpoint list — there is no separate list path.
       { to: ROUTES.SECURITY, label: NAV.patrolCheckpoints, end: true },
       { to: '/security/fire-extinguishers', label: NAV.fireExtinguishers },
+      { to: '/security/vendor-loading', label: NAV.vendorLoading, anyOf: [PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT] },
       { to: '/security/shift-reports', label: NAV.shiftReports, anyOf: [PERMISSIONS.SECURITY_SHIFT_REPORTS_READ, PERMISSIONS.SECURITY_SHIFT_REPORTS_SUBMIT] },
     ],
   },

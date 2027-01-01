@@ -46,6 +46,9 @@ export {
   checkAparExpiry,
   // security-shift-report.md
   submitSecurityShiftReport,
+  // vendor-loading-assist.md
+  submitVendorLoading,
+  recordVendorOut,
 } from './security'
 
 // ---- HR: Appraisal v2 ----

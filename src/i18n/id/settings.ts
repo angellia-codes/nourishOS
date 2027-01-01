@@ -37,7 +37,7 @@ export const settings: Record<string, string> = {
   SOPs: 'SOP',
   Chat: 'Chat',
   Users: 'Pengguna',
-  'Security Shift Reports': 'Laporan Shift Security',
+  'Security Shift Reports & Vendor Loading': 'Laporan Shift Security & Muat Vendor',
   Apar: 'APAR',
   'Lost Found': 'Barang Hilang & Temuan',
   Incidents: 'Insiden',

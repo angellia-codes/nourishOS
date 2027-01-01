@@ -5,7 +5,7 @@
  */
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { announcementPush, approvalPush, incidentPush, taskPush } from '../lib/shared/notifications/pushCopy.js'
+import { announcementPush, approvalPush, incidentPush, taskPush, vendorReportPush } from '../lib/shared/notifications/pushCopy.js'
 
 describe('push copy', () => {
   test('an HR task never shows its title, which can name a person', () => {
@@ -28,6 +28,10 @@ describe('push copy', () => {
   test('an emergency announcement is titled as a broadcast', () => {
     assert.equal(announcementPush('Close early', 'emergency').title.en, 'Broadcast Message')
     assert.equal(announcementPush('New menu', 'operations').title.id, 'Pengumuman Baru')
+  })
+  test('a vendor report shows the outlet, and the vendor only when it is not typed', () => {
+    assert.equal(vendorReportPush('Nourish Uluwatu', 'Gas').body.en, 'Nourish Uluwatu · Gas')
+    assert.equal(vendorReportPush('Nourish Uluwatu', null).body.en, 'Nourish Uluwatu')
   })
   test('long text is cut', () => {
     assert.equal(announcementPush('x'.repeat(5000), 'general').body.en.length, 140)

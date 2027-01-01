@@ -92,6 +92,7 @@ export const COLLECTIONS = {
   FIRE_EXTINGUISHERS: 'fireExtinguishers',
   FIRE_EXTINGUISHER_INSPECTIONS: 'fireExtinguisherInspections',
   SECURITY_SHIFT_REPORTS: 'securityShiftReports',
+  VENDOR_LOADINGS: 'vendorLoadings',
 
   DAILY_REPORTS: 'dailyReports',
   PROJECTS: 'projects',

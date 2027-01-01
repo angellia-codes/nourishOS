@@ -543,6 +543,20 @@
       ]
     },
     {
+      "collectionGroup": "vendorLoadings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isArchived",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "shiftHandovers",
       "queryScope": "COLLECTION",
       "fields": [

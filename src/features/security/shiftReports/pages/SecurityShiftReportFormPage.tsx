@@ -1,22 +1,21 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Select } from '@/components/ui'
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, Select } from '@/components/ui'
 import { useAuth, useStampedPhotos, useToast } from '@/hooks'
 import { outletName } from '@/features/security/securityFormat'
 import { EXTINGUISHER_TYPE_LABELS } from '@/features/security/fireExtinguishers/fireExtinguisherFormat'
 import { tx, useLang } from '@/lib/i18n'
-import type { ExtinguisherType, SecurityArea, SecurityShift, SecurityVendor } from '@/types'
+import type { ExtinguisherType, SecurityArea, SecurityShift } from '@/types'
 import { ReportEntry } from '../components/ReportEntry'
 import { ReportSectionFields } from '../components/ReportSectionFields'
 import * as reportService from '../securityShiftReportService'
-import { AREA_LABELS, REPORT_OUTLETS, SHIFT_LABELS, VENDOR_LABELS, vendorName } from '../securityShiftReportFormat'
+import { AREA_LABELS, REPORT_OUTLETS, SHIFT_LABELS } from '../securityShiftReportFormat'
 
 const LIST_ROUTE = '/security/shift-reports'
 const EMPLOYEE_SLOT = 'employee-check'
 
 const AREAS = Object.keys(AREA_LABELS) as SecurityArea[]
-const VENDORS = Object.keys(VENDOR_LABELS) as SecurityVendor[]
 const EXTINGUISHER_TYPES = Object.keys(EXTINGUISHER_TYPE_LABELS) as ExtinguisherType[]
 const SHIFTS = Object.keys(SHIFT_LABELS) as SecurityShift[]
 
@@ -24,13 +23,6 @@ const SHIFTS = Object.keys(SHIFT_LABELS) as SecurityShift[]
 interface AreaRow {
   slot: string
   area: SecurityArea | ''
-  notes: string
-}
-
-interface VendorRow {
-  slot: string
-  vendor: SecurityVendor | ''
-  otherVendor: string
   notes: string
 }
 
@@ -60,7 +52,6 @@ export function SecurityShiftReportFormPage() {
   )
   const [shift, setShift] = useState<SecurityShift | ''>('')
   const [areas, setAreas] = useState<AreaRow[]>([{ slot: 'area-0', area: '', notes: '' }])
-  const [vendors, setVendors] = useState<VendorRow[]>([{ slot: 'vendor-0', vendor: '', otherVendor: '', notes: '' }])
   const [extinguishers, setExtinguishers] = useState<ExtinguisherRow[]>([
     { slot: 'extinguisher-0', extinguisherType: '', notes: '' },
   ])
@@ -73,16 +64,12 @@ export function SecurityShiftReportFormPage() {
   const outletLocked = photos.photos.length > 0 || stamping
 
   const hasPhotos = (slot: string) => photos.photos.some((photo) => photo.slot === slot)
-  // The same goes for a row's area or vendor.
+  // The same goes for a row's area or extinguisher type.
   const rowLocked = (slot: string) => hasPhotos(slot) || photos.stampingSlot === slot
   const isEmpty = (row: { slot: string; notes: string }) => !row.notes.trim() && !hasPhotos(row.slot)
 
   function patchArea(slot: string, patch: Partial<AreaRow>) {
     setAreas((prev) => prev.map((row) => (row.slot === slot ? { ...row, ...patch } : row)))
-  }
-
-  function patchVendor(slot: string, patch: Partial<VendorRow>) {
-    setVendors((prev) => prev.map((row) => (row.slot === slot ? { ...row, ...patch } : row)))
   }
 
   function patchExtinguisher(slot: string, patch: Partial<ExtinguisherRow>) {
@@ -92,11 +79,6 @@ export function SecurityShiftReportFormPage() {
   function addArea() {
     const slot = `area-${nextSlot.current++}`
     setAreas((prev) => [...prev, { slot, area: '', notes: '' }])
-  }
-
-  function addVendor() {
-    const slot = `vendor-${nextSlot.current++}`
-    setVendors((prev) => [...prev, { slot, vendor: '', otherVendor: '', notes: '' }])
   }
 
   function addExtinguisher() {
@@ -109,11 +91,6 @@ export function SecurityShiftReportFormPage() {
     setAreas((prev) => prev.filter((row) => row.slot !== slot))
   }
 
-  function removeVendor(slot: string) {
-    photos.clear(slot)
-    setVendors((prev) => prev.filter((row) => row.slot !== slot))
-  }
-
   function removeExtinguisher(slot: string) {
     photos.clear(slot)
     setExtinguishers((prev) => prev.filter((row) => row.slot !== slot))
@@ -121,7 +98,6 @@ export function SecurityShiftReportFormPage() {
 
   // A row nobody touched is left out rather than blocking the report.
   const filledAreas = areas.filter((row) => row.area || !isEmpty(row))
-  const filledVendors = vendors.filter((row) => row.vendor || !isEmpty(row))
   const filledExtinguishers = extinguishers.filter((row) => row.extinguisherType || !isEmpty(row))
 
   // Mirrors validateReportFields on the server; says what is missing instead of only disabling the button.
@@ -132,14 +108,6 @@ export function SecurityShiftReportFormPage() {
     if (filledAreas.some((row) => !row.area)) return tx('Select which area each entry is about.')
     const emptyArea = filledAreas.find(isEmpty)
     if (emptyArea?.area) return tx('Add a photo or a note for {area}.', { area: AREA_LABELS[emptyArea.area] })
-    if (filledVendors.some((row) => !row.vendor)) return tx('Select which vendor or supplier each entry is about.')
-    if (filledVendors.some((row) => row.vendor === 'other' && !row.otherVendor.trim())) {
-      return tx('Write which vendor or supplier it was.')
-    }
-    const emptyVendor = filledVendors.find(isEmpty)
-    if (emptyVendor?.vendor) {
-      return tx('Add a photo or a note for {value}.', { value: vendorName({ vendor: emptyVendor.vendor, otherVendor: emptyVendor.otherVendor }) })
-    }
     if (filledExtinguishers.some((row) => !row.extinguisherType)) return tx('Select the type of each fire extinguisher.')
     const emptyExtinguisher = filledExtinguishers.find(isEmpty)
     if (emptyExtinguisher?.extinguisherType) {
@@ -161,12 +129,6 @@ export function SecurityShiftReportFormPage() {
         shift,
         areas: filledAreas.map((row) => ({
           area: row.area as SecurityArea,
-          notes: row.notes,
-          photoFileIds: fileIds[row.slot] ?? [],
-        })),
-        vendorVisits: filledVendors.map((row) => ({
-          vendor: row.vendor as SecurityVendor,
-          otherVendor: row.otherVendor,
           notes: row.notes,
           photoFileIds: fileIds[row.slot] ?? [],
         })),
@@ -289,65 +251,6 @@ export function SecurityShiftReportFormPage() {
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {tx('Add another area')}
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{tx('Vendor / supplier assist')}</CardTitle>
-          <CardDescription>{tx('Leave this empty if no vendor came during your shift.')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {vendors.map((row) => (
-            <ReportEntry
-              key={row.slot}
-              slot={row.slot}
-              label={tx('Vendor / supplier')}
-              placeholder={tx('Select a vendor…')}
-              value={row.vendor}
-              options={VENDORS}
-              optionLabels={VENDOR_LABELS}
-              onChange={(vendor) => patchVendor(row.slot, { vendor })}
-              locked={rowLocked(row.slot) || submitting}
-              onRemove={vendors.length > 1 ? () => removeVendor(row.slot) : undefined}
-              removeDisabled={stamping || submitting}
-            >
-              {row.vendor === 'other' && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${row.slot}-other`}>{tx('Which vendor or supplier? *')}</Label>
-                  <Input
-                    id={`${row.slot}-other`}
-                    value={row.otherVendor}
-                    maxLength={100}
-                    disabled={rowLocked(row.slot) || submitting}
-                    onChange={(e) => patchVendor(row.slot, { otherVendor: e.target.value })}
-                  />
-                </div>
-              )}
-              <ReportSectionFields
-                photos={photos}
-                slot={row.slot}
-                label={row.vendor ? tx('Vendor: {value}', { value: vendorName({ vendor: row.vendor, otherVendor: row.otherVendor }) }) : tx('Vendor')}
-                outlet={outlet}
-                notes={row.notes}
-                onNotesChange={(notes) => patchVendor(row.slot, { notes })}
-                cameraDisabled={!outletId || !row.vendor || (row.vendor === 'other' && !row.otherVendor.trim())}
-                disabled={submitting}
-              />
-            </ReportEntry>
-          ))}
-          {vendors.length < MAX_ENTRIES && (
-            <Button
-              type="button"
-              variant="secondary"
-              className="self-start"
-              disabled={submitting}
-              onClick={addVendor}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {tx('Add another vendor')}
             </Button>
           )}
         </CardContent>

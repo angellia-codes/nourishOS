@@ -44,6 +44,7 @@ sit there failing to reach an emulator that isn't running.
 | `timestamps.test.mjs` | The WITA (`Asia/Makassar`) date-key helpers. |
 | `training-gate.test.mjs` | The prerequisite gate, department mapping, due-date rule, and seed-data integrity. |
 | `shift-report-details.test.mjs` | The shift report's per-item checklist notes and photo ids: trimming, dropped blanks, the photo cap, and rejected ids. |
+| `vendor-loading.test.mjs` | What a Vendor Loading Assist record must contain: a photo for each step, a known outlet and vendor. |
 | `security-shift-report.test.mjs` | What a security shift report must contain, and that its option ids match the client's labels. |
 | `welcome-validate.test.mjs` | The welcome-portal submission gate — §11 field rules and the age helper. |
 

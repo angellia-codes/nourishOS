@@ -64,6 +64,14 @@ export function incidentPush(
   return { title, body: same(clip(location ? `${incidentNumber} · ${location}` : incidentNumber)) }
 }
 
+/** `vendor` is null for a typed vendor, which can be a person's name. */
+export function vendorReportPush(outlet: string, vendor: string | null): PushText {
+  return {
+    title: { en: 'Vendor loading report', id: 'Laporan muat vendor' },
+    body: same(clip(vendor ? `${outlet} · ${vendor}` : outlet)),
+  }
+}
+
 /** Sent once when someone turns notifications on, so they see that it works. */
 export function confirmationPush(): PushText {
   return {
