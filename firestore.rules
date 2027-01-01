@@ -721,15 +721,18 @@ service cloud.firestore {
 
     // ---- Shared: Executive Calendar ----
     match /calendarEvents/{eventId} {
-      // HR_OPERATIONS.md §7.2: full access for the executive roles, read-only
-      // for outlet leaders, and participants can always see an event they've
-      // been invited to (otherwise the agenda would be empty for them).
+      // HR_OPERATIONS.md §7.2: full access for the executive roles; everyone
+      // else, outlet leaders included, sees only events they are invited to or
+      // scheduled themselves (2027-01-01). Lists must name the caller in
+      // participants or createdBy to be provable.
       allow read: if isSignedIn() && (
         request.auth.uid in resource.data.participants ||
         resource.data.createdBy == request.auth.uid ||
         hasAnyRole(['hrManager', 'generalManager', 'director', 'superAdmin', 'groupOperationalManager', 'groupBeverageManager']) ||
-        (hasAnyRole(['restaurantManager', 'headChef', 'barManager', 'restaurantSupervisor', 'chiefBaker', 'wholefoodLeader']) &&
-          resource.data.outletId == request.auth.token.outletId)
+        // §7.3: the Calendar > Manage tick in Settings is full access. Not
+        // calendar.read: every role holds that one, so it would show every
+        // interview and probation review to all staff.
+        roleGrants('calendar.manage')
       );
       allow write: if false; // createCalendarEvent / cancelCalendarEvent Cloud Functions only
     }

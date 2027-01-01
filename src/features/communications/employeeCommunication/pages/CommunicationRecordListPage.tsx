@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { MessageSquareWarning, Plus } from 'lucide-react'
 import { Button, Card, CardContent, Select, StatusPill } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadError } from '@/components/shared'
-import { CROSS_OUTLET_ROLES, DEPARTMENTS, PERMISSIONS, ROLES } from '@/constants'
+import { DEPARTMENTS, HR_REPORT_ROLES, PERMISSIONS } from '@/constants'
 import { DISCIPLINARY_TYPE_LABELS } from '@/constants/hr'
 import { useAuth, useLoadState, usePermissions } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
@@ -49,9 +49,8 @@ export function CommunicationRecordListPage() {
 
   const scope = useMemo<CommunicationScope | null>(() => {
     if (!profile || !user) return null
-    const seesAll =
-      profile.roleId === ROLES.HR_MANAGER || (CROSS_OUTLET_ROLES as readonly string[]).includes(profile.roleId)
-    if (seesAll) return { kind: 'all' }
+    // The same roles the rule's first branch names.
+    if ((HR_REPORT_ROLES as readonly string[]).includes(profile.roleId)) return { kind: 'all' }
     // A department head's own department — the rule matches on the record's
     // denormalized departmentId against their token claim, so the query has to
     // name the same field.

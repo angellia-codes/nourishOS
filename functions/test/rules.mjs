@@ -894,6 +894,48 @@ describe('list: disciplinaryActions — one query per readable branch', () => {
   })
 })
 
+describe('HR & General Admin: Calendar and Employee Communication', () => {
+  const HR_ADMIN = user('hrGeneralAdmin', 'uid-hra', 'hrGeneralAdmin', 'human_resources', 'boh_nourish_group')
+  // calendarService.subscribeToUpcomingEvents / subscribeToEventsInRange name no outlet or participant.
+  const agenda = { orderBy: [['startAt', 'ASCENDING']] }
+
+  test('ticking Calendar > Manage opens the whole calendar', async () => {
+    await seed('roles/hrGeneralAdmin', { permissions: ['calendar.read', 'calendar.create', 'calendar.manage'] })
+    await assertListAllowed(HR_ADMIN, 'calendarEvents', agenda)
+    await assertListAllowed(HR, 'calendarEvents', agenda)
+  })
+
+  test('Read alone does not, because every role holds it', async () => {
+    await seed('roles/hrGeneralAdmin', { permissions: ['calendar.read', 'calendar.create'] })
+    await assertListDenied(HR_ADMIN, 'calendarEvents', agenda)
+    await assertListDenied(STAFF, 'calendarEvents', agenda)
+  })
+
+  test('everyone else lists only events they are invited to or scheduled', async () => {
+    const orderBy = [['startAt', 'ASCENDING']]
+    for (const reader of [STAFF, KITCHEN_ULU]) {
+      const uid = reader === STAFF ? 'uid-staff' : 'uid-kl-ulu'
+      await assertListAllowed(reader, 'calendarEvents', { filters: [arrayContains('participants', uid)], orderBy })
+      await assertListAllowed(reader, 'calendarEvents', { filters: [eq('createdBy', uid)], orderBy })
+      await assertListDenied(reader, 'calendarEvents', { filters: [arrayContains('participants', 'uid-hr')], orderBy })
+      await assertListDenied(reader, 'calendarEvents', agenda)
+    }
+  })
+
+  test('an outlet leader cannot open an event at their outlet without an invitation', async () => {
+    const event = { createdBy: 'uid-hr', outletId: 'nourish_uluwatu' }
+    await seed('calendarEvents/not-invited', { ...event, participants: ['uid-hr'] })
+    await seed('calendarEvents/invited', { ...event, participants: ['uid-kl-ulu'] })
+    await assertDenied(KITCHEN_ULU, 'calendarEvents/not-invited')
+    await assertListDenied(KITCHEN_ULU, 'calendarEvents', { filters: [eq('outletId', 'nourish_uluwatu')] })
+    await assertAllowed(KITCHEN_ULU, 'calendarEvents/invited')
+  })
+
+  test('the communication register lists every department, like hrManager', async () => {
+    await assertListAllowed(HR_ADMIN, 'disciplinaryActions', { orderBy: [['createdAt', 'DESCENDING']] })
+  })
+})
+
 describe('list: equipment — the outlet filter has to be on the query', () => {
   test('Engineering and the executives list the whole register', async () => {
     await assertListAllowed(ENGINEERING, 'equipment', { orderBy: [['assetCode', 'ASCENDING']] })

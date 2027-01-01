@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { useLoadState } from '@/hooks'
 import * as calendarService from '@/features/calendar/calendarService'
+import { useCalendarScope } from '@/features/calendar/useCalendarScope'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, formatEventDay, formatEventTime } from '@/features/calendar/calendarFormat'
 import { tx, useLang, txServer } from '@/lib/i18n'
 import { DashboardWidget, WidgetRow } from './DashboardWidget'
@@ -17,11 +18,13 @@ const MAX_ROWS = 5
 export function UpcomingCalendarWidget() {
   useLang()
   const [events, setEvents] = useState<CalendarEvent[] | null>(null)
+  const scope = useCalendarScope()
   const { failure, attempt, fail, retry } = useLoadState()
 
   useEffect(() => {
-    return calendarService.subscribeToUpcomingEvents(setEvents, fail)
-  }, [attempt, fail])
+    if (!scope) return
+    return calendarService.subscribeToUpcomingEvents(scope, setEvents, fail)
+  }, [scope, attempt, fail])
 
   const confirmed = useMemo(() => (events ?? []).filter((event) => event.eventStatus === 'confirmed'), [events])
 
