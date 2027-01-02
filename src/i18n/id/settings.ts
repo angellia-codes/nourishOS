@@ -18,7 +18,7 @@ export const settings: Record<string, string> = {
   'Pick a role, then toggle which permissions it grants.': 'Pilih peran, lalu atur hak akses yang diberikan.',
   'Select role': 'Pilih peran',
   'This role hasn\'t been claimed yet — saving will create its permission set.': 'Peran ini belum pernah dipakai — menyimpan akan membuat kumpulan hak aksesnya.',
-  'superAdmin bypasses every permission check at runtime — this list is for visibility and audit only. Editing it has no effect on what a super admin can do.': 'superAdmin melewati semua pemeriksaan hak akses — daftar ini hanya untuk informasi dan audit. Mengubahnya tidak memengaruhi apa yang dapat dilakukan super admin.',
+  'Super Admin always has full access, whether a box is ticked or not. You can tick and save these for your records, but they do not change what a Super Admin can do.': 'Super Admin selalu memiliki akses penuh, baik kotaknya dicentang maupun tidak. Anda dapat mencentang dan menyimpannya sebagai catatan, tetapi ini tidak mengubah apa yang dapat dilakukan Super Admin.',
   'Save permissions': 'Simpan hak akses',
   'Permissions saved, but not the departments and outlets: the server needs its update first.': 'Hak akses tersimpan, tetapi departemen dan outletnya belum: server perlu diperbarui dulu.',
   'Outlets this role can see': 'Outlet yang dapat dilihat peran ini',
