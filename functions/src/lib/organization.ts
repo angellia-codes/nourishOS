@@ -385,6 +385,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'shiftReports.readAll',
     'calendar.create',
     'calendar.manage',
+    'calendar.writeMinutes',
     'projects.read',
     'projects.create',
     'projects.manage',
@@ -444,6 +445,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'dailyUpdates.read',
     'calendar.create',
     'calendar.manage',
+    'calendar.writeMinutes',
     'tasks.assign',
     'hrInventory.manage',
     'hrInventory.record',
@@ -646,6 +648,7 @@ export const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'hrInventory.record',
     'tasks.assign',
     'calendar.create',
+    'calendar.writeMinutes',
     // Archives employees, runs the offboarding checklist, and conducts exit
     // interviews (exit-interview.md §4, same standing as hrManager).
     'employees.read',

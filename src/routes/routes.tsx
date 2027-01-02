@@ -128,6 +128,7 @@ import { ChatChannelPage } from '@/features/communications/chat/pages/ChatChanne
 import { CommunicationSettingsPage } from '@/features/settings/pages/CommunicationSettingsPage'
 import { CalendarAgendaPage } from '@/features/calendar/pages/CalendarAgendaPage'
 import { CalendarEventFormPage } from '@/features/calendar/pages/CalendarEventFormPage'
+import { MeetingMinutesPage } from '@/features/calendar/pages/MeetingMinutesPage'
 import { RolePermissionsPage } from '@/features/settings/pages/RolePermissionsPage'
 import { ContractRenewPage } from '@/features/hr/contracts/pages/ContractRenewPage'
 import { ContractTerminatePage } from '@/features/hr/contracts/pages/ContractTerminatePage'
@@ -339,6 +340,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <CalendarAgendaPage /> },
               { path: 'new', element: <CalendarEventFormPage /> },
+              { path: ':eventId/minutes', element: <MeetingMinutesPage /> },
             ],
           },
           {

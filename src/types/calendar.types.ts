@@ -1,5 +1,6 @@
 import type { BaseDocument } from './firestore.types'
 import type { Priority } from '@/constants/statuses'
+import type { MinutesStatus } from './minutes.types'
 
 /** HR_OPERATIONS.md §9.2 — the ten executive calendar event types. */
 export type CalendarEventType =
@@ -48,6 +49,8 @@ export interface CalendarEvent extends BaseDocument {
 
   eventStatus: CalendarEventStatus
   cancellationReason?: string | null
+  /** Executive Meetings only; absent until someone saves minutes. Says nothing about what is in them. */
+  minutesStatus?: MinutesStatus
   /** Set only for a companyEvent awaiting approval — mirrors Requisition's identical field. */
   approvalRequestId?: string | null
 

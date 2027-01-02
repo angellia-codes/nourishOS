@@ -37,6 +37,7 @@ sit there failing to reach an emulator that isn't running.
 | `expense-steps.test.mjs` | The expense approval chain, threshold boundary, dedupe and floor (§3). |
 | `gap-pass.test.mjs` | Fonnte adapter retry/response handling, milestone parser, flash-report formatter. **~15s — real 5s backoffs, on purpose.** |
 | `hr-inventory-stock.test.mjs` | `applyDelta`, plus transfer composed the way `transferStock.ts` composes it. |
+| `meeting-minutes.test.mjs` | Minutes of Meeting: what a draft may hold, what publishing requires, and which days send a deadline reminder. |
 | `milestone-match.test.mjs` | Birthday / anniversary / new-hire / farewell date matching. |
 | `push-copy.test.mjs` | Lock-screen text for push notifications: HR task titles and incident titles never appear. |
 | `registration.test.mjs` | Self-registration: every offered position resolves to a role with permissions, name list labels. |

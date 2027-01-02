@@ -268,6 +268,8 @@ export const PERMISSIONS = {
   CALENDAR_READ: permission(PERMISSION_MODULES.CALENDAR, ACTIONS.READ),
   CALENDAR_CREATE: permission(PERMISSION_MODULES.CALENDAR, ACTIONS.CREATE),
   CALENDAR_MANAGE: permission(PERMISSION_MODULES.CALENDAR, ACTIONS.MANAGE),
+  // minutes-of-meeting.md §3: only for meetings the holder scheduled or is in.
+  CALENDAR_WRITE_MINUTES: permission(PERMISSION_MODULES.CALENDAR, 'writeMinutes'),
 
   // HR Inventory — uniforms & assets (stock ledger, not per-serial tracking).
   // MANAGE curates the item catalog; RECORD covers day-to-day movements

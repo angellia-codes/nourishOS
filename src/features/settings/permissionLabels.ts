@@ -92,4 +92,5 @@ export const ACTION_LABELS: Record<string, string> = txMap({
   viewOwnOutlet: 'View Own Outlet',
   manageContent: 'Manage Content',
   manageOutletMenu: 'Manage Outlet Menu',
+  writeMinutes: 'Write Minutes',
 })

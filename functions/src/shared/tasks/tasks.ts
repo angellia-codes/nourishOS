@@ -34,7 +34,7 @@ const TASK_TYPES = [
 const PRIORITIES = ['critical', 'high', 'medium', 'low'] as const
 
 /** Statuses a task can no longer be acted on from — TASK_ENGINE.md §6 terminal states. */
-const TERMINAL_TASK_STATUSES = ['completed', 'verified', 'closed', 'cancelled', 'archived']
+export const TERMINAL_TASK_STATUSES = ['completed', 'verified', 'closed', 'cancelled', 'archived']
 
 export interface CreateTaskInternalInput {
   title: string
@@ -51,15 +51,22 @@ export interface CreateTaskInternalInput {
   tags?: string[]
   /** false when the title can name people: the lock screen then only says there is a task. */
   push?: boolean
+  /**
+   * Set when the task belongs to a closed group (minutes-of-meeting.md §5):
+   * these people can follow it, and it stays out of the company activity feed.
+   */
+  viewers?: string[]
+  /** The only people it can be reassigned to. Omitted: anyone. */
+  assignableTo?: string[]
 }
 
-/**
- * Internal — other Cloud Functions (approval SLAs, contract alerts, …)
- * create tasks through this, same as sendNotificationInternal. The caller
- * owns auth/validation of its own request; this validates the task shape.
- */
-export async function createTaskInternal(input: CreateTaskInternalInput): Promise<string> {
-  const assignedTo = (Array.isArray(input.assignedTo) ? input.assignedTo : [input.assignedTo]).filter(Boolean)
+function assigneesOf(input: CreateTaskInternalInput): string[] {
+  return (Array.isArray(input.assignedTo) ? input.assignedTo : [input.assignedTo]).filter(Boolean)
+}
+
+/** The task document, for a caller that writes it inside its own transaction and then calls notifyTaskAssignees. */
+export function newTaskData(input: CreateTaskInternalInput) {
+  const assignedTo = assigneesOf(input)
   if (assignedTo.length === 0) {
     throw new AppError('invalid-argument', 'assignedTo must contain at least one user.')
   }
@@ -73,8 +80,7 @@ export async function createTaskInternal(input: CreateTaskInternalInput): Promis
     dueDate = Timestamp.fromMillis(parsed)
   }
 
-  const taskRef = db.collection(COLLECTIONS.TASKS).doc()
-  await taskRef.set({
+  return {
     title: input.title,
     description: input.description ?? null,
     taskType: input.taskType,
@@ -86,11 +92,15 @@ export async function createTaskInternal(input: CreateTaskInternalInput): Promis
     taskStatus: 'assigned',
     dueDate,
     tags: input.tags ?? [],
+    ...(input.viewers ? { viewers: input.viewers } : {}),
+    ...(input.assignableTo ? { assignableTo: input.assignableTo } : {}),
     ...newDocumentBaseFields(input.assignedBy),
-  })
+  }
+}
 
+export async function notifyTaskAssignees(taskId: string, input: CreateTaskInternalInput): Promise<void> {
   await Promise.all(
-    assignedTo.map((recipientUid) =>
+    assigneesOf(input).map((recipientUid) =>
       sendNotificationInternal({
         type: 'task',
         title: 'New Task Assigned',
@@ -100,13 +110,23 @@ export async function createTaskInternal(input: CreateTaskInternalInput): Promis
         recipientUid,
         senderUid: input.assignedBy,
         referenceModule: input.sourceModule,
-        referenceId: taskRef.id,
-        actionUrl: `/communications/tasks/${taskRef.id}`,
+        referenceId: taskId,
+        actionUrl: `/communications/tasks/${taskId}`,
         push: input.push === false ? undefined : taskPush(input.title, input.sourceModule),
       }),
     ),
   )
+}
 
+/**
+ * Internal — other Cloud Functions (approval SLAs, contract alerts, …)
+ * create tasks through this, same as sendNotificationInternal. The caller
+ * owns auth/validation of its own request; newTaskData validates the task shape.
+ */
+export async function createTaskInternal(input: CreateTaskInternalInput): Promise<string> {
+  const taskRef = db.collection(COLLECTIONS.TASKS).doc()
+  await taskRef.set(newTaskData(input))
+  await notifyTaskAssignees(taskRef.id, input)
   return taskRef.id
 }
 
@@ -185,6 +205,10 @@ export const assignTask = onCall({ region: REGION }, async (request) => {
     if (!isCreator && !isAssignee) {
       throw new AppError('permission-denied', 'Only the task creator or a current assignee can reassign it.')
     }
+    const assignableTo = task.assignableTo as string[] | undefined
+    if (assignableTo && newAssignees.some((uid) => !assignableTo.includes(uid))) {
+      throw new AppError('invalid-argument', 'This task can only go to people who were in the meeting.')
+    }
 
     await taskRef.update({
       assignedTo: newAssignees,
@@ -205,7 +229,8 @@ export const assignTask = onCall({ region: REGION }, async (request) => {
           referenceModule: task.sourceModule,
           referenceId: taskId,
           actionUrl: `/communications/tasks/${taskId}`,
-          push: taskPush(task.title, task.sourceModule),
+          // A closed group's task title stays off the lock screen.
+          push: task.viewers ? undefined : taskPush(task.title, task.sourceModule),
         }),
       ),
     )
@@ -275,6 +300,9 @@ export async function completeTaskInternal(input: CompleteTaskInternalInput): Pr
     user: input.actorUser,
     metadata: { comment: input.comment?.trim() || null },
   })
+
+  // Everyone signed in can read the feed, so a closed group's task stays out of it.
+  if (task.viewers) return
 
   await recordActivityInternal({
     eventType: 'TaskCompleted',

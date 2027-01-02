@@ -11,6 +11,8 @@ import * as calendarService from '../calendarService'
 import { useCalendarScope } from '../useCalendarScope'
 import { subscribeToDirectory, type DirectoryUser } from '@/services/shared/userService'
 import { CalendarMonthView } from '../components/CalendarMonthView'
+import { MinutesButton } from '../minutes/MinutesButton'
+import { PastMeetings } from '../minutes/PastMeetings'
 import {
   EVENT_PRIORITY_VARIANT,
   EVENT_TYPE_COLORS,
@@ -35,7 +37,7 @@ export function CalendarAgendaPage() {
   const { failure, attempt, fail, retry } = useLoadState()
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [directory, setDirectory] = useState<DirectoryUser[]>([])
-  const [view, setView] = useState<'agenda' | 'month'>('agenda')
+  const [view, setView] = useState<'agenda' | 'month' | 'past'>('agenda')
   const [typeFilter, setTypeFilter] = useState<CalendarEventType | 'publicHoliday' | ''>('')
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [outletFilter, setOutletFilter] = useState('')
@@ -107,13 +109,16 @@ export function CalendarAgendaPage() {
         items={[
           { value: 'agenda', label: tx('Agenda') },
           { value: 'month', label: tx('Month') },
+          { value: 'past', label: tx('Past meetings') },
         ]}
         value={view}
-        onValueChange={(v) => setView(v as 'agenda' | 'month')}
+        onValueChange={(v) => setView(v as 'agenda' | 'month' | 'past')}
       />
 
       {view === 'month' ? (
         <CalendarMonthView />
+      ) : view === 'past' ? (
+        <PastMeetings />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -242,7 +247,7 @@ function CalendarAgendaBody({
                           {EVENT_TYPE_LABELS[event.eventType]}
                         </p>
                       </div>
-                      {!cancelled && (
+                      {!cancelled && event.minutesStatus !== 'published' && (
                         <PermissionGuard permission={PERMISSIONS.CALENDAR_MANAGE}>
                           <Button
                             variant="ghost"
@@ -267,6 +272,9 @@ function CalendarAgendaBody({
                         </span>
                       )}
                       {event.syncStatus !== 'synced' && <span>{SYNC_STATUS_LABELS[event.syncStatus]}</span>}
+                    </div>
+                    <div className="pl-[22px] empty:hidden">
+                      <MinutesButton event={event} />
                     </div>
                   </CardContent>
                 </Card>

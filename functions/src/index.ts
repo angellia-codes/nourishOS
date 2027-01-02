@@ -29,7 +29,16 @@ export {
 export { createFileMetadata, deleteFile } from './shared/fileStorage'
 
 // ---- Shared: Executive Calendar ----
-export { createCalendarEvent, cancelCalendarEvent, syncCalendarEvents } from './shared/calendar'
+export {
+  createCalendarEvent,
+  cancelCalendarEvent,
+  syncCalendarEvents,
+  // minutes-of-meeting.md
+  saveMeetingMinutes,
+  publishMeetingMinutes,
+  addMeetingMinutesCorrection,
+  remindMeetingTasks,
+} from './shared/calendar'
 
 // ---- Security ----
 export {
