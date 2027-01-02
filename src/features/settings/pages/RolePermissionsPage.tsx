@@ -256,7 +256,7 @@ export function RolePermissionsPage() {
 
           {isEditingSuperAdmin && (
             <p className="text-sm text-muted-foreground">
-              {tx('superAdmin bypasses every permission check at runtime — this list is for visibility and audit only. Editing it has no effect on what a super admin can do.')}
+              {tx('Super Admin always has full access, whether a box is ticked or not. You can tick and save these for your records, but they do not change what a Super Admin can do.')}
             </p>
           )}
 
@@ -272,7 +272,6 @@ export function RolePermissionsPage() {
                       <Checkbox
                         id={`perm-${entry.value}`}
                         checked={checked.has(entry.value)}
-                        disabled={isEditingSuperAdmin}
                         onChange={() => toggle(entry.value)}
                       />
                       <Label htmlFor={`perm-${entry.value}`}>{ACTION_LABELS[entry.action] ?? entry.label}</Label>
@@ -319,7 +318,7 @@ export function RolePermissionsPage() {
           </div>
 
           <div className="flex justify-end">
-            <Button onClick={handleSave} loading={saving} disabled={!dirty || isEditingSuperAdmin}>
+            <Button onClick={handleSave} loading={saving} disabled={!dirty}>
               {tx('Save permissions')}
             </Button>
           </div>
