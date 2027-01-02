@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Card, CardContent, Input, Label, Select, StatusPill, Textarea } from '@/components/ui'
 import { EmptyState, ListSkeleton, LoadedCount, LoadError, PermissionGuard } from '@/components/shared'
-import { PERMISSIONS } from '@/constants'
+import { DEPARTMENTS, PERMISSIONS, ROLES } from '@/constants'
 import { useAuth, useEmployeeScope, useLoadState, useToast } from '@/hooks'
 import { formatDate } from '@/utils'
 import { subscribeToEmployeesInScope } from '@/features/hr/services/employeeService'
@@ -19,7 +19,7 @@ import type { Employee, TrainingAssignment, TrainingTopic } from '@/types'
 /**
  * training-module-spec-v1.0.md §6.2 — the manager's verification queue.
  *
- * Scope is the caller's own department; the callable re-checks outlet and
+ * Scope is the caller's own department, or any one Super Admin picks; the callable re-checks outlet and
  * department server-side (HR and Super Admin unscoped), so this list is UX,
  * not the guard.
  */
@@ -27,6 +27,9 @@ export function TeamTrainingPage() {
   useLang()
   const toast = useToast()
   const { profile } = useAuth()
+  const isSuperAdmin = profile?.roleId === ROLES.SUPER_ADMIN
+  const [pickedDepartment, setPickedDepartment] = useState('')
+  const departmentId = pickedDepartment || profile?.departmentId || (isSuperAdmin ? DEPARTMENTS[0].id : undefined)
   const [assignments, setAssignments] = useState<TrainingAssignment[] | null>(null)
   const [topics, setTopics] = useState<TrainingTopic[]>([])
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
@@ -35,19 +38,17 @@ export function TeamTrainingPage() {
   const [employees, setEmployees] = useState<Employee[]>([])
   const outletIds = useEmployeeScope()?.outletIds ?? null
   useEffect(() => {
-    const departmentId = profile?.departmentId
     if (!departmentId) return
     return subscribeToEmployeesInScope({ departmentIds: [departmentId], outletIds }, (rows) =>
       setEmployees(rows.filter((employee) => employee.status === 'active')),
     )
-  }, [profile?.departmentId, outletIds])
-  const { failure, attempt, fail, retry } = useLoadState()
+  }, [departmentId, outletIds])
+  const { failure, attempt, fail, retry } = useLoadState(departmentId)
 
   useEffect(() => {
-    const departmentId = profile?.departmentId
     if (!departmentId) return
     return trainingService.subscribeToAssignmentsForDepartment(departmentId, setAssignments, fail)
-  }, [profile?.departmentId, attempt, fail])
+  }, [departmentId, attempt, fail])
 
   useEffect(() => trainingService.subscribeToTrainingTopics(setTopics), [])
 
@@ -66,7 +67,7 @@ export function TeamTrainingPage() {
     [assignments, selectedEmployeeId, outletIds],
   )
 
-  if (!profile?.departmentId) {
+  if (!departmentId) {
     return <EmptyState title={tx('No department on your profile')} description={tx('Ask HR to set your department.')} />
   }
   return (
@@ -75,10 +76,31 @@ export function TeamTrainingPage() {
         <h1 className="text-xl font-semibold text-foreground">{tx('Team Training')}</h1>
         <p className="text-sm text-muted-foreground">
           <LoadedCount ready={assignments !== null} failure={failure}>
-            {tx('{rowsCount} outstanding topics in your department.', { rowsCount: rows.length })}
+            {isSuperAdmin
+              ? tx('{rowsCount} outstanding topics.', { rowsCount: rows.length })
+              : tx('{rowsCount} outstanding topics in your department.', { rowsCount: rows.length })}
           </LoadedCount>
         </p>
       </div>
+
+      {isSuperAdmin && (
+        <Select
+          aria-label={tx('Department')}
+          value={departmentId}
+          onChange={(event) => {
+            setPickedDepartment(event.target.value)
+            setSelectedEmployeeId('')
+            setEmployees([])
+            setAssignments(null)
+          }}
+        >
+          {DEPARTMENTS.map((department) => (
+            <option key={department.id} value={department.id}>
+              {department.name}
+            </option>
+          ))}
+        </Select>
+      )}
 
       <Select
         aria-label={tx('Filter by employee')}

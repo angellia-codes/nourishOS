@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Button, Card, CardContent, Checkbox, Label, Switch } from '@/components/ui'
 import { FormSkeleton, LoadError } from '@/components/shared'
+import { ROLES } from '@/constants'
 import { useAuth, useLoadState, useToast } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import * as communicationSettingsService from '../communicationSettingsService'
@@ -30,22 +31,11 @@ export function CommunicationSettingsPage() {
   const { failure, attempt, fail, retry } = useLoadState()
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    const unsubs = [
-      chatService.subscribeToCompanyChannels((rows) => setChannels((prev) => mergeChannels(prev, 'company', rows))),
-      profile?.departmentId
-        ? chatService.subscribeToDepartmentChannels(profile.departmentId, (rows) =>
-            setChannels((prev) => mergeChannels(prev, 'department', rows)),
-          )
-        : undefined,
-      profile?.outletId
-        ? chatService.subscribeToOutletChannels(profile.outletId, (rows) =>
-            setChannels((prev) => mergeChannels(prev, 'outlet', rows)),
-          )
-        : undefined,
-    ]
-    return () => unsubs.forEach((u) => u?.())
-  }, [profile?.departmentId, profile?.outletId])
+  const isSuperAdmin = profile?.roleId === ROLES.SUPER_ADMIN
+  useEffect(
+    () => chatService.subscribeToMyChannels(isSuperAdmin, profile?.departmentId, profile?.outletId, setChannels),
+    [isSuperAdmin, profile?.departmentId, profile?.outletId],
+  )
 
   useEffect(() => {
     if (!user) return
@@ -138,9 +128,4 @@ export function CommunicationSettingsPage() {
       </Button>
     </div>
   )
-}
-
-function mergeChannels(prev: ChatChannel[], scope: ChatChannel['scopeType'], rows: ChatChannel[]): ChatChannel[] {
-  const others = prev.filter((c) => c.scopeType !== scope)
-  return [...others, ...rows]
 }

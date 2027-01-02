@@ -17,10 +17,11 @@ import type { MeetingMinutes, Task } from '@/types'
 import * as minutesService from './minutesService'
 
 /** Published minutes: locked, with live task progress and dated corrections. */
-export function MinutesView({ eventId, uid }: { eventId: string; uid: string }) {
+export function MinutesView({ eventId, uid, inMeeting }: { eventId: string; uid: string; inMeeting: boolean }) {
   useLang()
   const toast = useToast()
   const { can } = usePermissions()
+  const canCorrect = inMeeting && can(PERMISSIONS.CALENDAR_WRITE_MINUTES)
   const { data: minutes, loading, error, retry } = useFirestoreDoc<MeetingMinutes>(COLLECTIONS.MEETING_MINUTES, eventId)
   const [tasks, setTasks] = useState<Record<string, Task>>({})
   const [note, setNote] = useState('')
@@ -30,11 +31,11 @@ export function MinutesView({ eventId, uid }: { eventId: string; uid: string }) 
     () =>
       minutesService.subscribeToMeetingTasks(
         eventId,
-        uid,
+        inMeeting ? uid : null,
         (rows) => setTasks(Object.fromEntries(rows.map((task) => [task.id, task]))),
         () => setTasks({}),
       ),
-    [eventId, uid],
+    [eventId, uid, inMeeting],
   )
 
   if (error) return <LoadError failure={toLoadFailure(error)} onRetry={retry} />
@@ -138,7 +139,7 @@ export function MinutesView({ eventId, uid }: { eventId: string; uid: string }) 
         </CardContent>
       </Card>
 
-      {(minutes.corrections.length > 0 || can(PERMISSIONS.CALENDAR_WRITE_MINUTES)) && (
+      {(minutes.corrections.length > 0 || canCorrect) && (
         <Card>
           <CardHeader>
             <CardTitle>{tx('Corrections')}</CardTitle>
@@ -152,7 +153,7 @@ export function MinutesView({ eventId, uid }: { eventId: string; uid: string }) 
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{correction.note}</p>
               </div>
             ))}
-            {can(PERMISSIONS.CALENDAR_WRITE_MINUTES) && (
+            {canCorrect && (
               <div className="flex flex-col gap-2">
                 <Textarea
                   aria-label={tx('Add a correction')}

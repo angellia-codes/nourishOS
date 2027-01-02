@@ -936,7 +936,7 @@ describe('HR & General Admin: Calendar and Employee Communication', () => {
   })
 })
 
-describe('meetingMinutes: participants and the scheduler only', () => {
+describe('meetingMinutes: participants, the scheduler and, once published, Super Admin', () => {
   const list = (uid, published = true) => ({
     filters: [arrayContains('readers', uid), ...(published ? [eq('minutesStatus', 'published')] : [])],
     orderBy: [['publishedAt', 'DESCENDING']],
@@ -951,15 +951,17 @@ describe('meetingMinutes: participants and the scheduler only', () => {
     await seed('tasks/from-meeting', { assignedTo: ['uid-kl-ulu'], assignedBy: 'uid-hr', referenceId: 'published', viewers: readers })
   })
 
-  test('the meeting reads published minutes; no role opens them from outside', async () => {
+  test('the meeting and Super Admin read published minutes; no other role opens them from outside', async () => {
     await assertAllowed(STAFF, 'meetingMinutes/published')
-    for (const outsider of [HR, GM, DIRECTOR, SUPER, BAR_ULU]) await assertDenied(outsider, 'meetingMinutes/published')
+    await assertAllowed(SUPER, 'meetingMinutes/published')
+    for (const outsider of [HR, GM, DIRECTOR, BAR_ULU]) await assertDenied(outsider, 'meetingMinutes/published')
   })
 
   test('a draft opens only for a writer in the meeting', async () => {
     await assertAllowed(KITCHEN_ULU, 'meetingMinutes/draft')
     await assertDenied(STAFF, 'meetingMinutes/draft')
     await assertDenied(GM, 'meetingMinutes/draft')
+    await assertDenied(SUPER, 'meetingMinutes/draft')
   })
 
   test('the dashboard list must name the reader and ask for published ones', async () => {
@@ -973,11 +975,27 @@ describe('meetingMinutes: participants and the scheduler only', () => {
     const tasks = (uid) => ({ filters: [eq('referenceId', 'published'), arrayContains('viewers', uid)] })
     await assertListAllowed(STAFF, 'tasks', tasks('uid-staff'))
     await assertListDenied(BAR_ULU, 'tasks', tasks('uid-staff'))
+    // MinutesView from outside the meeting: Super Admin sends no viewers filter.
+    await assertListAllowed(SUPER, 'tasks', { filters: [eq('referenceId', 'published')] })
     await assertDenied(BAR_ULU, 'tasks/from-meeting')
   })
 
   test('nobody writes them directly', async () => {
     assert.equal(await write(SUPER, 'meetingMinutes/published'), 403)
+  })
+})
+
+describe('Super Admin opens every module page', () => {
+  test('Team Chat lists every channel, and the unfiltered list stays closed to staff', async () => {
+    await seed('chatChannels/other-outlet', { scopeType: 'outlet', outletId: 'nourish_ungasan', departmentId: null })
+    await assertListAllowed(SUPER, 'chatChannels', {})
+    await assertListDenied(STAFF, 'chatChannels', {})
+  })
+
+  test('Team Training lists any department', async () => {
+    const query = { filters: [eq('departmentId', 'bar')] }
+    await assertListAllowed(SUPER, 'trainingAssignments', query)
+    await assertListDenied(KITCHEN_ULU, 'trainingAssignments', query)
   })
 })
 
