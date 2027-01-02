@@ -34,6 +34,7 @@ export function MeetingMinutesWidget() {
       failure={failure}
       onRetry={retry}
       emptyText={{ en: 'No minutes yet.', id: 'Belum ada notulen.' }}
+      className="lg:col-span-2"
     >
       <div className="flex flex-col gap-2">
         {(minutes ?? []).map((entry) => (
