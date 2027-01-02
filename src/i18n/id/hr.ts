@@ -964,6 +964,7 @@ export const hr: Record<string, string> = {
   'No department on your profile': 'Belum ada departemen di profil Anda',
   'Ask HR to set your department.': 'Minta HR mengisi departemen Anda.',
   'Team Training': 'Pelatihan Tim',
+  '{rowsCount} outstanding topics.': '{rowsCount} topik belum selesai.',
   '{rowsCount} outstanding topics in your department.': '{rowsCount} topik belum selesai di departemen Anda.',
   'Filter by employee': 'Filter karyawan',
   Everyone: 'Semua orang',

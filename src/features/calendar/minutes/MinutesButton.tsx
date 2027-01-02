@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { NotebookPen } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { PERMISSIONS } from '@/constants'
-import { useAuth, usePermissions } from '@/hooks'
+import { PERMISSIONS, ROLES } from '@/constants'
+import { useAuth, usePermissions, useRole } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import type { CalendarEvent } from '@/types'
 import { minutesAccess } from './minutesService'
@@ -13,7 +13,8 @@ export function MinutesButton({ event }: { event: CalendarEvent }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { can } = usePermissions()
-  const access = minutesAccess(event, user?.uid, can(PERMISSIONS.CALENDAR_WRITE_MINUTES))
+  const { isRole } = useRole()
+  const access = minutesAccess(event, user?.uid, can(PERMISSIONS.CALENDAR_WRITE_MINUTES), isRole(ROLES.SUPER_ADMIN))
   if (!access) return null
 
   return (

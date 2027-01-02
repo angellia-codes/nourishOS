@@ -49,16 +49,19 @@ export function subscribeToMyMinutes(
   )
 }
 
-/** The tasks a meeting handed out, readable by everyone in it through `viewers`. */
+/**
+ * The tasks a meeting handed out, readable by everyone in it through `viewers`.
+ * `uid` is null for a Super Admin from outside it, who may read every task.
+ */
 export function subscribeToMeetingTasks(
   eventId: string,
-  uid: string,
+  uid: string | null,
   onChange: (tasks: Task[]) => void,
   onError?: (error: Error) => void,
 ): Unsubscribe {
   return subscribeToCollection<Task>(
     COLLECTIONS.TASKS,
-    [where('referenceId', '==', eventId), where('viewers', 'array-contains', uid)],
+    [where('referenceId', '==', eventId), ...(uid ? [where('viewers', 'array-contains', uid)] : [])],
     onChange,
     onError,
   )
@@ -70,10 +73,18 @@ export function isInMeeting(event: CalendarEvent, uid: string | undefined): bool
 
 /**
  * What the signed-in person can do with this meeting's minutes. Mirrors the
- * callables and the /meetingMinutes rule (minutes-of-meeting.md §3); they decide.
+ * callables and the /meetingMinutes rule (minutes-of-meeting.md §3-4); they
+ * decide. Super Admin reads any published minutes, but writes only as one of
+ * the meeting's own people.
  */
-export function minutesAccess(event: CalendarEvent, uid: string | undefined, canWrite: boolean): 'read' | 'write' | null {
-  if (event.eventType !== 'executiveMeeting' || !isInMeeting(event, uid)) return null
+export function minutesAccess(
+  event: CalendarEvent,
+  uid: string | undefined,
+  canWrite: boolean,
+  isSuperAdmin: boolean,
+): 'read' | 'write' | null {
+  if (event.eventType !== 'executiveMeeting') return null
+  if (!isInMeeting(event, uid)) return isSuperAdmin && event.minutesStatus === 'published' ? 'read' : null
   if (event.minutesStatus === 'published') return 'read'
   const open = event.eventStatus === 'confirmed' && new Date(event.startAt).getTime() <= Date.now()
   return open && canWrite ? 'write' : null

@@ -66,6 +66,42 @@ export function subscribeToOutletChannels(
   )
 }
 
+/** Every channel in one query. Only isElevated() in firestore.rules can prove it; used for Super Admin. */
+export function subscribeToAllChannels(
+  onChange: (channels: ChatChannel[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  return subscribeToCollection<ChatChannel>(COLLECTIONS.CHAT_CHANNELS, [], onChange, onError)
+}
+
+/**
+ * The channels this person may open: all of them for Super Admin, otherwise the
+ * company's plus their own department's and outlet's. Takes primitives so a
+ * caller's effect can list them as deps.
+ */
+export function subscribeToMyChannels(
+  isSuperAdmin: boolean,
+  departmentId: string | undefined,
+  outletId: string | undefined,
+  onChange: (channels: ChatChannel[]) => void,
+): Unsubscribe {
+  if (isSuperAdmin) return subscribeToAllChannels(onChange, () => onChange([]))
+
+  const byScope: Partial<Record<ChatChannel['scopeType'], ChatChannel[]>> = {}
+  const receive = (scope: ChatChannel['scopeType']) => (rows: ChatChannel[]) => {
+    byScope[scope] = rows
+    onChange(Object.values(byScope).flat())
+  }
+  const unsubscribes = [
+    subscribeToCompanyChannels(receive('company'), () => receive('company')([])),
+    departmentId
+      ? subscribeToDepartmentChannels(departmentId, receive('department'), () => receive('department')([]))
+      : undefined,
+    outletId ? subscribeToOutletChannels(outletId, receive('outlet'), () => receive('outlet')([])) : undefined,
+  ]
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe?.())
+}
+
 /** Flat limit, ascending, no pagination UI in v1 — text-only chat at this scale doesn't need windowing yet. */
 export function subscribeToMessages(
   channelId: string,

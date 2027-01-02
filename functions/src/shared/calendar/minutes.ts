@@ -24,9 +24,9 @@ import { assertPublishable, parseMinutesContent, type MinutesContent } from './m
  * Minutes of Meeting for Executive Meetings — docs/modules/minutes-of-meeting.md.
  *
  * meetingMinutes/{eventId}: one document per event, under the event's own id.
- * `readers` (participants plus the scheduler) is the whole audience: the rules
- * list nobody else, so the calendar's full-access roles see the event but not
- * its minutes. calendar.writeMinutes lets someone write only where they are
+ * `readers` (participants plus the scheduler) is the audience. The rules add
+ * only Super Admin, for published minutes; the calendar's other full-access
+ * roles see the event but not its minutes. calendar.writeMinutes lets someone write only where they are
  * already a reader.
  */
 

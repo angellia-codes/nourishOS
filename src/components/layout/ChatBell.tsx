@@ -3,6 +3,7 @@ import { Hash } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { tx, useLang } from '@/lib/i18n'
 import { ChatPanel } from './ChatPanel'
+import { ROLES } from '@/constants'
 import { useAuth } from '@/hooks'
 import * as chatService from '@/features/communications/chat/chatService'
 import type { ChatChannel } from '@/types'
@@ -18,23 +19,15 @@ export function ChatBell() {
   useLang()
   const { profile } = useAuth()
   const [open, setOpen] = useState(false)
-  const [company, setCompany] = useState<ChatChannel[]>([])
-  const [department, setDepartment] = useState<ChatChannel[]>([])
-  const [outlet, setOutlet] = useState<ChatChannel[]>([])
+  const [rows, setRows] = useState<ChatChannel[]>([])
+  const isSuperAdmin = profile?.roleId === ROLES.SUPER_ADMIN
 
-  useEffect(() => chatService.subscribeToCompanyChannels(setCompany, () => setCompany([])), [])
+  useEffect(
+    () => chatService.subscribeToMyChannels(isSuperAdmin, profile?.departmentId, profile?.outletId, setRows),
+    [isSuperAdmin, profile?.departmentId, profile?.outletId],
+  )
 
-  useEffect(() => {
-    if (!profile?.departmentId) return
-    return chatService.subscribeToDepartmentChannels(profile.departmentId, setDepartment, () => setDepartment([]))
-  }, [profile?.departmentId])
-
-  useEffect(() => {
-    if (!profile?.outletId) return
-    return chatService.subscribeToOutletChannels(profile.outletId, setOutlet, () => setOutlet([]))
-  }, [profile?.outletId])
-
-  const channels = [...company, ...department, ...outlet].sort((a, b) => a.name.localeCompare(b.name))
+  const channels = [...rows].sort((a, b) => a.name.localeCompare(b.name))
 
   return (
     <div className="relative">

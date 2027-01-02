@@ -3,8 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, NotebookPen } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { DetailSkeleton, EmptyState, LoadError } from '@/components/shared'
-import { COLLECTIONS, PERMISSIONS } from '@/constants'
-import { toLoadFailure, useAuth, useFirestoreDoc, usePermissions } from '@/hooks'
+import { COLLECTIONS, PERMISSIONS, ROLES } from '@/constants'
+import { toLoadFailure, useAuth, useFirestoreDoc, usePermissions, useRole } from '@/hooks'
 import { tx, useLang } from '@/lib/i18n'
 import { userService } from '@/services/shared'
 import type { CalendarEvent } from '@/types'
@@ -20,6 +20,7 @@ export function MeetingMinutesPage() {
   const { eventId } = useParams<{ eventId: string }>()
   const { user } = useAuth()
   const { can } = usePermissions()
+  const { isRole } = useRole()
   const { data: event, loading, error, retry } = useFirestoreDoc<CalendarEvent>(COLLECTIONS.CALENDAR_EVENTS, eventId)
   const [names, setNames] = useState<Record<string, string>>({})
 
@@ -39,7 +40,10 @@ export function MeetingMinutesPage() {
   }
   if (loading || !user) return <DetailSkeleton className="max-w-3xl" />
 
-  const access = event && minutesAccess(event, user.uid, can(PERMISSIONS.CALENDAR_WRITE_MINUTES))
+  const isSuperAdmin = isRole(ROLES.SUPER_ADMIN)
+  const inMeeting = Boolean(event && isInMeeting(event, user.uid))
+  const mayFollow = inMeeting || (isSuperAdmin && event?.eventType === 'executiveMeeting')
+  const access = event && minutesAccess(event, user.uid, can(PERMISSIONS.CALENDAR_WRITE_MINUTES), isSuperAdmin)
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -48,7 +52,7 @@ export function MeetingMinutesPage() {
         {tx('Calendar')}
       </Button>
 
-      {event && isInMeeting(event, user.uid) && (
+      {event && mayFollow && (
         <div>
           <h1 className="break-words text-xl font-semibold text-foreground">{tx('Minutes: {title}', { title: event.title })}</h1>
           <p className="text-sm text-muted-foreground">
@@ -60,10 +64,10 @@ export function MeetingMinutesPage() {
       )}
 
       {event && access === 'read' ? (
-        <MinutesView key={event.id} eventId={event.id} uid={user.uid} />
+        <MinutesView key={event.id} eventId={event.id} uid={user.uid} inMeeting={inMeeting} />
       ) : event && access === 'write' ? (
         <MinutesEditor key={event.id} event={event} nameOf={(uid) => names[uid] ?? uid} />
-      ) : event && isInMeeting(event, user.uid) ? (
+      ) : mayFollow ? (
         <EmptyState
           icon={<NotebookPen className="h-8 w-8" aria-hidden="true" />}
           title={tx('No minutes yet')}

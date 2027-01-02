@@ -18,11 +18,11 @@ Draft → Published. There is **no GM approval** (Angel), so this does not use t
 
 ## 3. Who writes
 
-The `calendar.writeMinutes` permission, **Calendar > Write Minutes** in Settings > Roles & Permissions (Angel). The holder must also be a participant or the scheduler of that meeting: the tick alone never opens another meeting's minutes. This applies to Super Admin too. New role documents get it for General Manager, HR Manager and HR & General Admin; existing roles need the tick.
+The `calendar.writeMinutes` permission, **Calendar > Write Minutes** in Settings > Roles & Permissions (Angel). The holder must also be a participant or the scheduler of that meeting: the tick alone never opens another meeting's minutes. This applies to Super Admin too, who can read any published minutes (§4) but not write or correct them from outside. New role documents get it for General Manager, HR Manager and HR & General Admin; existing roles need the tick.
 
 ## 4. Who reads
 
-**Participants and the scheduler only** (Angel). `meetingMinutes/{eventId}` (the id is the event's) stores them in `readers`, and the rule lists no role: HR, GM, Director and Super Admin see the event in the calendar but not its minutes unless they are in it. A draft opens only for a reader who can write.
+**Participants and the scheduler** (Angel), **plus Super Admin** (Angel asked on 2027-01-02 for Super Admin to open every module and page). `meetingMinutes/{eventId}` (the id is the event's) stores the first two in `readers`. Super Admin reads any published minutes, but not someone else's draft. HR, GM and Director see the event in the calendar but not its minutes unless they are in it. A draft opens only for a reader who can write.
 
 `calendarEvents.minutesStatus` (`draft` / `published`) tells the calendar which button to show. Audit entries hold counts, never the text.
 
