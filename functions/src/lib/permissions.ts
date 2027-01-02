@@ -60,6 +60,7 @@ export const PERMISSIONS = {
   DAILY_UPDATES_SUBMIT: 'dailyUpdates.submit',
   CALENDAR_CREATE: 'calendar.create',
   CALENDAR_MANAGE: 'calendar.manage',
+  CALENDAR_WRITE_MINUTES: 'calendar.writeMinutes',
   EXPENSE_REQUESTS_SUBMIT: 'expenseRequests.submit',
   // New: approving an expense and disbursing the money are different actions
   // with different risk (expense-request.md §7), so they don't share a string.

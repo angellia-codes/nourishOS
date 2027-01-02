@@ -484,7 +484,10 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         request.auth.uid in resource.data.assignedTo ||
         resource.data.assignedBy == request.auth.uid ||
-        isElevated()
+        isElevated() ||
+        // minutes-of-meeting.md §5: the people in the meeting follow its
+        // tasks. Last, because most tasks have no viewers field.
+        request.auth.uid in resource.data.viewers
       );
       allow write: if false;
     }
@@ -735,6 +738,19 @@ service cloud.firestore {
         roleGrants('calendar.manage')
       );
       allow write: if false; // createCalendarEvent / cancelCalendarEvent Cloud Functions only
+    }
+
+    // minutes-of-meeting.md §4: participants and the scheduler only. No role
+    // list on purpose: HR, GM, Director and Super Admin see the event above but
+    // not what was said in it. A draft needs the writer's tick as well. Lists
+    // must name the caller in readers and minutesStatus == 'published'.
+    match /meetingMinutes/{eventId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.readers && (
+        resource.data.minutesStatus == 'published' ||
+        role() == 'superAdmin' ||
+        roleGrants('calendar.writeMinutes')
+      );
+      allow write: if false; // saveMeetingMinutes / publishMeetingMinutes / addMeetingMinutesCorrection only
     }
 
     // ---- RBAC: Role definitions ----

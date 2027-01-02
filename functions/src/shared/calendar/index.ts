@@ -5,6 +5,8 @@ import { registerApprovalResolvedHandler } from '../approval'
 
 export { createCalendarEvent, cancelCalendarEvent, createCalendarEventInternal } from './events'
 export { syncCalendarEvents } from './syncSchedule'
+export { saveMeetingMinutes, publishMeetingMinutes, addMeetingMinutesCorrection } from './minutes'
+export { remindMeetingTasks } from './minutesReminders'
 export { pushEventToGoogle, deleteEventFromGoogle } from './googleSync'
 
 /**

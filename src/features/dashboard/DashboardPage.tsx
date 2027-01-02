@@ -8,6 +8,7 @@ import { PendingApprovalsWidget } from './widgets/PendingApprovalsWidget'
 import { AssignedTasksWidget } from './widgets/AssignedTasksWidget'
 import { AnnouncementsWidget } from './widgets/AnnouncementsWidget'
 import { UpcomingCalendarWidget } from './widgets/UpcomingCalendarWidget'
+import { MeetingMinutesWidget } from './widgets/MeetingMinutesWidget'
 import { TeamActivityWidget } from './widgets/TeamActivityWidget'
 import { RecentlyCompletedTasksWidget } from './widgets/RecentlyCompletedTasksWidget'
 import { OpenPositionsWidget } from './widgets/OpenPositionsWidget'
@@ -129,6 +130,7 @@ export function DashboardPage() {
         <PendingApprovalsWidget />
         <AssignedTasksWidget />
         <AnnouncementsWidget />
+        <MeetingMinutesWidget />
         <UpcomingCalendarWidget />
         {extras.map((Widget, index) => (
           <Widget key={index} />

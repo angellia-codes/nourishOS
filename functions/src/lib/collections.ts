@@ -74,6 +74,7 @@ export const COLLECTIONS = {
   FILES: 'files',
 
   CALENDAR_EVENTS: 'calendarEvents',
+  MEETING_MINUTES: 'meetingMinutes',
 
   JOB_DESCRIPTIONS: 'jobDescriptions',
   SOPS: 'sops',

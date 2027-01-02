@@ -77,4 +77,5 @@ export const settings: Record<string, string> = {
   'View Own Outlet': 'Lihat outlet sendiri',
   'Manage Content': 'Kelola isi',
   'Manage Outlet Menu': 'Kelola menu outlet',
+  'Write Minutes': 'Tulis Notulen',
 }

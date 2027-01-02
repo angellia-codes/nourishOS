@@ -172,6 +172,7 @@ export const COLLECTIONS = {
 
   // Shared: Calendar Service (HR_OPERATIONS.md §8.2)
   CALENDAR_EVENTS: 'calendarEvents',
+  MEETING_MINUTES: 'meetingMinutes',
 
   // Shared: Search
   SEARCH_INDEX: 'searchIndex',

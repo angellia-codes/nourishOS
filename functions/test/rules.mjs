@@ -936,6 +936,51 @@ describe('HR & General Admin: Calendar and Employee Communication', () => {
   })
 })
 
+describe('meetingMinutes: participants and the scheduler only', () => {
+  const list = (uid, published = true) => ({
+    filters: [arrayContains('readers', uid), ...(published ? [eq('minutesStatus', 'published')] : [])],
+    orderBy: [['publishedAt', 'DESCENDING']],
+  })
+
+  before(async () => {
+    const readers = ['uid-kl-ulu', 'uid-staff']
+    await seed('meetingMinutes/published', { readers, minutesStatus: 'published' })
+    await seed('meetingMinutes/draft', { readers, minutesStatus: 'draft' })
+    await seed('roles/headChef', { permissions: ['calendar.read', 'calendar.writeMinutes'] })
+    await seed('roles/staff', { permissions: ['calendar.read'] })
+    await seed('tasks/from-meeting', { assignedTo: ['uid-kl-ulu'], assignedBy: 'uid-hr', referenceId: 'published', viewers: readers })
+  })
+
+  test('the meeting reads published minutes; no role opens them from outside', async () => {
+    await assertAllowed(STAFF, 'meetingMinutes/published')
+    for (const outsider of [HR, GM, DIRECTOR, SUPER, BAR_ULU]) await assertDenied(outsider, 'meetingMinutes/published')
+  })
+
+  test('a draft opens only for a writer in the meeting', async () => {
+    await assertAllowed(KITCHEN_ULU, 'meetingMinutes/draft')
+    await assertDenied(STAFF, 'meetingMinutes/draft')
+    await assertDenied(GM, 'meetingMinutes/draft')
+  })
+
+  test('the dashboard list must name the reader and ask for published ones', async () => {
+    await assertListAllowed(STAFF, 'meetingMinutes', list('uid-staff'))
+    await assertListDenied(STAFF, 'meetingMinutes', list('uid-staff', false))
+    await assertListDenied(STAFF, 'meetingMinutes', list('uid-kl-ulu'))
+    await assertListDenied(HR, 'meetingMinutes', { orderBy: [['publishedAt', 'DESCENDING']] })
+  })
+
+  test('the meeting follows its tasks, others do not', async () => {
+    const tasks = (uid) => ({ filters: [eq('referenceId', 'published'), arrayContains('viewers', uid)] })
+    await assertListAllowed(STAFF, 'tasks', tasks('uid-staff'))
+    await assertListDenied(BAR_ULU, 'tasks', tasks('uid-staff'))
+    await assertDenied(BAR_ULU, 'tasks/from-meeting')
+  })
+
+  test('nobody writes them directly', async () => {
+    assert.equal(await write(SUPER, 'meetingMinutes/published'), 403)
+  })
+})
+
 describe('list: equipment — the outlet filter has to be on the query', () => {
   test('Engineering and the executives list the whole register', async () => {
     await assertListAllowed(ENGINEERING, 'equipment', { orderBy: [['assetCode', 'ASCENDING']] })
